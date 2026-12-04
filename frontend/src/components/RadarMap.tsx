@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
+import { Maximize2, Minimize2, Minus, Plus, RotateCcw } from "lucide-react";
 import { useTheme } from "@/lib/theme";
 import {
   Circle,
@@ -74,6 +75,18 @@ interface RadarMapProps {
   } | null;
   onViewportBounds?: (bbox: string) => void;
   onSelectIncident: (inc: Incident) => void;
+  defaultCenter?: [number, number];
+  defaultZoom?: number;
+  showControls?: boolean;
+  showLegend?: boolean;
+  reviewedCitizenReports?: Array<{
+    id: number;
+    category: string;
+    confirms_fire: boolean;
+    note: string | null;
+    latitude: number;
+    longitude: number;
+  }>;
 }
 
 function MapBoundsController({ onBounds }: { onBounds?: (bbox: string) => void }) {
@@ -89,14 +102,84 @@ function MapBoundsController({ onBounds }: { onBounds?: (bbox: string) => void }
   return null;
 }
 
-function MapFlyController({ target }: { target: [number, number] | null }) {
+function MapFlyController({
+  target,
+  defaultCenter,
+  defaultZoom,
+  resetTick,
+}: {
+  target: [number, number] | null;
+  defaultCenter: [number, number];
+  defaultZoom: number;
+  resetTick: number;
+}) {
   const map = useMap();
   useEffect(() => {
     if (target) {
       map.flyTo(target, 10, { duration: 0.75 });
     }
   }, [map, target]);
+  useEffect(() => {
+    if (resetTick > 0) {
+      map.flyTo(target ?? defaultCenter, target ? 10 : defaultZoom, { duration: 0.6 });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resetTick]);
   return null;
+}
+
+function MapToolbar({
+  onReset,
+  isFullscreen,
+  onToggleFullscreen,
+}: {
+  onReset: () => void;
+  isFullscreen: boolean;
+  onToggleFullscreen: () => void;
+}) {
+  const map = useMap();
+  return (
+    <div className="leaflet-top leaflet-left pointer-events-none" style={{ marginTop: 10, marginLeft: 10 }}>
+      <div className="pointer-events-auto flex flex-col gap-1.5 oew-glass-card rounded-xl p-1 shadow-md">
+        <button
+          type="button"
+          onClick={() => map.zoomIn()}
+          title="Zoom in"
+          aria-label="Zoom in"
+          className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-700 dark:text-white hover:bg-slate-200/70 dark:hover:bg-white/15"
+        >
+          <Plus className="h-3.5 w-3.5" />
+        </button>
+        <button
+          type="button"
+          onClick={() => map.zoomOut()}
+          title="Zoom out"
+          aria-label="Zoom out"
+          className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-700 dark:text-white hover:bg-slate-200/70 dark:hover:bg-white/15"
+        >
+          <Minus className="h-3.5 w-3.5" />
+        </button>
+        <button
+          type="button"
+          onClick={onReset}
+          title="Reset map view"
+          aria-label="Reset map view"
+          className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-700 dark:text-white hover:bg-slate-200/70 dark:hover:bg-white/15"
+        >
+          <RotateCcw className="h-3.5 w-3.5" />
+        </button>
+        <button
+          type="button"
+          onClick={onToggleFullscreen}
+          title={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
+          aria-label={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
+          className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-700 dark:text-white hover:bg-slate-200/70 dark:hover:bg-white/15"
+        >
+          {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+        </button>
+      </div>
+    </div>
+  );
 }
 
 function makeDivIcon(html: string, size: [number, number]) {
@@ -155,8 +238,28 @@ export default function RadarMap({
   liveWind = null,
   onViewportBounds,
   onSelectIncident,
+  defaultCenter = [36.7169, 4.0497],
+  defaultZoom = 9,
+  showControls = false,
+  showLegend = false,
+  reviewedCitizenReports = [],
 }: RadarMapProps) {
   const { theme } = useTheme();
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
+  const [resetTick, setResetTick] = useState(0);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [legendOpen, setLegendOpen] = useState(true);
+
+  const toggleFullscreen = () => {
+    if (!wrapperRef.current) return;
+    if (!document.fullscreenElement) {
+      void wrapperRef.current.requestFullscreen?.();
+      setIsFullscreen(true);
+    } else {
+      void document.exitFullscreen?.();
+      setIsFullscreen(false);
+    }
+  };
   const flyTarget: [number, number] | null = useMemo(() => {
     if (!selectedIncident) return null;
     return [selectedIncident.centroid_lat, selectedIncident.centroid_lon];
@@ -256,9 +359,10 @@ export default function RadarMap({
   }, [allMissions, activeMission]);
 
   return (
+    <div ref={wrapperRef} className="relative w-full h-full">
     <MapContainer
-      center={[35.5, 3.8]}
-      zoom={6}
+      center={flyTarget ?? defaultCenter}
+      zoom={flyTarget ? 10 : defaultZoom}
       preferCanvas={true}
       className="w-full h-full z-0"
       zoomControl={false}
@@ -277,8 +381,20 @@ export default function RadarMap({
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
       )}
-      <MapFlyController target={flyTarget} />
+      <MapFlyController
+        target={flyTarget}
+        defaultCenter={defaultCenter}
+        defaultZoom={defaultZoom}
+        resetTick={resetTick}
+      />
       <MapBoundsController onBounds={onViewportBounds} />
+      {showControls && (
+        <MapToolbar
+          onReset={() => setResetTick((t) => t + 1)}
+          isFullscreen={isFullscreen}
+          onToggleFullscreen={toggleFullscreen}
+        />
+      )}
 
       {/* Public Device & Search Area Cookie Radius Circles */}
       {publicMode && deviceCircle && (
@@ -648,6 +764,80 @@ export default function RadarMap({
             </Marker>
           );
         })}
+      {/* Reviewed Citizen Reports */}
+      {!publicMode &&
+        reviewedCitizenReports.map((rep) => (
+          <CircleMarker
+            key={`cit-rev-${rep.id}`}
+            center={[rep.latitude, rep.longitude]}
+            radius={5}
+            pathOptions={{
+              color: "#0284c7",
+              fillColor: "#38bdf8",
+              fillOpacity: 0.85,
+              weight: 1.5,
+            }}
+          >
+            <Popup>
+              <div className="text-xs text-gray-900 space-y-0.5">
+                <div className="font-bold text-sky-700">
+                  Reviewed Citizen Report ({rep.category})
+                </div>
+                <div>{rep.confirms_fire ? "Confirms visible fire/smoke" : "Does not confirm fire"}</div>
+                {rep.note && <div>{rep.note}</div>}
+              </div>
+            </Popup>
+          </CircleMarker>
+        ))}
     </MapContainer>
+    {showLegend && (
+      <div className="absolute bottom-2 left-2 z-[400] max-w-[230px] pointer-events-auto">
+        <div className="oew-glass-card rounded-xl px-2.5 py-2 text-[10px] text-slate-800 dark:text-slate-100 shadow-md">
+          <div className="flex items-center justify-between gap-2 font-semibold">
+            <span>Map Legend</span>
+            <button
+              type="button"
+              onClick={() => setLegendOpen((v) => !v)}
+              className="text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+            >
+              {legendOpen ? "Hide" : "Show"}
+            </button>
+          </div>
+          {legendOpen && (
+            <div className="mt-1.5 space-y-1 text-[10px]">
+              <div className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-sm border border-dashed border-orange-500 bg-orange-500/25 shrink-0" />
+                <span>Est. Footprint (not burned area)</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-sm border-2 border-emerald-500 bg-emerald-500/20 shrink-0" />
+                <span>Verified Perimeter (EONET)</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-red-500 shrink-0" />
+                <span>Thermal (&ge;100 / &ge;40 / &lt;40 MW)</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rotate-45 bg-purple-600 shrink-0" />
+                <span>Stationary Heat Source</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-sm border border-teal-400 bg-teal-400/25 shrink-0" />
+                <span>Protected Area (Teal/Amber/Red)</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-orange-600 shrink-0" />
+                <span>Rescue Unit Position</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="h-0.5 w-3 border-b-2 border-dashed border-cyan-400 shrink-0" />
+                <span>Sim Spread / Wind Vector</span>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    )}
+    </div>
   );
 }

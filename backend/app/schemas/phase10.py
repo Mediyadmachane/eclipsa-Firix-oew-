@@ -124,6 +124,10 @@ class TeamMembershipInfoOut(BaseModel):
     is_leader: bool
     assigned_incident_id: int | None = None
     eta_min: float | None = None
+    region: str | None = None
+    station_lat: float | None = None
+    station_lon: float | None = None
+    updated_at: datetime | None = None
 
 
 class CreateInterventionRequest(BaseModel):
@@ -187,14 +191,16 @@ class InterventionRequestOut(BaseModel):
 
 
 class CreateFieldReportRequest(BaseModel):
+    title: str | None = Field(default=None, max_length=255)
     category: str = Field(default="FIELD_OBSERVATION", max_length=64)
     description: str = Field(min_length=3)
     observed_at: datetime | None = None
     notes: str | None = None
+    save_as_draft: bool = False
 
 
 class ReviewReportRequest(BaseModel):
-    review_status: Literal["PENDING", "REVIEWED"]
+    review_status: Literal["PENDING", "UNDER_REVIEW", "REVIEWED", "REVISION_REQUESTED"]
     admin_feedback: str | None = None
     incident_id: int | None = None
 
@@ -207,6 +213,7 @@ class FieldReportOut(BaseModel):
     team_id: int | None = None
     team_code: str | None = None
     author_email: str | None = None
+    title: str | None = None
     category: str
     description: str
     observed_at: datetime
@@ -302,8 +309,12 @@ class TeamDroneAlertOut(BaseModel):
     incident_code: str
     severity: str
     message: str
+    advisory_summary: str | None = None
+    review_status: str = "REVIEWED"
+    suppressed_count: int = 0
     created_at: datetime
     acknowledged: bool
+    acknowledged_at: datetime | None = None
     simulated: bool = True
 
 

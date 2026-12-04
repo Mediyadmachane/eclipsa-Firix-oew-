@@ -62,6 +62,12 @@ def _ensure_default_teams(db: Session) -> None:
     db.commit()
 
 
+def _sanitize_team_availability(team: EmergencyTeam) -> str:
+    if team.status == "CONTAINED":
+        return "ON_SCENE" if team.assigned_incident_id is not None else "AVAILABLE"
+    return team.status
+
+
 def _team_to_out(db: Session, team: EmergencyTeam) -> EmergencyTeamOut:
     inc_code = None
     if team.assigned_incident_id is not None:
@@ -76,7 +82,7 @@ def _team_to_out(db: Session, team: EmergencyTeam) -> EmergencyTeamOut:
         station_lon=team.station_lon,
         current_lat=team.current_lat,
         current_lon=team.current_lon,
-        status=team.status,
+        status=_sanitize_team_availability(team),
         needs_support=bool(team.needs_support),
         assigned_incident_id=team.assigned_incident_id,
         assigned_incident_code=inc_code,
@@ -224,7 +230,6 @@ def update_team_status(
     if team is None:
         raise HTTPException(status_code=404, detail="Emergency team not found")
 
-    team.status = req.status
     if req.current_lat is not None:
         team.current_lat = req.current_lat
     if req.current_lon is not None:
@@ -234,36 +239,47 @@ def update_team_status(
     team.updated_at = datetime.now(UTC)
 
     inc = db.get(Incident, team.assigned_incident_id) if team.assigned_incident_id else None
-    if req.status == "AVAILABLE":
+    if req.status == "CONTAINED":
+        # CONTAINED is an incident wildfire status, never a team availability status.
+        if inc is not None:
+            inc.lifecycle_state = "CONTAINED"
+        team.status = "AVAILABLE"
         team.assigned_incident_id = None
         team.eta_min = None
         team.needs_support = False
         team.current_lat = team.station_lat
         team.current_lon = team.station_lon
-    elif inc is not None:
-        if req.status == "ON_SCENE":
-            team.current_lat = inc.centroid_lat
-            team.current_lon = inc.centroid_lon
-            team.eta_min = 0.0
-            inc.lifecycle_state = "ON_SCENE"
-        elif req.status == "CONTAINED":
-            inc.lifecycle_state = "CONTAINED"
-        elif req.status == "EN_ROUTE":
-            inc.lifecycle_state = "EN_ROUTE"
+    elif req.status == "AVAILABLE":
+        team.status = "AVAILABLE"
+        team.assigned_incident_id = None
+        team.eta_min = None
+        team.needs_support = False
+        team.current_lat = team.station_lat
+        team.current_lon = team.station_lon
+    else:
+        team.status = req.status
+        if inc is not None:
+            if req.status == "ON_SCENE":
+                team.current_lat = inc.centroid_lat
+                team.current_lon = inc.centroid_lon
+                team.eta_min = 0.0
+                inc.lifecycle_state = "ON_SCENE"
+            elif req.status == "EN_ROUTE":
+                inc.lifecycle_state = "EN_ROUTE"
 
-        if req.needs_support:
-            emit_operational_alert(
-                db,
-                incident=inc,
-                alert_type="SUPPORT_REQUEST",
-                zone_key=team.team_code,
-                severity="CRITICAL",
-                message=(
-                    f"SUPPORT REQUEST from {team.team_code} on {inc.incident_code}: "
-                    f"additional crew/air support requested."
-                ),
-                details={"team_code": team.team_code, "status": team.status},
-            )
+    if req.needs_support and inc is not None:
+        emit_operational_alert(
+            db,
+            incident=inc,
+            alert_type="SUPPORT_REQUEST",
+            zone_key=team.team_code,
+            severity="CRITICAL",
+            message=(
+                f"SUPPORT REQUEST from {team.team_code} on {inc.incident_code}: "
+                f"additional crew/air support requested."
+            ),
+            details={"team_code": team.team_code, "status": team.status},
+        )
 
     db.commit()
     db.refresh(team)

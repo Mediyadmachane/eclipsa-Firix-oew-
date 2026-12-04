@@ -49,6 +49,11 @@ const ADMIN_NAV: NavItem[] = [
 
 const TEAM_NAV: NavItem[] = [
   { href: "/team/dashboard", label: "Operations Dashboard", icon: Radio },
+  { href: "/team/radar", label: "Operations Radar", icon: Map },
+  { href: "/team/incidents", label: "My Incidents", icon: Flame },
+  { href: "/team/alerts", label: "Alerts & Notifications", icon: Bell },
+  { href: "/team/my-team", label: "My Team", icon: Users },
+  { href: "/team/reports", label: "Field Reports", icon: FileText },
 ];
 
 const CITIZEN_NAV: NavItem[] = [
@@ -101,10 +106,15 @@ export default function AppShell({
 
   useEffect(() => {
     if (!user) return;
-    oewApi
-      .notifications()
-      .then(setNotifications)
-      .catch(() => {});
+    const syncNotifications = () => {
+      oewApi
+        .notifications()
+        .then(setNotifications)
+        .catch(() => {});
+    };
+    syncNotifications();
+    window.addEventListener("oew:notifications-changed", syncNotifications);
+    return () => window.removeEventListener("oew:notifications-changed", syncNotifications);
   }, [user, pathname]);
 
   useRealtimeStream(Boolean(user), (evt) => {
@@ -423,7 +433,9 @@ export default function AppShell({
           <nav className="space-y-1">
             {items.map((item) => {
               const Icon = item.icon;
-              const active = pathname === item.href;
+              const active =
+                pathname === item.href ||
+                (item.href !== "/team/dashboard" && pathname.startsWith(`${item.href}/`));
               return (
                 <Link
                   key={item.href}

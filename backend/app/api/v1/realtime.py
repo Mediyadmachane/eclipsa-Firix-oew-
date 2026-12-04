@@ -146,7 +146,7 @@ def get_live_wind(
                 params={
                     "latitude": lat,
                     "longitude": lon,
-                    "current": "wind_speed_10m,wind_direction_10m,temperature_2m",
+                    "current": "wind_speed_10m,wind_direction_10m,temperature_2m,relative_humidity_2m,precipitation",
                     "wind_speed_unit": "kmh",
                 },
             )
@@ -169,6 +169,8 @@ def get_live_wind(
         "wind_from_deg": from_deg,
         "downwind_bearing_deg": downwind_deg,
         "temperature_c": cur.get("temperature_2m"),
+        "relative_humidity_pct": cur.get("relative_humidity_2m"),
+        "precipitation_mm": cur.get("precipitation"),
         "observed_at": cur.get("time") or datetime.now(UTC).isoformat(),
     }
     response_cache.set(cache_key, out, ttl_seconds=600.0)

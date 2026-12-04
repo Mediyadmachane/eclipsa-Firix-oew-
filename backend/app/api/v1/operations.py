@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
@@ -21,6 +21,7 @@ from app.models import (
     InterventionRequest,
     Notification,
     TeamMember,
+    UavMission,
     User,
 )
 from app.schemas.phase10 import (
@@ -157,6 +158,25 @@ def _check_team_leader_or_solo(db: Session, mem: TeamMember) -> bool:
     return not has_leader
 
 
+def _infer_team_region(team: EmergencyTeam, user: User | None = None) -> str:
+    if user and user.assigned_region:
+        return user.assigned_region
+    code = (team.team_code + " " + team.name).upper()
+    if "TIZI" in code:
+        return "Tizi Ouzou, Algeria"
+    if "TARF" in code:
+        return "El Tarf, Algeria"
+    if "BEJAIA" in code:
+        return "Bejaia, Algeria"
+    return "Northern Algeria Operations Zone"
+
+
+def _sanitize_team_status(team: EmergencyTeam) -> str:
+    if team.status == "CONTAINED":
+        return "ON_SCENE" if team.assigned_incident_id is not None else "AVAILABLE"
+    return team.status
+
+
 @router.get("/teams/me", response_model=TeamMembershipInfoOut | None)
 def get_my_team(
     user: User = Depends(_require_ops), db: Session = Depends(get_db)
@@ -171,10 +191,14 @@ def get_my_team(
         team_id=team.id,
         team_code=team.team_code,
         team_name=team.name,
-        status=team.status,
+        status=_sanitize_team_status(team),
         is_leader=bool(mem.is_leader),
         assigned_incident_id=team.assigned_incident_id,
         eta_min=team.eta_min,
+        region=_infer_team_region(team, user),
+        station_lat=team.station_lat,
+        station_lon=team.station_lon,
+        updated_at=team.updated_at,
     )
 
 
@@ -384,23 +408,41 @@ def submit_field_report(
         if mem is None or mem.team_id != iv.team_id:
             raise HTTPException(status_code=403, detail="Unauthorized for this intervention")
 
+    if not req.save_as_draft:
+        cutoff = datetime.now(UTC) - timedelta(seconds=120)
+        dup = db.execute(
+            select(FieldReport).where(
+                FieldReport.author_user_id == user.id,
+                FieldReport.intervention_id == iv.id,
+                FieldReport.category == req.category.strip(),
+                FieldReport.description == req.description.strip(),
+                FieldReport.created_at >= cutoff,
+            )
+        ).scalar_one_or_none()
+        if dup is not None:
+            raise HTTPException(
+                status_code=409,
+                detail="Duplicate report detected. Please modify or view your existing submission.",
+            )
+
     rep = FieldReport(
         incident_id=iv.incident_id,
         intervention_id=iv.id,
         team_id=iv.team_id,
         author_user_id=user.id,
+        title=req.title.strip() if req.title else None,
         category=req.category.strip(),
         description=req.description.strip(),
         observed_at=req.observed_at or datetime.now(UTC),
         notes=req.notes,
-        review_status="PENDING",
+        review_status="DRAFT" if req.save_as_draft else "PENDING",
     )
     db.add(rep)
     db.flush()
     record_audit_log(
         db,
         user=user,
-        action="FIELD_REPORT_SUBMIT",
+        action="FIELD_REPORT_DRAFT" if req.save_as_draft else "FIELD_REPORT_SUBMIT",
         resource_type="field_report",
         resource_id=str(rep.id),
     )
@@ -416,6 +458,7 @@ def submit_field_report(
         team_id=rep.team_id,
         team_code=tm.team_code if tm else None,
         author_email=user.email,
+        title=rep.title,
         category=rep.category,
         description=rep.description,
         observed_at=rep.observed_at,
@@ -452,6 +495,7 @@ def list_my_field_reports(
                 team_id=r.team_id,
                 team_code=tm.team_code if tm else None,
                 author_email=user.email,
+                title=r.title,
                 category=r.category,
                 description=r.description,
                 observed_at=r.observed_at,
@@ -484,6 +528,19 @@ def request_voluntary_intervention(
         raise HTTPException(
             status_code=403,
             detail="Only the designated team leader can submit voluntary intervention requests",
+        )
+
+    existing_pending = db.execute(
+        select(InterventionRequest).where(
+            InterventionRequest.team_id == mem.team_id,
+            InterventionRequest.incident_id == inc.id,
+            InterventionRequest.status == "PENDING",
+        )
+    ).scalar_one_or_none()
+    if existing_pending is not None:
+        raise HTTPException(
+            status_code=409,
+            detail=f"A pending coordination request already exists for {inc.incident_code}.",
         )
 
     ir = InterventionRequest(
@@ -568,6 +625,38 @@ def approve_intervention_request(
         resource_type="intervention_request",
         resource_id=str(ir.id),
         new_state={"status": "APPROVED"},
+    )
+    db.commit()
+    db.refresh(ir)
+    return _request_to_out(db, ir)
+
+
+@router.patch("/intervention-requests/{request_id}/cancel", response_model=InterventionRequestOut)
+def cancel_intervention_request(
+    request_id: int,
+    user: User = Depends(_require_ops),
+    db: Session = Depends(get_db),
+) -> InterventionRequestOut:
+    ir = db.get(InterventionRequest, request_id)
+    if ir is None:
+        raise HTTPException(status_code=404, detail="Intervention request not found")
+    if user.role == "EMERGENCY_TEAM":
+        mem = get_user_membership(db, user.id)
+        if mem is None or mem.team_id != ir.team_id:
+            raise HTTPException(status_code=403, detail="Unauthorized for this request")
+        if not _check_team_leader_or_solo(db, mem) and ir.requested_by_user_id != user.id:
+            raise HTTPException(status_code=403, detail="Only leader or requester can cancel")
+    if ir.status != "PENDING":
+        raise HTTPException(status_code=409, detail="Only pending requests can be cancelled")
+    ir.status = "CANCELLED"
+    ir.reviewed_at = datetime.now(UTC)
+    record_audit_log(
+        db,
+        user=user,
+        action="INTERVENTION_REQUEST_CANCEL",
+        resource_type="intervention_request",
+        resource_id=str(ir.id),
+        new_state={"status": "CANCELLED"},
     )
     db.commit()
     db.refresh(ir)
@@ -671,11 +760,32 @@ def mark_notification_read(
     )
 
 
+@router.patch("/notifications/read-all")
+def mark_all_notifications_read(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, int]:
+    rows = (
+        db.execute(
+            select(Notification).where(
+                ((Notification.user_id == user.id) | (Notification.target_role == user.role)),
+                Notification.is_read.is_(False),
+            )
+        )
+        .scalars()
+        .all()
+    )
+    for row in rows:
+        row.is_read = True
+    db.commit()
+    return {"marked_read": len(rows)}
+
+
 @router.get("/team/drone-alerts", response_model=list[TeamDroneAlertOut])
 def list_sanitized_drone_alerts(
     _user: User = Depends(_require_ops), db: Session = Depends(get_db)
 ) -> list[TeamDroneAlertOut]:
-    """Return simulated recon advisories WITHOUT drone coordinates, battery, or routes."""
+    """Return reviewed simulated recon advisories WITHOUT depot codes, coordinates, battery, or routes."""
     rows = (
         db.execute(
             select(AlertLog)
@@ -686,19 +796,40 @@ def list_sanitized_drone_alerts(
         .scalars()
         .all()
     )
-    return [
-        TeamDroneAlertOut(
-            id=r.id,
-            incident_id=r.incident_id,
-            incident_code=r.incident_code,
-            severity=r.severity,
-            message=(
-                f"[SIMULATED RECON ADVISORY] Reconnaissance update available for "
-                f"{r.incident_code}."
-            ),
-            created_at=r.created_at,
-            acknowledged=bool(r.acknowledged),
-            simulated=True,
+    out: list[TeamDroneAlertOut] = []
+    for r in rows:
+        details = r.details if isinstance(r.details, dict) else {}
+        mission_id = details.get("mission_id")
+        mission = db.get(UavMission, int(mission_id)) if mission_id is not None else None
+        if mission is not None:
+            summary = (
+                f"Sanitized reconnaissance advisory ({mission.status}): "
+                f"coverage mode {mission.coverage_type}; perimeter check {mission.feasibility_status}."
+            )
+            if mission.achieved_coverage_pct and mission.status == "COMPLETED":
+                summary += f" Achieved {mission.achieved_coverage_pct:.0f}% simulated coverage."
+        else:
+            summary = (
+                f"Sanitized reconnaissance hazard alert for {r.incident_code} "
+                f"(severity: {r.severity})."
+            )
+        grouped_note = (
+            f" ({r.suppressed_count} grouped duplicates)" if (r.suppressed_count or 0) > 0 else ""
         )
-        for r in rows
-    ]
+        out.append(
+            TeamDroneAlertOut(
+                id=r.id,
+                incident_id=r.incident_id,
+                incident_code=r.incident_code,
+                severity=r.severity,
+                message=f"[SIMULATED RECON] {summary}{grouped_note}",
+                advisory_summary=summary,
+                review_status="REVIEWED",
+                suppressed_count=int(getattr(r, "suppressed_count", 0) or 0),
+                created_at=r.created_at,
+                acknowledged=bool(r.acknowledged),
+                acknowledged_at=r.acknowledged_at,
+                simulated=True,
+            )
+        )
+    return out
