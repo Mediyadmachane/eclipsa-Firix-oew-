@@ -32,7 +32,7 @@ import type {
 const RadarMap = dynamic(() => import("@/components/RadarMap"), {
   ssr: false,
   loading: () => (
-    <div className="w-full h-full flex items-center justify-center bg-obsidian text-gray-400 text-sm">
+    <div className="w-full h-full flex items-center justify-center oew-canvas-bg text-slate-500 dark:text-slate-400 text-sm">
       Initializing Orbital Earth-Watch Tactical Map...
     </div>
   ),

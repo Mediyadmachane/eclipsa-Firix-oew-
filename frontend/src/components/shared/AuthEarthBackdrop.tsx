@@ -43,9 +43,9 @@ export function BrandCrest({ className = "w-11 h-11" }: { className?: string }) 
   );
 }
 
-export default function AuthEarthBackdrop() {
+export default function AuthEarthBackdrop({ subtle = false }: { subtle?: boolean }) {
   return (
-    <div className="pointer-events-none fixed inset-0 overflow-hidden select-none">
+    <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none">
       {/* Neutral silver-mist light mode / deep obsidian galaxy dark mode */}
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_48%,#f6f7f9_0%,#dfe3e8_48%,#c7cdd6_100%)] dark:bg-[radial-gradient(circle_at_50%_48%,#1b1e29_0%,#0c0e15_55%,#05060a_100%)]" />
 
@@ -61,7 +61,9 @@ export default function AuthEarthBackdrop() {
       {/* Centered Compact Low-Blue Earth Sphere + Clear Light-Gray Surrounding Circles */}
       <svg
         viewBox="0 0 1200 800"
-        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[1040px] max-w-none h-auto opacity-95"
+        className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[1040px] max-w-none h-auto ${
+          subtle ? "opacity-45 dark:opacity-55" : "opacity-95"
+        }`}
         aria-hidden="true"
       >
         <defs>

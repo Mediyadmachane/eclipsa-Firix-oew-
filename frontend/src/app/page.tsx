@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Satellite } from "lucide-react";
+import AuthEarthBackdrop, { BrandCrest } from "@/components/shared/AuthEarthBackdrop";
 import { roleHomePath, useAuth } from "@/lib/auth";
 
 export default function HomeRedirectPage() {
@@ -19,11 +19,12 @@ export default function HomeRedirectPage() {
   }, [user, loading, router]);
 
   return (
-    <div className="min-h-screen bg-obsidian flex flex-col items-center justify-center gap-3 text-gray-300">
-      <div className="w-12 h-12 rounded-xl bg-orange-500/20 border border-orange-400/40 flex items-center justify-center">
-        <Satellite className="w-6 h-6 text-orange-400 animate-pulse" />
+    <div className="relative min-h-screen flex items-center justify-center p-4 overflow-hidden text-slate-900 dark:text-white">
+      <AuthEarthBackdrop />
+      <div className="relative z-10 oew-glass-card rounded-[28px] px-8 py-7 flex flex-col items-center gap-3 text-center">
+        <BrandCrest className="w-12 h-12 text-slate-900 dark:text-white animate-pulse" />
+        <div className="text-sm font-semibold">Loading ECLIPSA &bull; Orbital Earth-Watch…</div>
       </div>
-      <div className="text-sm font-medium">Loading ECLIPSA &bull; Orbital Earth-Watch...</div>
     </div>
   );
 }

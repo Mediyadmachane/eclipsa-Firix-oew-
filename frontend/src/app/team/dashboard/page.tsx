@@ -414,7 +414,7 @@ export default function TeamDashboardPage() {
                 disabled={busy}
                 onChange={(e) => void handleAvailabilityChange(e.target.value)}
                 aria-label="Update team availability"
-                className="rounded-lg border border-slate-200 dark:border-white/15 bg-white/90 dark:bg-[#0c142a]/90 px-2.5 py-2 text-xs text-slate-800 dark:text-slate-100"
+                className="rounded-full oew-glass-pill px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-100"
               >
                 {AVAILABILITY_OPTIONS.map((opt) => (
                   <option key={opt} value={opt} className="bg-white dark:bg-slate-900">
@@ -426,14 +426,14 @@ export default function TeamDashboardPage() {
             <button
               type="button"
               onClick={() => setBasemap((b) => (b === "dark" ? "satellite" : "dark"))}
-              className="rounded-lg border border-slate-200 dark:border-white/15 bg-white/90 dark:bg-[#0c142a]/90 backdrop-blur-md px-3 py-2 text-xs text-slate-800 dark:text-slate-100 hover:bg-slate-200/80 dark:hover:bg-white/15"
+              className="rounded-full oew-glass-pill px-3.5 py-2 text-xs font-medium text-slate-800 dark:text-slate-100"
             >
               Basemap: {basemap === "dark" ? "Dark" : "Satellite"}
             </button>
             <button
               type="button"
               onClick={() => void loadAll()}
-              className="flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white/90 dark:bg-[#0c142a]/90 backdrop-blur-md px-3 py-2 text-xs text-slate-800 dark:text-slate-100 hover:bg-slate-200/80 dark:hover:bg-white/15"
+              className="flex items-center gap-1.5 rounded-full oew-glass-pill px-3.5 py-2 text-xs font-medium text-slate-800 dark:text-slate-100"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Refresh
@@ -912,7 +912,7 @@ export default function TeamDashboardPage() {
                               className={`rounded px-2 py-1 text-[10px] font-semibold ${
                                 item.status === st
                                   ? "bg-emerald-600 text-white"
-                                  : "border border-slate-200 dark:border-white/15 bg-white/90 dark:bg-[#0c142a]/90 text-slate-700 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-white/15"
+                                  : "oew-glass-pill text-slate-700 dark:text-slate-200"
                               }`}
                             >
                               {st}

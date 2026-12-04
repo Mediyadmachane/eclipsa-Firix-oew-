@@ -176,7 +176,7 @@ export default function AdminInterventionsPage() {
           <button
             type="button"
             onClick={() => void loadAll()}
-            className="flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white/90 dark:bg-[#0c142a]/90 backdrop-blur-md px-3 py-2 text-xs text-slate-800 dark:text-slate-100 hover:bg-slate-200/80 dark:hover:bg-white/15"
+            className="flex items-center gap-1.5 rounded-full oew-glass-pill px-3.5 py-2 text-xs font-medium text-slate-800 dark:text-slate-100"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             Refresh
@@ -305,7 +305,7 @@ export default function AdminInterventionsPage() {
             {requests.map((req) => (
               <div
                 key={req.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200/80 dark:border-white/10 bg-slate-50/90 dark:bg-white/5 p-3 text-xs"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl oew-glass-sub p-3 text-xs"
               >
                 <div>
                   <div className="font-semibold text-slate-900 dark:text-white">
@@ -359,7 +359,7 @@ export default function AdminInterventionsPage() {
               {fieldReports.map((rep) => (
                 <div
                   key={rep.id}
-                  className="rounded-lg border border-slate-200/80 dark:border-white/10 bg-slate-50/90 dark:bg-white/5 p-3 text-xs space-y-2"
+                  className="rounded-xl oew-glass-sub p-3 text-xs space-y-2"
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-slate-900 dark:text-white">
@@ -408,7 +408,7 @@ export default function AdminInterventionsPage() {
               {citizenReports.map((rep) => (
                 <div
                   key={rep.id}
-                  className="rounded-lg border border-slate-200/80 dark:border-white/10 bg-slate-50/90 dark:bg-white/5 p-3 text-xs space-y-2"
+                  className="rounded-xl oew-glass-sub p-3 text-xs space-y-2"
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-slate-900 dark:text-white">

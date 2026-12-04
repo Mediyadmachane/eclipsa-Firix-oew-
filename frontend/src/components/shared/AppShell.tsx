@@ -19,13 +19,13 @@ import {
   Megaphone,
   Moon,
   Radio,
-  Satellite,
   ShieldCheck,
   Sun,
   UserCircle,
   Users,
   X,
 } from "lucide-react";
+import AuthEarthBackdrop, { BrandCrest } from "@/components/shared/AuthEarthBackdrop";
 import { oewApi } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { triggerBrowserNotification, useRealtimeStream } from "@/lib/realtime";
@@ -287,21 +287,21 @@ export default function AppShell({
   }
 
   return (
-    <div className="min-h-screen oew-canvas-bg text-[var(--oew-ink)] flex flex-col">
+    <div className="relative min-h-screen oew-canvas-bg text-[var(--oew-ink)] flex flex-col">
+      <AuthEarthBackdrop subtle />
+
       {/* Frosted Top Navbar */}
-      <header className="h-14 border-b border-white/70 dark:border-white/15 bg-white/65 dark:bg-[#0b0d14]/75 backdrop-blur-2xl px-4 flex items-center justify-between z-40 shrink-0">
+      <header className="relative z-40 h-14 border-b border-white/70 dark:border-white/15 bg-white/58 dark:bg-[#0b0d14]/70 backdrop-blur-2xl px-4 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-3">
           <button
             onClick={() => setNavOpen((v) => !v)}
-            className="lg:hidden p-1.5 rounded-xl bg-slate-100 dark:bg-white/10 text-slate-800 dark:text-white"
+            className="lg:hidden p-1.5 rounded-xl oew-glass-pill text-slate-800 dark:text-white"
             aria-label="Toggle navigation"
           >
             {navOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
           </button>
           <Link href="/" className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-950 flex items-center justify-center shadow-sm">
-              <Satellite className="w-4 h-4" />
-            </div>
+            <BrandCrest className="w-8 h-8 text-slate-900 dark:text-white" />
             <div>
               <div className="text-sm font-bold tracking-wider">ECLIPSA &bull; OEW</div>
               <div className="text-[10px] text-slate-500 dark:text-slate-400 hidden sm:block">
@@ -342,7 +342,7 @@ export default function AppShell({
                 ? "Switch to Dark Galaxy Mode"
                 : "Switch to Light White-Gray Mode"
             }
-            className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-700 dark:text-white transition"
+            className="p-2 rounded-full oew-glass-pill text-slate-700 dark:text-white"
           >
             {theme === "light" ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
           </button>
@@ -351,7 +351,7 @@ export default function AppShell({
           <div className="relative">
             <button
               onClick={() => setNotifOpen((v) => !v)}
-              className="relative p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-700 dark:text-white"
+              className="relative p-2 rounded-full oew-glass-pill text-slate-700 dark:text-white"
               aria-label="Notifications"
             >
               <Bell className="w-4 h-4" />
@@ -363,7 +363,7 @@ export default function AppShell({
             </button>
 
             {notifOpen && (
-              <div className="absolute right-0 mt-2 w-80 oew-glass-card rounded-2xl p-3 space-y-2 z-50 max-h-96 overflow-y-auto">
+              <div className="absolute right-0 mt-2 w-80 oew-glass-card rounded-2xl p-3 space-y-2 z-50 max-h-96 overflow-y-auto oew-no-scrollbar">
                 <div className="flex items-center justify-between text-xs font-bold border-b border-slate-200 dark:border-white/10 pb-2">
                   <span>Notifications ({unreadCount} unread)</span>
                   <button
@@ -384,8 +384,8 @@ export default function AppShell({
                       onClick={() => !n.is_read && void handleMarkRead(n.id)}
                       className={`p-2 rounded-xl border text-[11px] cursor-pointer ${
                         n.is_read
-                          ? "bg-slate-50 border-slate-200 text-slate-500 dark:bg-white/5 dark:border-white/10 dark:text-slate-400"
-                          : "bg-amber-50 border-amber-300 text-slate-900 dark:bg-amber-500/15 dark:border-amber-400/40 dark:text-white"
+                          ? "oew-glass-sub text-slate-500 dark:text-slate-400"
+                          : "bg-amber-50/90 border-amber-300 text-slate-900 dark:bg-amber-500/15 dark:border-amber-400/40 dark:text-white"
                       }`}
                     >
                       <div className="flex items-center justify-between font-semibold">
@@ -407,7 +407,7 @@ export default function AppShell({
 
           <Link
             href="/profile"
-            className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-xs font-medium"
+            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full oew-glass-pill text-xs font-medium"
           >
             <UserCircle className="w-4 h-4" />
             <span>{user?.full_name || "Account"}</span>
@@ -415,7 +415,7 @@ export default function AppShell({
 
           <button
             onClick={() => void logout()}
-            className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-red-600 hover:text-white dark:bg-white/10 dark:hover:bg-red-600 text-xs flex items-center gap-1 transition"
+            className="px-3 py-1.5 rounded-full oew-glass-pill hover:!bg-red-600 hover:!text-white hover:!border-red-600 text-xs flex items-center gap-1"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Logout</span>
@@ -423,12 +423,12 @@ export default function AppShell({
         </div>
       </header>
 
-      <div className="flex-1 flex relative min-h-0">
+      <div className="relative z-10 flex-1 flex min-h-0">
         {/* Floating Glass Sidebar Navigation */}
         <aside
           className={`${
             navOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
-          } fixed lg:static inset-y-14 left-0 w-60 border-r border-white/70 dark:border-white/15 bg-white/65 dark:bg-[#0b0d14]/75 backdrop-blur-2xl p-3 flex flex-col justify-between transition-transform z-30 shrink-0`}
+          } fixed lg:static inset-y-14 left-0 w-60 border-r border-white/70 dark:border-white/15 bg-white/58 dark:bg-[#0b0d14]/70 backdrop-blur-2xl p-3 flex flex-col justify-between transition-transform z-30 shrink-0`}
         >
           <nav className="space-y-1">
             {items.map((item) => {
@@ -443,8 +443,8 @@ export default function AppShell({
                   onClick={() => setNavOpen(false)}
                   className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors ${
                     active
-                      ? "bg-slate-900 text-white dark:bg-white dark:text-slate-950 shadow-sm"
-                      : "text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10"
+                      ? "bg-[#13161f] text-white dark:bg-white dark:text-[#0b0d14] shadow-sm"
+                      : "text-slate-700 hover:bg-white/60 dark:text-slate-300 dark:hover:bg-white/10"
                   }`}
                 >
                   <Icon className="w-4 h-4" />
@@ -457,8 +457,8 @@ export default function AppShell({
               onClick={() => setNavOpen(false)}
               className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors ${
                 pathname === "/profile"
-                  ? "bg-slate-900 text-white dark:bg-white dark:text-slate-950 shadow-sm"
-                  : "text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10"
+                  ? "bg-[#13161f] text-white dark:bg-white dark:text-[#0b0d14] shadow-sm"
+                  : "text-slate-700 hover:bg-white/60 dark:text-slate-300 dark:hover:bg-white/10"
               }`}
             >
               <Activity className="w-4 h-4" />
@@ -478,7 +478,7 @@ export default function AppShell({
         </aside>
 
         {/* Main Workspace */}
-        <main className="flex-1 min-w-0 p-6 overflow-y-auto">{children}</main>
+        <main className="relative z-10 flex-1 min-w-0 p-6 overflow-y-auto">{children}</main>
       </div>
     </div>
   );

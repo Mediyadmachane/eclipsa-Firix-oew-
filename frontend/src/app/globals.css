@@ -4,9 +4,9 @@
 
 :root {
   --oew-bg: #dfe3e8;
-  --oew-glass: rgba(255, 255, 255, 0.68);
-  --oew-glass-subtle: rgba(255, 255, 255, 0.78);
-  --oew-border: rgba(255, 255, 255, 0.75);
+  --oew-glass: rgba(255, 255, 255, 0.65);
+  --oew-glass-subtle: rgba(255, 255, 255, 0.56);
+  --oew-border: rgba(255, 255, 255, 0.72);
   --oew-ink: #0f172a;
   --oew-muted: #475569;
   --oew-pill-bg: #13161f;
@@ -15,7 +15,7 @@
 
 .dark {
   --oew-bg: #05060a;
-  --oew-glass: rgba(11, 13, 20, 0.76);
+  --oew-glass: rgba(11, 13, 20, 0.74);
   --oew-glass-subtle: rgba(255, 255, 255, 0.08);
   --oew-border: rgba(255, 255, 255, 0.15);
   --oew-ink: #ffffff;
@@ -34,7 +34,7 @@ body {
 }
 
 .oew-canvas-bg {
-  background: radial-gradient(circle at 50% 42%, #f6f7f9 0%, #dfe3e8 52%, #c7cdd6 100%);
+  background: radial-gradient(circle at 50% 48%, #f6f7f9 0%, #dfe3e8 48%, #c7cdd6 100%);
 }
 
 .dark .oew-canvas-bg {
@@ -45,24 +45,48 @@ body {
     radial-gradient(1.5px 1.5px at 78% 18%, rgba(255, 255, 255, 0.55) 50%, transparent 100%),
     radial-gradient(1px 1px at 88% 68%, rgba(255, 255, 255, 0.4) 50%, transparent 100%),
     radial-gradient(1.2px 1.2px at 42% 12%, rgba(226, 232, 240, 0.45) 50%, transparent 100%),
-    radial-gradient(circle at 50% 45%, rgba(44, 48, 66, 0.45) 0%, #0c0e15 55%, #05060a 100%);
+    radial-gradient(circle at 50% 48%, #1b1e29 0%, #0c0e15 55%, #05060a 100%);
 }
 
 .oew-glass-card {
   background: var(--oew-glass);
   border: 1px solid var(--oew-border);
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
-  box-shadow: 0 16px 44px rgba(15, 23, 42, 0.09);
+  backdrop-filter: blur(24px) saturate(145%);
+  -webkit-backdrop-filter: blur(24px) saturate(145%);
+  box-shadow: 0 20px 52px rgba(15, 23, 42, 0.12);
 }
 
 .dark .oew-glass-card {
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.62);
 }
 
 .oew-glass-sub {
   background: var(--oew-glass-subtle);
   border: 1px solid var(--oew-border);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.oew-glass-pill {
+  background: rgba(255, 255, 255, 0.65);
+  border: 1px solid var(--oew-border);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+
+.oew-glass-pill:hover {
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.dark .oew-glass-pill {
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+.dark .oew-glass-pill:hover {
+  background: rgba(255, 255, 255, 0.15);
 }
 
 .leaflet-container {
