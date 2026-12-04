@@ -1,0 +1,93 @@
+from __future__ import annotations
+
+from datetime import datetime
+
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.db.session import get_db
+from app.engines.alerts import evaluate_alerts
+from app.models import AlertLog
+from app.schemas.phase4 import AlertLogOut, AlertStatsResponse
+
+router = APIRouter(tags=["phase4-alerts"])
+
+
+def _to_out(a: AlertLog) -> AlertLogOut:
+    return AlertLogOut(
+        id=a.id,
+        incident_id=a.incident_id,
+        incident_code=a.incident_code,
+        alert_type=a.alert_type,
+        zone_id=a.zone_id,
+        severity=a.severity,
+        status=a.status,
+        suppression_reason=a.suppression_reason,
+        fingerprint=a.fingerprint,
+        message=a.message,
+        details=a.details,
+        created_at=a.created_at,
+    )
+
+
+@router.post("/alerts/evaluate", response_model=list[AlertLogOut])
+def trigger_alert_evaluation(
+    incident_id: int | None = Query(default=None),
+    now: datetime | None = Query(default=None),
+    db: Session = Depends(get_db),
+) -> list[AlertLogOut]:
+    logs = evaluate_alerts(db, now=now, incident_id=incident_id)
+    return [_to_out(a) for a in logs]
+
+
+@router.get("/alerts", response_model=list[AlertLogOut])
+def list_alerts(
+    incident_id: int | None = Query(default=None),
+    status: str | None = Query(default=None),
+    alert_type: str | None = Query(default=None),
+    limit: int = Query(default=200, ge=1, le=2000),
+    offset: int = Query(default=0, ge=0),
+    db: Session = Depends(get_db),
+) -> list[AlertLogOut]:
+    stmt = select(AlertLog)
+    if incident_id is not None:
+        stmt = stmt.where(AlertLog.incident_id == incident_id)
+    if status is not None:
+        stmt = stmt.where(AlertLog.status == status.upper())
+    if alert_type is not None:
+        stmt = stmt.where(AlertLog.alert_type == alert_type.upper())
+
+    rows = (
+        db.execute(
+            stmt.order_by(AlertLog.created_at.desc(), AlertLog.id.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+        .scalars()
+        .all()
+    )
+    return [_to_out(a) for a in rows]
+
+
+@router.get("/alerts/stats", response_model=AlertStatsResponse)
+def get_alert_stats(db: Session = Depends(get_db)) -> AlertStatsResponse:
+    rows = db.execute(select(AlertLog)).scalars().all()
+    total = len(rows)
+    sent = sum(1 for r in rows if r.status == "SENT")
+    suppressed = sum(1 for r in rows if r.status == "SUPPRESSED")
+    by_type: dict[str, dict[str, int]] = {}
+    for r in rows:
+        bucket = by_type.setdefault(r.alert_type, {"sent": 0, "suppressed": 0})
+        if r.status == "SENT":
+            bucket["sent"] += 1
+        else:
+            bucket["suppressed"] += 1
+    rate = round((suppressed / total * 100.0) if total else 0.0, 2)
+    return AlertStatsResponse(
+        total=total,
+        sent=sent,
+        suppressed=suppressed,
+        suppression_rate_pct=rate,
+        by_type=by_type,
+    )

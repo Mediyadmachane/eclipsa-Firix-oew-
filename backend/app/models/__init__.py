@@ -1,3 +1,4 @@
+from app.models.alerts import AlertLog, AlertState
 from app.models.fire import HeatSource, Incident, IncidentSnapshot
 from app.models.ingestion import (
     EonetEvent,
@@ -23,4 +24,6 @@ __all__ = [
     "IncidentSnapshot",
     "SpreadProjection",
     "ThreatAssessment",
+    "AlertState",
+    "AlertLog",
 ]
