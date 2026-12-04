@@ -3,25 +3,25 @@
 @tailwind utilities;
 
 :root {
-  --oew-bg: #ebeff5;
-  --oew-glass: rgba(255, 255, 255, 0.86);
-  --oew-glass-subtle: rgba(244, 247, 251, 0.92);
-  --oew-border: rgba(15, 23, 42, 0.1);
+  --oew-bg: #dfe3e8;
+  --oew-glass: rgba(255, 255, 255, 0.68);
+  --oew-glass-subtle: rgba(255, 255, 255, 0.78);
+  --oew-border: rgba(255, 255, 255, 0.75);
   --oew-ink: #0f172a;
-  --oew-muted: #64748b;
-  --oew-pill-bg: #111827;
+  --oew-muted: #475569;
+  --oew-pill-bg: #13161f;
   --oew-pill-ink: #ffffff;
 }
 
 .dark {
-  --oew-bg: #050814;
-  --oew-glass: rgba(10, 15, 34, 0.82);
-  --oew-glass-subtle: rgba(16, 24, 52, 0.88);
-  --oew-border: rgba(255, 255, 255, 0.14);
+  --oew-bg: #05060a;
+  --oew-glass: rgba(11, 13, 20, 0.76);
+  --oew-glass-subtle: rgba(255, 255, 255, 0.08);
+  --oew-border: rgba(255, 255, 255, 0.15);
   --oew-ink: #ffffff;
   --oew-muted: #94a3b8;
   --oew-pill-bg: #ffffff;
-  --oew-pill-ink: #050814;
+  --oew-pill-ink: #0b0d14;
 }
 
 html,
@@ -34,31 +34,30 @@ body {
 }
 
 .oew-canvas-bg {
-  background:
-    radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.92) 0%, rgba(226, 234, 244, 0.96) 55%, #dde5f0 100%);
+  background: radial-gradient(circle at 50% 42%, #f6f7f9 0%, #dfe3e8 52%, #c7cdd6 100%);
 }
 
 .dark .oew-canvas-bg {
-  background-color: #050814;
+  background-color: #05060a;
   background-image:
-    radial-gradient(1.5px 1.5px at 14% 22%, rgba(255, 255, 255, 0.45) 50%, transparent 100%),
-    radial-gradient(1px 1px at 28% 76%, rgba(255, 255, 255, 0.35) 50%, transparent 100%),
-    radial-gradient(1.5px 1.5px at 78% 18%, rgba(255, 255, 255, 0.5) 50%, transparent 100%),
-    radial-gradient(1px 1px at 88% 68%, rgba(255, 255, 255, 0.35) 50%, transparent 100%),
-    radial-gradient(1.2px 1.2px at 42% 12%, rgba(226, 232, 240, 0.4) 50%, transparent 100%),
-    radial-gradient(circle at 52% 45%, rgba(56, 78, 160, 0.24) 0%, rgba(16, 25, 58, 0.45) 45%, #050814 100%);
+    radial-gradient(1.5px 1.5px at 14% 22%, rgba(255, 255, 255, 0.55) 50%, transparent 100%),
+    radial-gradient(1px 1px at 28% 76%, rgba(255, 255, 255, 0.4) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 78% 18%, rgba(255, 255, 255, 0.55) 50%, transparent 100%),
+    radial-gradient(1px 1px at 88% 68%, rgba(255, 255, 255, 0.4) 50%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 42% 12%, rgba(226, 232, 240, 0.45) 50%, transparent 100%),
+    radial-gradient(circle at 50% 45%, rgba(44, 48, 66, 0.45) 0%, #0c0e15 55%, #05060a 100%);
 }
 
 .oew-glass-card {
   background: var(--oew-glass);
   border: 1px solid var(--oew-border);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  box-shadow: 0 10px 32px rgba(15, 23, 42, 0.08);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  box-shadow: 0 16px 44px rgba(15, 23, 42, 0.09);
 }
 
 .dark .oew-glass-card {
-  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.6);
 }
 
 .oew-glass-sub {
@@ -72,7 +71,7 @@ body {
 }
 
 .oew-light-tiles {
-  filter: grayscale(42%) brightness(1.07) contrast(0.92);
+  filter: grayscale(48%) brightness(1.07) contrast(0.92);
 }
 
 .oew-dark-tiles {

@@ -269,7 +269,7 @@ export default function AppShell({
   return (
     <div className="min-h-screen oew-canvas-bg text-[var(--oew-ink)] flex flex-col">
       {/* Frosted Top Navbar */}
-      <header className="h-14 border-b border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-[#080d1f]/85 backdrop-blur-xl px-4 flex items-center justify-between z-40 shrink-0">
+      <header className="h-14 border-b border-white/70 dark:border-white/15 bg-white/65 dark:bg-[#0b0d14]/75 backdrop-blur-2xl px-4 flex items-center justify-between z-40 shrink-0">
         <div className="flex items-center gap-3">
           <button
             onClick={() => setNavOpen((v) => !v)}
@@ -408,7 +408,7 @@ export default function AppShell({
         <aside
           className={`${
             navOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
-          } fixed lg:static inset-y-14 left-0 w-60 border-r border-slate-200/80 dark:border-white/10 bg-white/85 dark:bg-[#080e24]/85 backdrop-blur-xl p-3 flex flex-col justify-between transition-transform z-30 shrink-0`}
+          } fixed lg:static inset-y-14 left-0 w-60 border-r border-white/70 dark:border-white/15 bg-white/65 dark:bg-[#0b0d14]/75 backdrop-blur-2xl p-3 flex flex-col justify-between transition-transform z-30 shrink-0`}
         >
           <nav className="space-y-1">
             {items.map((item) => {
