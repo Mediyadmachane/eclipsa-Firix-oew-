@@ -8,6 +8,7 @@ from app.models.ingestion import (
     UavDepot,
     WindTerrainGrid,
 )
+from app.models.spread import SpreadProjection, ThreatAssessment
 
 __all__ = [
     "ImportBatch",
@@ -20,4 +21,6 @@ __all__ = [
     "HeatSource",
     "Incident",
     "IncidentSnapshot",
+    "SpreadProjection",
+    "ThreatAssessment",
 ]

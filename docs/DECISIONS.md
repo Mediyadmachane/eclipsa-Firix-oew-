@@ -33,3 +33,10 @@ All assumptions, coordinate conventions, thresholds, and non-obvious trade-offs 
 - **Decision**: Production & Docker Compose use PostgreSQL 16 + PostGIS 3.4 with `GeoAlchemy2` `Geometry(..., srid=4326)` and `JSONB` columns + GiST indexes. For local CI/unit testing without a running Postgres daemon, a lightweight SQLAlchemy `TypeDecorator` layer (`app/db/types.py`) maps `Geometry` to WKT/GeoJSON text and `JSONB` to `JSON` when dialect is `sqlite`, while emitting native `Geometry` / `JSONB` on `postgresql`. Spatial queries in Python engines use Shapely when running against SQLite and PostGIS SQL when running against PostgreSQL.
 - **Alternatives**: Mock the entire DB layer in tests.
 - **Reason**: Allows real end-to-end FastAPI + SQLAlchemy + Alembic schema & repository integration tests in environments without Docker/Postgres while keeping 100% authentic PostGIS DDL and queries in Docker Compose.
+
+## DEC-006: Wind Bearing Convention & Simplified Spread Model
+- **Decision**: Default `WIND_BEARING_CONVENTION = "from"` (standard meteorological wind direction: bearing is the compass direction the wind blows *from*, so fire spreads downwind along `(wind_bearing_deg + 180) % 360`). Configurable via a single flag `WIND_BEARING_CONVENTION` (`"from" | "to"`) in `app/core/config.py`.
+- **Alternatives**: Hardcode `"to"` vector convention.
+- **Reason**: Meteorological datasets (ERA5/Open-Meteo/NOAA) report wind *from* direction by default (e.g. 236° WSW blowing ENE toward 56° across North Africa/Mediterranean). Exposing one config flag lets operators flip immediately if an incoming wind grid uses `"to"` vectors.
+- **Operational Disclaimer**: Spread rate `R = R0 * (1 + 0.08*wind_kmh) * (1 + 0.03*slope_deg) * (0.5 + fuel_dryness_index)` with `R0 = 0.5 km/h` and elliptical `LB = 1 + 0.1*wind_kmh` is a simplified, non-validated operational projection (not a physics-grade Rothermel/FARSITE simulation).
+
