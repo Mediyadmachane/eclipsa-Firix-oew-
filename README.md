@@ -1,4 +1,6 @@
-# Orbital Earth-Watch
+# Eclipsa-OEW · Orbital Earth-Watch
+
+Space-to-Ground Hazard & UAV Recon Radar
 
 Eclipsa Track 2 turns satellite and environmental records into a queryable PostGIS catalog. This milestone covers import, validation, provenance and inspection. The separate Next.js team can build against the versioned REST contract. No predictions, incident decisions, alerts, AI, aircraft control or frontend are included.
 
