@@ -476,8 +476,12 @@ def import_geofences_depots_bytes(
     db.flush()
 
     payload = json.loads(raw_bytes.decode("utf-8"))
-    geofences_raw = payload.get("geofences", [])
-    depots_raw = payload.get("depots") or payload.get("uav_depots") or []
+    geofences_raw = (
+        payload.get("protected_geofences")
+        or payload.get("geofences")
+        or []
+    )
+    depots_raw = payload.get("uav_depots") or payload.get("depots") or []
 
     existing_zones = set(db.execute(select(Geofence.zone_id)).scalars().all())
     existing_depots = set(db.execute(select(UavDepot.depot_id)).scalars().all())
