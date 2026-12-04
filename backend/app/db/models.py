@@ -6,6 +6,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     UniqueConstraint,
     func,
@@ -148,3 +149,53 @@ class Depot(Entity, Base):
     sensor_swath_m: Mapped[float]
     max_safe_wind_kmh: Mapped[float]
     mandatory_rtb_reserve_pct: Mapped[float]
+
+
+class ClusterRun(Base):
+    """Immutable result for one source, parameter set and normalized input snapshot."""
+
+    __tablename__ = "cluster_runs"
+    __table_args__ = (Index("ix_cluster_source_created", "source", "created_at"),)
+    run_id: Mapped[UUID] = col(primary_key=True)
+    source: Mapped[str]
+    algorithm: Mapped[str]
+    parameters: Mapped[dict]
+    created_at: Mapped[datetime] = col(server_default=func.now())
+    summary: Mapped[dict]
+
+
+class Candidate(Base):
+    __tablename__ = "candidate_clusters"
+    __table_args__ = (CheckConstraint("detection_count > 0 AND last_at >= first_at"),)
+    run_id: Mapped[UUID] = col(ForeignKey("cluster_runs.run_id"), primary_key=True)
+    cluster_id: Mapped[UUID] = col(primary_key=True)
+    geom = spatial("POINT")
+    bbox: Mapped[list]
+    detection_count: Mapped[int]
+    first_at: Mapped[datetime]
+    last_at: Mapped[datetime]
+    duration_seconds: Mapped[float]
+    frp_count: Mapped[int]
+    mean_frp_mw: Mapped[float | None]
+    max_frp_mw: Mapped[float | None]
+
+
+class ClusterAssignment(Base):
+    __tablename__ = "cluster_assignments"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["run_id", "cluster_id"],
+            ["candidate_clusters.run_id", "candidate_clusters.cluster_id"],
+        ),
+        Index("ix_assignment_cluster", "run_id", "cluster_id"),
+        CheckConstraint(
+            "(role IN ('core','border') AND cluster_id IS NOT NULL) OR (role IN ('noise','skipped') AND cluster_id IS NULL)"
+        ),
+    )
+    run_id: Mapped[UUID] = col(ForeignKey("cluster_runs.run_id"), primary_key=True)
+    detection_fk: Mapped[int] = col(
+        ForeignKey("thermal_detections.id"), primary_key=True
+    )
+    cluster_id: Mapped[UUID | None]
+    role: Mapped[str]
+    reason: Mapped[str | None]

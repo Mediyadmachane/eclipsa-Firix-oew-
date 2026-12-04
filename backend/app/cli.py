@@ -2,8 +2,12 @@ import argparse
 import json
 from datetime import date
 
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app.clustering.algorithm import Parameters
+from app.clustering.schemas import RunOut as ClusterResult
+from app.clustering.service import execute
 from app.core.config import settings
 from app.db.session import engine
 from app.ingestion.remote import Eonet, Firms
@@ -16,6 +20,36 @@ def main():
     parser = argparse.ArgumentParser()
     sub = parser.add_subparsers(dest="source", required=True)
     sub.add_parser("mentor")
+    defaults = Parameters()
+    c = sub.add_parser(
+        "cluster",
+        help="Group normalized thermal observations",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+    )
+    c.add_argument(
+        "--source",
+        dest="detection_source",
+        default="mentor.firms",
+        help="Exact detection source",
+    )
+    c.add_argument(
+        "--radius-m",
+        type=float,
+        default=defaults.radius_m,
+        help="Maximum pair distance in metres",
+    )
+    c.add_argument(
+        "--window-minutes",
+        type=int,
+        default=defaults.window_minutes,
+        help="Maximum pair time gap in minutes",
+    )
+    c.add_argument(
+        "--min-samples",
+        type=int,
+        default=defaults.min_samples,
+        help="Core neighborhood size including self",
+    )
     e = sub.add_parser("eonet")
     e.add_argument("start", type=date.fromisoformat)
     e.add_argument("end", type=date.fromisoformat)
@@ -25,6 +59,24 @@ def main():
     f.add_argument("start", type=date.fromisoformat)
     f.add_argument("--days", type=int, default=1)
     args = parser.parse_args()
+    if args.source == "cluster":
+        try:
+            params = Parameters(
+                radius_m=args.radius_m,
+                window_minutes=args.window_minutes,
+                min_samples=args.min_samples,
+            )
+            with Session(engine()) as db, db.begin():
+                run, reused = execute(db, args.detection_source, params)
+                output = ClusterResult.model_validate(run).model_dump(mode="json")
+        except ValueError as exc:
+            parser.error(str(exc))
+        except SQLAlchemyError:
+            parser.error(
+                "Clustering database operation failed. Check connectivity and run alembic upgrade head."
+            )
+        print(json.dumps(dict(**output, reused=reused), indent=2))
+        return 0
     cfg = settings()
     if args.source == "mentor":
         sources = mentor(cfg.data_dir)

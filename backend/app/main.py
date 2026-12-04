@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.api import catalog, operations
+from app.api import catalog, clusters, operations
 from app.core.config import settings
 
 cfg = settings()
@@ -22,6 +22,9 @@ app.add_middleware(
 )
 app.include_router(operations.router, prefix="/api/v1", tags=["Operations"])
 app.include_router(catalog.router, prefix="/api/v1", tags=["Catalog"])
+app.include_router(
+    clusters.router, prefix="/api/v1", tags=["Candidate thermal clusters"]
+)
 
 
 @app.exception_handler(SQLAlchemyError)

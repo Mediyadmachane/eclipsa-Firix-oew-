@@ -2,7 +2,7 @@
 
 Space-to-Ground Hazard & UAV Recon Radar
 
-Eclipsa Track 2 turns satellite and environmental records into a queryable PostGIS catalog. This milestone covers import, validation, provenance and inspection. The separate Next.js team can build against the versioned REST contract. No predictions, incident decisions, alerts, AI, aircraft control or frontend are included.
+Eclipsa Track 2 turns satellite and environmental records into a queryable PostGIS catalog. It groups nearby thermal observations into candidate clusters using their locations and acquisition times. These groups require review before anyone can identify a wildfire. The separate Next.js team can build against the versioned REST contract. No predictions, alerts, AI, aircraft control or frontend are included.
 
 ## Start locally
 
@@ -16,11 +16,16 @@ Install Docker with Linux containers and Compose v2. Run these commands from the
 docker compose up -d --build
 docker compose logs api
 docker compose exec api python -m app.cli mentor
+docker compose exec api python -m app.cli cluster
 ```
 
 Startup waits for PostgreSQL and runs Alembic. Wait for Uvicorn to start before importing. Open [Swagger](http://127.0.0.1:8000/docs), [OpenAPI](http://127.0.0.1:8000/openapi.json) or [database health](http://127.0.0.1:8000/api/v1/health/database). Try [five detections](http://127.0.0.1:8000/api/v1/detections?limit=5). Reports appear in `data/reports/<run_id>.json`. Each replay adds audit history. See the [verified mentor results](docs/validation_report.md) before using grid data.
 
 `docker compose down` preserves the named database volume. Avoid volume removal. Back up before changing database versions. Changing the password in the environment alone does not rotate an initialized database password.
+
+## Inspect candidate thermal clusters
+
+Open [candidate clusters](http://127.0.0.1:8000/api/v1/clusters) or [clustering runs](http://127.0.0.1:8000/api/v1/clustering/runs). The default run groups mentor observations using a 1,500 m radius, a 60-minute window and five observations per core neighborhood including the observation itself. These are provisional settings. See the [algorithm, validation report and tuning comparison](docs/clustering.md). Rerun the cluster command after imports. Unchanged input and parameters reuse the saved result.
 
 ## Checks and migrations
 
@@ -47,6 +52,7 @@ py -3.12 -m venv .venv
 cd backend
 ..\.venv\Scripts\alembic upgrade head
 ..\.venv\Scripts\python -m app.cli mentor
+..\.venv\Scripts\python -m app.cli cluster
 $env:RUN_DB_TESTS = "1"
 ..\.venv\Scripts\python -m pytest -q
 ..\.venv\Scripts\python -m uvicorn app.main:app --host 127.0.0.1 --port 8001 --no-access-log

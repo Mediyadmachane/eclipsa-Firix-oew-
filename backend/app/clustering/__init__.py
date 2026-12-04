@@ -1,0 +1,1 @@
+"""Candidate thermal observation clustering."""
