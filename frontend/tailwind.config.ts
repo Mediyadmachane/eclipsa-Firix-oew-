@@ -1,12 +1,13 @@
 import type { Config } from "tailwindcss";
 
 const config: Config = {
+  darkMode: "class",
   content: ["./src/**/*.{js,ts,jsx,tsx,mdx}"],
   theme: {
     extend: {
       colors: {
-        obsidian: "#090d16",
-        panel: "#111827",
+        obsidian: "#050814",
+        panel: "#0c1328",
       },
     },
   },

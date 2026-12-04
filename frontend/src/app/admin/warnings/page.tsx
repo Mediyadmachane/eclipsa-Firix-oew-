@@ -96,7 +96,7 @@ export default function AdminWarningsPage() {
 
   if (authLoading || !authorized) {
     return (
-      <div className="flex h-screen items-center justify-center bg-slate-950 text-sm text-slate-400">
+      <div className="flex h-screen items-center justify-center oew-canvas-bg text-sm text-slate-500 dark:text-slate-400">
         Checking Admin authorization…
       </div>
     );
@@ -107,18 +107,18 @@ export default function AdminWarningsPage() {
       <div className="mx-auto max-w-6xl space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-widest text-cyan-400">
+            <p className="text-[11px] font-semibold uppercase tracking-widest text-sky-600 dark:text-sky-400">
               Citizen Communication
             </p>
-            <h1 className="text-2xl font-bold text-white">Public Safety Warnings</h1>
-            <p className="text-xs text-slate-400">
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Public Safety Warnings</h1>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Citizens only see warnings in status PUBLISHED along with generalized danger zones.
             </p>
           </div>
           <button
             type="button"
             onClick={() => void loadAll()}
-            className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-200 hover:bg-slate-800"
+            className="flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white/90 dark:bg-[#0c142a]/90 backdrop-blur-md px-3 py-2 text-xs text-slate-800 dark:text-slate-100 hover:bg-slate-200/80 dark:hover:bg-white/15"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             Refresh
@@ -126,12 +126,12 @@ export default function AdminWarningsPage() {
         </div>
 
         {feedback && (
-          <div className="rounded-lg border border-emerald-500/40 bg-emerald-950/40 px-4 py-2.5 text-xs text-emerald-200">
+          <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-800 dark:text-emerald-200">
             {feedback}
           </div>
         )}
         {error && (
-          <div className="rounded-lg border border-red-500/40 bg-red-950/40 px-4 py-2.5 text-xs text-red-200">
+          <div className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-2.5 text-xs text-red-800 dark:text-red-200">
             {error}
           </div>
         )}
@@ -139,20 +139,20 @@ export default function AdminWarningsPage() {
         <div className="grid gap-6 lg:grid-cols-3">
           <form
             onSubmit={handleCreate}
-            className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-3"
+            className="rounded-xl border border-slate-200/80 dark:border-white/10 oew-glass-card p-4 space-y-3"
           >
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
               <Megaphone className="h-4 w-4 text-amber-400" />
               Draft Public Warning
             </h2>
             <div>
-              <label className="mb-1 block text-xs text-slate-400">
+              <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">
                 Link Incident (generates danger polygon)
               </label>
               <select
                 value={incidentId}
                 onChange={(e) => setIncidentId(e.target.value)}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
+                className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-3 py-2 text-xs text-slate-900 dark:text-white"
               >
                 <option value="">No specific incident polygon</option>
                 {incidents.map((inc) => (
@@ -163,34 +163,34 @@ export default function AdminWarningsPage() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs text-slate-400">Title</label>
+              <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Title</label>
               <input
                 type="text"
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Forest Fire Advisory — Kabylie Ridge"
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
+                className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-3 py-2 text-xs text-slate-900 dark:text-white"
               />
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="mb-1 block text-xs text-slate-400">Area Summary</label>
+                <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Area Summary</label>
                 <input
                   type="text"
                   required
                   value={areaSummary}
                   onChange={(e) => setAreaSummary(e.target.value)}
                   placeholder="Tizi Ouzou Uplands"
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
+                  className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-3 py-2 text-xs text-slate-900 dark:text-white"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-slate-400">Severity</label>
+                <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Severity</label>
                 <select
                   value={severity}
                   onChange={(e) => setSeverity(e.target.value)}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
+                  className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-3 py-2 text-xs text-slate-900 dark:text-white"
                 >
                   <option value="MODERATE">MODERATE</option>
                   <option value="HIGH">HIGH</option>
@@ -199,24 +199,24 @@ export default function AdminWarningsPage() {
               </div>
             </div>
             <div>
-              <label className="mb-1 block text-xs text-slate-400">Public Message</label>
+              <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Public Message</label>
               <textarea
                 rows={3}
                 required
                 value={publicMessage}
                 onChange={(e) => setPublicMessage(e.target.value)}
                 placeholder="Active wildfire risk detected near mountain access roads..."
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
+                className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-3 py-2 text-xs text-slate-900 dark:text-white"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs text-slate-400">Safety Instructions</label>
+              <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Safety Instructions</label>
               <textarea
                 rows={2}
                 required
                 value={safetyInstructions}
                 onChange={(e) => setSafetyInstructions(e.target.value)}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
+                className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-3 py-2 text-xs text-slate-900 dark:text-white"
               />
             </div>
             <button
@@ -229,19 +229,19 @@ export default function AdminWarningsPage() {
           </form>
 
           <section className="lg:col-span-2 space-y-3">
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-              <ShieldAlert className="h-4 w-4 text-cyan-400" />
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+              <ShieldAlert className="h-4 w-4 text-sky-600 dark:text-sky-400" />
               All Warnings ({warnings.length})
             </h2>
             {warnings.map((w) => (
               <div
                 key={w.id}
-                className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 text-xs space-y-2"
+                className="rounded-xl border border-slate-200/80 dark:border-white/10 oew-glass-card p-4 text-xs space-y-2"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-sm font-semibold text-white">{w.title}</h3>
-                    <p className="text-[11px] text-slate-400">
+                    <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{w.title}</h3>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
                       Area: {w.area_summary} · Severity: {w.severity} · Danger zone:{" "}
                       {w.danger_geometry ? "Included" : "Text advisory only"}
                     </p>
@@ -249,17 +249,17 @@ export default function AdminWarningsPage() {
                   <span
                     className={`rounded px-2 py-0.5 text-[10px] font-semibold ${
                       w.status === "PUBLISHED"
-                        ? "bg-red-500/20 text-red-300"
+                        ? "bg-red-500/20 text-red-700 dark:text-red-300"
                         : w.status === "DRAFT"
-                          ? "bg-amber-500/20 text-amber-300"
-                          : "bg-slate-800 text-slate-400"
+                          ? "bg-amber-500/20 text-amber-700 dark:text-amber-300"
+                          : "bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-slate-400"
                     }`}
                   >
                     {w.status}
                   </span>
                 </div>
-                <p className="text-slate-200">{w.public_message}</p>
-                <p className="text-slate-400">Guidance: {w.safety_instructions}</p>
+                <p className="text-slate-800 dark:text-slate-100">{w.public_message}</p>
+                <p className="text-slate-500 dark:text-slate-400">Guidance: {w.safety_instructions}</p>
                 <div className="flex gap-2 pt-1">
                   {w.status !== "PUBLISHED" && (
                     <button
@@ -276,7 +276,7 @@ export default function AdminWarningsPage() {
                       type="button"
                       disabled={busy}
                       onClick={() => void handleWithdraw(w.id)}
-                      className="rounded border border-slate-600 px-3 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-slate-800"
+                      className="rounded border border-slate-300 dark:border-white/20 px-3 py-1.5 text-[11px] font-semibold text-slate-800 dark:text-slate-100 hover:bg-slate-200/80 dark:hover:bg-white/15"
                     >
                       Withdraw Warning
                     </button>
@@ -285,7 +285,7 @@ export default function AdminWarningsPage() {
               </div>
             ))}
             {warnings.length === 0 && (
-              <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-6 text-center text-xs text-slate-500">
+              <div className="rounded-xl border border-slate-200/80 dark:border-white/10 oew-glass-card p-6 text-center text-xs text-slate-500 dark:text-slate-400">
                 No public warnings created yet.
               </div>
             )}

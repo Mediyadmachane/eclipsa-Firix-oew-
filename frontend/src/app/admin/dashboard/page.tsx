@@ -54,7 +54,7 @@ export default function AdminDashboardPage() {
 
   if (authLoading || !authorized) {
     return (
-      <div className="flex h-screen items-center justify-center bg-slate-950 text-sm text-slate-400">
+      <div className="flex h-screen items-center justify-center oew-canvas-bg text-sm text-slate-500 dark:text-slate-400">
         Checking Admin authorization…
       </div>
     );
@@ -65,11 +65,11 @@ export default function AdminDashboardPage() {
       <div className="mx-auto max-w-7xl space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-widest text-cyan-400">
+            <p className="text-[11px] font-semibold uppercase tracking-widest text-sky-600 dark:text-sky-400">
               Admin Command Overview
             </p>
-            <h1 className="text-2xl font-bold text-white">OEW Operational Dashboard</h1>
-            <p className="text-xs text-slate-400">
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">OEW Operational Dashboard</h1>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Latest ingestion timestamp:{" "}
               {stats?.latest_detection_at
                 ? new Date(stats.latest_detection_at).toLocaleString()
@@ -81,14 +81,14 @@ export default function AdminDashboardPage() {
               type="button"
               onClick={() => void loadData()}
               disabled={refreshing}
-              className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-50"
+              className="flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white/90 dark:bg-[#0c142a]/90 backdrop-blur-md px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-200/80 dark:hover:bg-white/15 disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
               Refresh
             </button>
             <Link
               href="/admin/map"
-              className="flex items-center gap-1.5 rounded-lg bg-cyan-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-cyan-500"
+              className="flex items-center gap-1.5 rounded-lg bg-slate-900 dark:bg-white px-3.5 py-2 text-xs font-semibold text-white dark:text-slate-950 hover:opacity-90"
             >
               Open Live Radar Map
               <ArrowRight className="h-3.5 w-3.5" />
@@ -97,7 +97,7 @@ export default function AdminDashboardPage() {
         </div>
 
         {error && (
-          <div className="rounded-lg border border-red-500/40 bg-red-950/40 px-4 py-3 text-xs text-red-200">
+          <div className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-xs text-red-800 dark:text-red-200">
             {error}
           </div>
         )}
@@ -163,19 +163,19 @@ export default function AdminDashboardPage() {
         </div>
 
         <div className="grid gap-6 lg:grid-cols-2">
-          <section className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+          <section className="rounded-xl border border-slate-200/80 dark:border-white/10 oew-glass-card p-4">
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
                 <MapPin className="h-4 w-4 text-orange-400" />
                 Active & Confirmed Incidents ({incidents.length})
               </h2>
-              <Link href="/admin/map" className="text-xs text-cyan-400 hover:underline">
+              <Link href="/admin/map" className="text-xs text-sky-600 dark:text-sky-400 hover:underline">
                 View on map
               </Link>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-slate-800 text-[11px] uppercase text-slate-400">
+                <thead className="border-b border-slate-200/80 dark:border-white/10 text-[11px] uppercase text-slate-500 dark:text-slate-400">
                   <tr>
                     <th className="py-2 pr-3">Code</th>
                     <th className="py-2 pr-3">Name</th>
@@ -184,25 +184,25 @@ export default function AdminDashboardPage() {
                     <th className="py-2">Max FRP</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/70">
+                <tbody className="divide-y divide-slate-200/70 dark:divide-white/10">
                   {incidents.slice(0, 8).map((inc) => (
-                    <tr key={inc.id} className="text-slate-200">
-                      <td className="py-2 pr-3 font-mono text-[11px] text-cyan-300">
+                    <tr key={inc.id} className="text-slate-800 dark:text-slate-100">
+                      <td className="py-2 pr-3 font-mono text-[11px] text-sky-700 dark:text-sky-300">
                         {inc.incident_code}
                       </td>
                       <td className="py-2 pr-3">{inc.name}</td>
                       <td className="py-2 pr-3">
-                        <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold">
+                        <span className="rounded bg-slate-100 dark:bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold">
                           {inc.severity}
                         </span>
                       </td>
-                      <td className="py-2 pr-3 text-slate-400">{inc.boundary_status}</td>
+                      <td className="py-2 pr-3 text-slate-500 dark:text-slate-400">{inc.boundary_status}</td>
                       <td className="py-2 font-mono">{inc.max_frp_mw.toFixed(1)} MW</td>
                     </tr>
                   ))}
                   {incidents.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="py-6 text-center text-slate-500">
+                      <td colSpan={5} className="py-6 text-center text-slate-500 dark:text-slate-400">
                         No incidents stored in database.
                       </td>
                     </tr>
@@ -212,13 +212,13 @@ export default function AdminDashboardPage() {
             </div>
           </section>
 
-          <section className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+          <section className="rounded-xl border border-slate-200/80 dark:border-white/10 oew-glass-card p-4">
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
                 <ShieldAlert className="h-4 w-4 text-amber-400" />
                 Recent System Alerts ({alerts.length})
               </h2>
-              <Link href="/admin/map" className="text-xs text-cyan-400 hover:underline">
+              <Link href="/admin/map" className="text-xs text-sky-600 dark:text-sky-400 hover:underline">
                 Manage alerts
               </Link>
             </div>
@@ -226,31 +226,31 @@ export default function AdminDashboardPage() {
               {alerts.slice(0, 6).map((al) => (
                 <div
                   key={al.id}
-                  className="rounded-lg border border-slate-800 bg-slate-950/60 p-2.5 text-xs"
+                  className="rounded-lg border border-slate-200/80 dark:border-white/10 bg-slate-50/90 dark:bg-white/5 p-2.5 text-xs"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-slate-100">
+                    <span className="font-semibold text-slate-900 dark:text-white">
                       {al.incident_code} · {al.alert_type}
                     </span>
-                    <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-amber-300">
+                    <span className="rounded bg-slate-100 dark:bg-white/10 px-1.5 py-0.5 text-[10px] text-amber-700 dark:text-amber-300">
                       {al.severity} · {al.status}
                     </span>
                   </div>
-                  <p className="mt-1 text-slate-300">{al.message}</p>
+                  <p className="mt-1 text-slate-700 dark:text-slate-200">{al.message}</p>
                 </div>
               ))}
               {alerts.length === 0 && (
-                <p className="py-6 text-center text-xs text-slate-500">No alerts recorded.</p>
+                <p className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">No alerts recorded.</p>
               )}
             </div>
           </section>
         </div>
 
-        <div className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/50 px-3 py-2 text-[11px] text-slate-400">
-          <Activity className="h-3.5 w-3.5 text-cyan-400" />
+        <div className="flex items-center gap-2 rounded-lg border border-slate-200/80 dark:border-white/10 oew-glass-card px-3 py-2 text-[11px] text-slate-500 dark:text-slate-400">
+          <Activity className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
           Thermal detections cataloged: {stats?.total_detections ?? 0}. Citizens see only
           Admin-published warnings; UAV telemetry remains strictly isolated to Admin routes.
-          <Megaphone className="ml-auto h-3.5 w-3.5 text-slate-500" />
+          <Megaphone className="ml-auto h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
         </div>
       </div>
     </AppShell>
@@ -271,15 +271,15 @@ function StatCard({
   accent: string;
 }) {
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+    <div className="rounded-xl border border-slate-200/80 dark:border-white/10 oew-glass-card p-4">
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+        <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
           {label}
         </span>
         <Icon className={`h-4 w-4 ${accent}`} />
       </div>
-      <div className="mt-2 text-lg font-bold text-white">{value}</div>
-      <p className="mt-1 text-[11px] text-slate-400">{sub}</p>
+      <div className="mt-2 text-lg font-bold text-slate-900 dark:text-white">{value}</div>
+      <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{sub}</p>
     </div>
   );
 }
@@ -298,19 +298,19 @@ function QuickLink({
   return (
     <Link
       href={href}
-      className="group rounded-xl border border-slate-800 bg-slate-900/70 p-4 transition hover:border-cyan-500/40 hover:bg-slate-900"
+      className="group rounded-xl border border-slate-200/80 dark:border-white/10 oew-glass-card p-4 transition hover:border-cyan-500/40 hover:bg-slate-900"
     >
       <div className="flex items-center justify-between">
-        <span className="text-sm font-semibold text-white group-hover:text-cyan-300">
+        <span className="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-cyan-300">
           {title}
         </span>
         {typeof badge === "number" && badge > 0 && (
-          <span className="rounded-full bg-cyan-500/20 px-2 py-0.5 text-[10px] font-semibold text-cyan-300">
+          <span className="rounded-full bg-cyan-500/20 px-2 py-0.5 text-[10px] font-semibold text-sky-700 dark:text-sky-300">
             {badge}
           </span>
         )}
       </div>
-      <p className="mt-1 text-xs text-slate-400">{desc}</p>
+      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{desc}</p>
     </Link>
   );
 }

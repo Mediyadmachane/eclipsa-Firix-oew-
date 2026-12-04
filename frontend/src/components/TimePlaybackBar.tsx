@@ -43,12 +43,12 @@ export default function TimePlaybackBar({
   const activeVal = cutoffTs ?? maxTs ?? 0;
 
   return (
-    <div className="bg-gray-900/90 backdrop-blur-md border border-gray-800 rounded-xl shadow-2xl px-4 py-2.5 pointer-events-auto flex flex-col gap-2">
-      {/* Layer Toggles & Legend */}
+    <div className="oew-glass-card rounded-2xl px-3.5 py-2 pointer-events-auto flex flex-col gap-1.5">
+      {/* Layer Toggles & Basemap Segmented Pill */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-gray-400 flex items-center gap-1 mr-1">
-            <Layers className="w-3.5 h-3.5" /> Layers:
+        <div className="flex items-center gap-1 flex-wrap">
+          <span className="text-slate-500 dark:text-slate-400 flex items-center gap-1 mr-1">
+            <Layers className="w-3.5 h-3.5" />
           </span>
           {LAYER_LABELS.map((item) => {
             const on = layers[item.key];
@@ -58,8 +58,8 @@ export default function TimePlaybackBar({
                 onClick={() => onToggleLayer(item.key)}
                 className={`px-2 py-0.5 rounded-full border flex items-center gap-1.5 transition-colors ${
                   on
-                    ? "bg-gray-800 border-gray-600 text-gray-100"
-                    : "bg-gray-950/60 border-gray-800 text-gray-500"
+                    ? "bg-slate-900 border-slate-900 text-white dark:bg-white dark:border-white dark:text-slate-950 font-medium"
+                    : "bg-white/60 border-slate-200 text-slate-500 dark:bg-white/5 dark:border-white/10 dark:text-slate-400"
                 }`}
               >
                 <span className={`w-2 h-2 rounded-full ${item.dot}`} />
@@ -71,13 +71,13 @@ export default function TimePlaybackBar({
         <div className="flex items-center gap-2">
           <button
             onClick={onToggleBasemap}
-            className="px-2 py-0.5 rounded-full border border-sky-500/40 bg-sky-950/50 text-sky-200 hover:bg-sky-900/60"
+            className="px-2.5 py-0.5 rounded-full border border-slate-300 dark:border-white/20 bg-white/80 dark:bg-white/10 text-slate-800 dark:text-white font-medium hover:opacity-90"
             title="Switch free keyless basemap"
           >
-            Map: {basemap === "dark" ? "OSM Dark" : "Satellite"}
+            {basemap === "dark" ? "Vector Map" : "Satellite"}
           </button>
-          <span className="text-[10px] text-gray-400">
-            Dashed = Estimated • Solid Green = Verified
+          <span className="hidden xl:inline text-[10px] text-slate-500 dark:text-slate-400">
+            Dashed = Estimated • Green = Verified
           </span>
         </div>
       </div>
@@ -87,7 +87,7 @@ export default function TimePlaybackBar({
         <div className="flex items-center gap-3 text-xs">
           <button
             onClick={onTogglePlay}
-            className="p-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-100"
+            className="p-1.5 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-950 hover:opacity-90"
             title={playing ? "Pause playback" : "Play timeline"}
           >
             {playing ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
@@ -99,19 +99,14 @@ export default function TimePlaybackBar({
             step={3600000}
             value={activeVal}
             onChange={(e) => onChangeCutoff(Number(e.target.value))}
-            className="flex-1 accent-orange-500"
+            className="flex-1 accent-slate-900 dark:accent-white"
           />
-          <span className="font-mono text-[11px] text-gray-300 min-w-[165px] text-right">
-            {new Date(activeVal).toISOString().slice(0, 16).replace("T", " ")} UTC
-          </span>
-          {cutoffTs !== null && (
-            <button
-              onClick={() => onChangeCutoff(null)}
-              className="text-[10px] px-2 py-0.5 rounded bg-gray-800 text-gray-300 hover:text-white"
-            >
-              Live
-            </button>
-          )}
+          <button
+            onClick={() => onChangeCutoff(null)}
+            className="text-[11px] px-2 py-0.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white/70 dark:bg-white/5 text-slate-700 dark:text-slate-200 hover:opacity-80"
+          >
+            All ({cutoffTs ? new Date(cutoffTs).toLocaleDateString() : "Latest"})
+          </button>
         </div>
       )}
     </div>

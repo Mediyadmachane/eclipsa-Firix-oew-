@@ -32,7 +32,7 @@ export default function AdminLogsPage() {
 
   if (authLoading || !authorized) {
     return (
-      <div className="flex h-screen items-center justify-center bg-slate-950 text-sm text-slate-400">
+      <div className="flex h-screen items-center justify-center oew-canvas-bg text-sm text-slate-500 dark:text-slate-400">
         Checking Admin authorization…
       </div>
     );
@@ -43,10 +43,10 @@ export default function AdminLogsPage() {
       <div className="mx-auto max-w-7xl space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-widest text-cyan-400">
+            <p className="text-[11px] font-semibold uppercase tracking-widest text-sky-600 dark:text-sky-400">
               Read-Only Security Trail
             </p>
-            <h1 className="text-2xl font-bold text-white">System Audit Logs</h1>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">System Audit Logs</h1>
           </div>
           <div className="flex items-center gap-2">
             <input
@@ -54,12 +54,12 @@ export default function AdminLogsPage() {
               value={actionFilter}
               onChange={(e) => setActionFilter(e.target.value)}
               placeholder="Filter action (e.g. PUBLIC_WARNING)"
-              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
+              className="rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-3 py-2 text-xs text-slate-900 dark:text-white"
             />
             <button
               type="button"
               onClick={() => void loadLogs(actionFilter)}
-              className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-200 hover:bg-slate-800"
+              className="flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white/90 dark:bg-[#0c142a]/90 backdrop-blur-md px-3 py-2 text-xs text-slate-800 dark:text-slate-100 hover:bg-slate-200/80 dark:hover:bg-white/15"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Filter
@@ -68,19 +68,19 @@ export default function AdminLogsPage() {
         </div>
 
         {error && (
-          <div className="rounded-lg border border-red-500/40 bg-red-950/40 px-4 py-2.5 text-xs text-red-200">
+          <div className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-2.5 text-xs text-red-800 dark:text-red-200">
             {error}
           </div>
         )}
 
-        <section className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-          <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-white">
-            <ScrollText className="h-4 w-4 text-cyan-400" />
+        <section className="rounded-xl border border-slate-200/80 dark:border-white/10 oew-glass-card p-4">
+          <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+            <ScrollText className="h-4 w-4 text-sky-600 dark:text-sky-400" />
             Recorded Events ({logs.length})
           </h2>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-800 text-[11px] uppercase text-slate-400">
+              <thead className="border-b border-slate-200/80 dark:border-white/10 text-[11px] uppercase text-slate-500 dark:text-slate-400">
                 <tr>
                   <th className="py-2 pr-3">Timestamp</th>
                   <th className="py-2 pr-3">Actor</th>
@@ -90,30 +90,30 @@ export default function AdminLogsPage() {
                   <th className="py-2">State / Details</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/70">
+              <tbody className="divide-y divide-slate-200/70 dark:divide-white/10">
                 {logs.map((log) => (
                   <tr key={log.id} className="align-top">
-                    <td className="py-2 pr-3 whitespace-nowrap text-slate-400">
+                    <td className="py-2 pr-3 whitespace-nowrap text-slate-500 dark:text-slate-400">
                       {new Date(log.created_at).toLocaleString()}
                     </td>
-                    <td className="py-2 pr-3 text-slate-200">{log.user_email}</td>
-                    <td className="py-2 pr-3 font-mono text-[11px] text-cyan-300">{log.action}</td>
-                    <td className="py-2 pr-3 text-slate-300">
+                    <td className="py-2 pr-3 text-slate-800 dark:text-slate-100">{log.user_email}</td>
+                    <td className="py-2 pr-3 font-mono text-[11px] text-sky-700 dark:text-sky-300">{log.action}</td>
+                    <td className="py-2 pr-3 text-slate-700 dark:text-slate-200">
                       {log.resource_type} {log.resource_id ? `#${log.resource_id}` : ""}
                     </td>
                     <td className="py-2 pr-3">
-                      <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">
+                      <span className="rounded bg-slate-100 dark:bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
                         {log.result}
                       </span>
                     </td>
-                    <td className="py-2 font-mono text-[10px] text-slate-400">
+                    <td className="py-2 font-mono text-[10px] text-slate-500 dark:text-slate-400">
                       {JSON.stringify(log.new_state ?? log.details ?? {})}
                     </td>
                   </tr>
                 ))}
                 {logs.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="py-6 text-center text-slate-500">
+                    <td colSpan={6} className="py-6 text-center text-slate-500 dark:text-slate-400">
                       No audit events matched the current filter.
                     </td>
                   </tr>

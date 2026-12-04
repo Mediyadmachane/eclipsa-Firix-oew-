@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo } from "react";
 import L from "leaflet";
+import { useTheme } from "@/lib/theme";
 import {
   Circle,
   CircleMarker,
@@ -155,6 +156,7 @@ export default function RadarMap({
   onViewportBounds,
   onSelectIncident,
 }: RadarMapProps) {
+  const { theme } = useTheme();
   const flyTarget: [number, number] | null = useMemo(() => {
     if (!selectedIncident) return null;
     return [selectedIncident.centroid_lat, selectedIncident.centroid_lon];
@@ -269,8 +271,8 @@ export default function RadarMap({
         />
       ) : (
         <TileLayer
-          key="osm-dark"
-          className="oew-dark-tiles"
+          key={`osm-${theme}`}
+          className={theme === "dark" ? "oew-dark-tiles" : "oew-light-tiles"}
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         />

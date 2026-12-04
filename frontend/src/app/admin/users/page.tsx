@@ -86,7 +86,7 @@ export default function AdminUsersPage() {
 
   if (authLoading || !authorized) {
     return (
-      <div className="flex h-screen items-center justify-center bg-slate-950 text-sm text-slate-400">
+      <div className="flex h-screen items-center justify-center oew-canvas-bg text-sm text-slate-500 dark:text-slate-400">
         Checking Admin authorization…
       </div>
     );
@@ -97,18 +97,18 @@ export default function AdminUsersPage() {
       <div className="mx-auto max-w-7xl space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-widest text-cyan-400">
+            <p className="text-[11px] font-semibold uppercase tracking-widest text-sky-600 dark:text-sky-400">
               Role & Team Provisioning
             </p>
-            <h1 className="text-2xl font-bold text-white">User Management</h1>
-            <p className="text-xs text-slate-400">
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">User Management</h1>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Emergency Team and Admin accounts are created exclusively by Administrators.
             </p>
           </div>
           <button
             type="button"
             onClick={() => void loadAll()}
-            className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-200 hover:bg-slate-800"
+            className="flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white/90 dark:bg-[#0c142a]/90 backdrop-blur-md px-3 py-2 text-xs text-slate-800 dark:text-slate-100 hover:bg-slate-200/80 dark:hover:bg-white/15"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             Refresh
@@ -116,12 +116,12 @@ export default function AdminUsersPage() {
         </div>
 
         {feedback && (
-          <div className="rounded-lg border border-emerald-500/40 bg-emerald-950/40 px-4 py-2.5 text-xs text-emerald-200">
+          <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-800 dark:text-emerald-200">
             {feedback}
           </div>
         )}
         {error && (
-          <div className="rounded-lg border border-red-500/40 bg-red-950/40 px-4 py-2.5 text-xs text-red-200">
+          <div className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-2.5 text-xs text-red-800 dark:text-red-200">
             {error}
           </div>
         )}
@@ -129,72 +129,72 @@ export default function AdminUsersPage() {
         <div className="grid gap-6 lg:grid-cols-3">
           <form
             onSubmit={handleCreate}
-            className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-3"
+            className="rounded-xl border border-slate-200/80 dark:border-white/10 oew-glass-card p-4 space-y-3"
           >
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-              <UserPlus className="h-4 w-4 text-cyan-400" />
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+              <UserPlus className="h-4 w-4 text-sky-600 dark:text-sky-400" />
               Provision Account
             </h2>
             <div>
-              <label className="mb-1 block text-xs text-slate-400">Full Name</label>
+              <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Full Name</label>
               <input
                 type="text"
                 required
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
+                className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-3 py-2 text-xs text-slate-900 dark:text-white"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs text-slate-400">Email</label>
+              <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Email</label>
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
+                className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-3 py-2 text-xs text-slate-900 dark:text-white"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs text-slate-400">Initial Password</label>
+              <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Initial Password</label>
               <input
                 type="password"
                 required
                 minLength={8}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
+                className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-3 py-2 text-xs text-slate-900 dark:text-white"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs text-slate-400">Role</label>
+              <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Role</label>
               <select
                 value={role}
                 onChange={(e) => setRole(e.target.value)}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
+                className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-3 py-2 text-xs text-slate-900 dark:text-white"
               >
                 <option value="EMERGENCY_TEAM">EMERGENCY_TEAM</option>
                 <option value="ADMIN">ADMIN</option>
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs text-slate-400">Assigned Region</label>
+              <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Assigned Region</label>
               <input
                 type="text"
                 value={assignedRegion}
                 onChange={(e) => setAssignedRegion(e.target.value)}
                 placeholder="Kabylie / North-East"
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
+                className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-3 py-2 text-xs text-slate-900 dark:text-white"
               />
             </div>
             {role === "EMERGENCY_TEAM" && (
               <>
                 <div>
-                  <label className="mb-1 block text-xs text-slate-400">Emergency Team</label>
+                  <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Emergency Team</label>
                   <select
                     value={teamId}
                     onChange={(e) => setTeamId(e.target.value)}
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
+                    className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-3 py-2 text-xs text-slate-900 dark:text-white"
                   >
                     <option value="">Unassigned</option>
                     {teams.map((t) => (
@@ -204,12 +204,12 @@ export default function AdminUsersPage() {
                     ))}
                   </select>
                 </div>
-                <label className="flex items-center gap-2 text-xs text-slate-300">
+                <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-200">
                   <input
                     type="checkbox"
                     checked={isLeader}
                     onChange={(e) => setIsLeader(e.target.checked)}
-                    className="rounded border-slate-700 bg-slate-950"
+                    className="rounded border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5"
                   />
                   Team Leader (can progress intervention statuses)
                 </label>
@@ -218,20 +218,20 @@ export default function AdminUsersPage() {
             <button
               type="submit"
               disabled={busy}
-              className="w-full rounded-lg bg-cyan-600 px-3 py-2 text-xs font-semibold text-white hover:bg-cyan-500 disabled:opacity-50"
+              className="w-full rounded-lg bg-slate-900 dark:bg-white px-3 py-2 text-xs font-semibold text-white dark:text-slate-950 hover:opacity-90 disabled:opacity-50"
             >
               Create Account
             </button>
           </form>
 
-          <section className="lg:col-span-2 rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-            <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-white">
+          <section className="lg:col-span-2 rounded-xl border border-slate-200/80 dark:border-white/10 oew-glass-card p-4">
+            <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
               <Users className="h-4 w-4 text-emerald-400" />
               Registered Accounts ({users.length})
             </h2>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-slate-800 text-[11px] uppercase text-slate-400">
+                <thead className="border-b border-slate-200/80 dark:border-white/10 text-[11px] uppercase text-slate-500 dark:text-slate-400">
                   <tr>
                     <th className="py-2 pr-3">Name</th>
                     <th className="py-2 pr-3">Email</th>
@@ -241,25 +241,25 @@ export default function AdminUsersPage() {
                     <th className="py-2">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/70">
+                <tbody className="divide-y divide-slate-200/70 dark:divide-white/10">
                   {users.map((u) => (
                     <tr key={u.id}>
-                      <td className="py-2 pr-3 font-medium text-white">{u.full_name}</td>
-                      <td className="py-2 pr-3 text-slate-300">{u.email}</td>
+                      <td className="py-2 pr-3 font-medium text-slate-900 dark:text-white">{u.full_name}</td>
+                      <td className="py-2 pr-3 text-slate-700 dark:text-slate-200">{u.email}</td>
                       <td className="py-2 pr-3">
-                        <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-300">
+                        <span className="rounded bg-slate-100 dark:bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-sky-700 dark:text-sky-300">
                           {u.role}
                         </span>
                       </td>
-                      <td className="py-2 pr-3 text-slate-400">
+                      <td className="py-2 pr-3 text-slate-500 dark:text-slate-400">
                         {u.team_code ? `${u.team_code}${u.is_leader ? " (Leader)" : ""}` : "—"}
                       </td>
                       <td className="py-2 pr-3">
                         <span
                           className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
                             u.is_active
-                              ? "bg-emerald-500/20 text-emerald-300"
-                              : "bg-red-500/20 text-red-300"
+                              ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300"
+                              : "bg-red-500/20 text-red-700 dark:text-red-300"
                           }`}
                         >
                           {u.is_active ? "ACTIVE" : "SUSPENDED"}
@@ -270,7 +270,7 @@ export default function AdminUsersPage() {
                           type="button"
                           disabled={busy}
                           onClick={() => void handleToggleActive(u)}
-                          className="rounded border border-slate-700 px-2 py-1 text-[11px] text-slate-200 hover:bg-slate-800"
+                          className="rounded border border-slate-200 dark:border-white/15 px-2 py-1 text-[11px] text-slate-800 dark:text-slate-100 hover:bg-slate-200/80 dark:hover:bg-white/15"
                         >
                           {u.is_active ? "Suspend" : "Activate"}
                         </button>

@@ -41,7 +41,7 @@ import type {
 const RadarMap = dynamic(() => import("@/components/RadarMap"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-full items-center justify-center bg-slate-950 text-xs text-slate-400">
+    <div className="flex h-full items-center justify-center bg-white/85 dark:bg-white/5 text-xs text-slate-500 dark:text-slate-400">
       Loading Field Hazard Map…
     </div>
   ),
@@ -325,7 +325,7 @@ export default function TeamDashboardPage() {
 
   if (authLoading || !authorized) {
     return (
-      <div className="flex h-screen items-center justify-center bg-slate-950 text-sm text-slate-400">
+      <div className="flex h-screen items-center justify-center oew-canvas-bg text-sm text-slate-500 dark:text-slate-400">
         Checking Emergency Team authorization…
       </div>
     );
@@ -339,10 +339,10 @@ export default function TeamDashboardPage() {
             <p className="text-[11px] font-semibold uppercase tracking-widest text-emerald-400">
               Emergency Field Operations
             </p>
-            <h1 className="text-2xl font-bold text-white">
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
               {membership ? `${membership.team_code} — ${membership.team_name}` : "Team Dispatch Portal"}
             </h1>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               {membership
                 ? `Unit status: ${membership.status} · ${
                     membership.is_leader ? "Team Leader (status actions enabled)" : "Responder (read + field reports)"
@@ -356,14 +356,14 @@ export default function TeamDashboardPage() {
               onClick={() =>
                 setBasemap((b) => (b === "dark" ? "satellite" : "dark"))
               }
-              className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-200 hover:bg-slate-800"
+              className="rounded-lg border border-slate-200 dark:border-white/15 bg-white/90 dark:bg-[#0c142a]/90 backdrop-blur-md px-3 py-2 text-xs text-slate-800 dark:text-slate-100 hover:bg-slate-200/80 dark:hover:bg-white/15"
             >
               Basemap: {basemap === "dark" ? "Dark" : "Satellite"}
             </button>
             <button
               type="button"
               onClick={() => void loadAll()}
-              className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-200 hover:bg-slate-800"
+              className="flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white/90 dark:bg-[#0c142a]/90 backdrop-blur-md px-3 py-2 text-xs text-slate-800 dark:text-slate-100 hover:bg-slate-200/80 dark:hover:bg-white/15"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Refresh
@@ -372,7 +372,7 @@ export default function TeamDashboardPage() {
         </div>
 
         {(!isOnline || offlineQueue.length > 0) && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/40 bg-amber-950/30 px-4 py-2.5 text-xs text-amber-200">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-800 dark:text-amber-200">
             <span>
               {!isOnline ? "Offline field mode active" : "Pending queued actions"}:{" "}
               {offlineQueue.length} item(s) saved locally for sync.
@@ -398,25 +398,25 @@ export default function TeamDashboardPage() {
         )}
 
         {feedback && (
-          <div className="rounded-lg border border-emerald-500/40 bg-emerald-950/40 px-4 py-2.5 text-xs text-emerald-200">
+          <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-800 dark:text-emerald-200">
             {feedback}
           </div>
         )}
         {error && (
-          <div className="rounded-lg border border-red-500/40 bg-red-950/40 px-4 py-2.5 text-xs text-red-200">
+          <div className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-2.5 text-xs text-red-800 dark:text-red-200">
             {error}
           </div>
         )}
 
         <div className="grid gap-6 lg:grid-cols-3">
-          <div className="lg:col-span-2 overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
-            <div className="flex items-center justify-between border-b border-slate-800 px-4 py-2.5 text-xs">
-              <span className="flex items-center gap-2 font-semibold text-white">
+          <div className="lg:col-span-2 overflow-hidden rounded-xl border border-slate-200/80 dark:border-white/10 bg-white/90 dark:bg-[#0c142a]/90 backdrop-blur-md">
+            <div className="flex items-center justify-between border-b border-slate-200/80 dark:border-white/10 px-4 py-2.5 text-xs">
+              <span className="flex items-center gap-2 font-semibold text-slate-900 dark:text-white">
                 <Flame className="h-4 w-4 text-orange-400" />
                 Tactical Hazard Map ({incidents.length} incidents · UAV layer restricted)
               </span>
               {selectedIncident && (
-                <span className="font-mono text-[11px] text-cyan-300">
+                <span className="font-mono text-[11px] text-sky-700 dark:text-sky-300">
                   Selected: {selectedIncident.incident_code} ({selectedIncident.severity})
                 </span>
               )}
@@ -459,12 +459,12 @@ export default function TeamDashboardPage() {
             </div>
           </div>
 
-          <section className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-3">
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
+          <section className="rounded-xl border border-slate-200/80 dark:border-white/10 oew-glass-card p-4 space-y-3">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
               <Radio className="h-4 w-4 text-amber-400" />
               Sanitized Drone Advisories ({droneAlerts.length})
             </h2>
-            <p className="text-[11px] text-slate-400">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
               High-level hazard alerts relayed from Admin drone operations. Depots, flight
               paths, battery, and telemetry remain strictly restricted to Admin.
             </p>
@@ -472,24 +472,24 @@ export default function TeamDashboardPage() {
               {droneAlerts.map((al) => (
                 <div
                   key={al.id}
-                  className="rounded-lg border border-slate-800 bg-slate-950/60 p-3 text-xs space-y-1"
+                  className="rounded-lg border border-slate-200/80 dark:border-white/10 bg-slate-50/90 dark:bg-white/5 p-3 text-xs space-y-1"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono font-semibold text-amber-300">
+                    <span className="font-mono font-semibold text-amber-700 dark:text-amber-300">
                       {al.incident_code}
                     </span>
-                    <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
+                    <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
                       {al.severity}{al.simulated ? " · SIMULATED" : ""}
                     </span>
                   </div>
-                  <p className="text-slate-200">{al.message}</p>
-                  <p className="text-[10px] text-slate-500">
+                  <p className="text-slate-800 dark:text-slate-100">{al.message}</p>
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400">
                     {new Date(al.created_at).toLocaleString()}
                   </p>
                 </div>
               ))}
               {droneAlerts.length === 0 && (
-                <p className="py-8 text-center text-xs text-slate-500">
+                <p className="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
                   No UAV hazard advisories currently relayed.
                 </p>
               )}
@@ -498,13 +498,13 @@ export default function TeamDashboardPage() {
         </div>
 
         <div className="grid gap-6 lg:grid-cols-2">
-          <section className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-3">
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
+          <section className="rounded-xl border border-slate-200/80 dark:border-white/10 oew-glass-card p-4 space-y-3">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
               <ClipboardCheck className="h-4 w-4 text-emerald-400" />
               My Team Assignments ({interventions.length})
             </h2>
             {!canAdvanceStatus && (
-              <div className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-950/30 px-3 py-2 text-[11px] text-amber-200">
+              <div className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-800 dark:text-amber-200">
                 <Shield className="h-3.5 w-3.5 shrink-0" />
                 Only your designated Team Leader can advance assignment status. You can still
                 inspect assignments and submit field reports.
@@ -514,20 +514,20 @@ export default function TeamDashboardPage() {
               {interventions.map((item) => (
                 <div
                   key={item.id}
-                  className="rounded-lg border border-slate-800 bg-slate-950/60 p-3 text-xs space-y-2"
+                  className="rounded-lg border border-slate-200/80 dark:border-white/10 bg-slate-50/90 dark:bg-white/5 p-3 text-xs space-y-2"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div>
-                      <span className="font-mono font-semibold text-cyan-300">
+                      <span className="font-mono font-semibold text-sky-700 dark:text-sky-300">
                         {item.incident_code}
                       </span>{" "}
-                      <span className="text-slate-200">— {item.incident_name}</span>
+                      <span className="text-slate-800 dark:text-slate-100">— {item.incident_name}</span>
                     </div>
-                    <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                    <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
                       {item.status}
                     </span>
                   </div>
-                  {item.notes && <p className="text-slate-400">Dispatch note: {item.notes}</p>}
+                  {item.notes && <p className="text-slate-500 dark:text-slate-400">Dispatch note: {item.notes}</p>}
                   {canAdvanceStatus && item.status !== "COMPLETED" && (
                     <div className="flex flex-wrap gap-1.5 pt-1">
                       {INTERVENTION_STATUS_ORDER.map((st) => (
@@ -539,7 +539,7 @@ export default function TeamDashboardPage() {
                           className={`rounded px-2 py-1 text-[10px] font-semibold ${
                             item.status === st
                               ? "bg-emerald-600 text-white"
-                              : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+                              : "border border-slate-200 dark:border-white/15 bg-white/90 dark:bg-[#0c142a]/90 backdrop-blur-md text-slate-700 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-white/15"
                           }`}
                         >
                           {st}
@@ -550,7 +550,7 @@ export default function TeamDashboardPage() {
                 </div>
               ))}
               {interventions.length === 0 && (
-                <p className="py-6 text-center text-xs text-slate-500">
+                <p className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
                   No active interventions assigned to your team. Submit a voluntary request below
                   if your unit is ready to deploy.
                 </p>
@@ -561,20 +561,20 @@ export default function TeamDashboardPage() {
           <div className="space-y-6">
             <form
               onSubmit={handleSubmitFieldReport}
-              className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-3"
+              className="rounded-xl border border-slate-200/80 dark:border-white/10 oew-glass-card p-4 space-y-3"
             >
-              <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-                <FilePlus2 className="h-4 w-4 text-cyan-400" />
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+                <FilePlus2 className="h-4 w-4 text-sky-600 dark:text-sky-400" />
                 Submit Field Observation Report
               </h2>
               <div className="grid gap-2 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs text-slate-400">Intervention</label>
+                  <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Intervention</label>
                   <select
                     value={reportInterventionId}
                     onChange={(e) => setReportInterventionId(e.target.value)}
                     disabled={interventions.length === 0}
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
+                    className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-3 py-2 text-xs text-slate-900 dark:text-white"
                   >
                     {interventions.map((i) => (
                       <option key={i.id} value={i.id}>
@@ -584,11 +584,11 @@ export default function TeamDashboardPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs text-slate-400">Category</label>
+                  <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Category</label>
                   <select
                     value={reportCategory}
                     onChange={(e) => setReportCategory(e.target.value)}
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
+                    className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-3 py-2 text-xs text-slate-900 dark:text-white"
                   >
                     <option value="CONTAINMENT_UPDATE">Containment Update</option>
                     <option value="SPOT_FIRE">Spot Fire / Wind Shift</option>
@@ -598,46 +598,46 @@ export default function TeamDashboardPage() {
                 </div>
               </div>
               <div>
-                <label className="mb-1 block text-xs text-slate-400">Observation</label>
+                <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Observation</label>
                 <textarea
                   rows={2}
                   required
                   value={reportDescription}
                   onChange={(e) => setReportDescription(e.target.value)}
                   placeholder="Describe flame front behavior, wind conditions, or containment line…"
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
+                  className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-3 py-2 text-xs text-slate-900 dark:text-white"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-slate-400">Extra Notes (optional)</label>
+                <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Extra Notes (optional)</label>
                 <input
                   type="text"
                   value={reportNotes}
                   onChange={(e) => setReportNotes(e.target.value)}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
+                  className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-3 py-2 text-xs text-slate-900 dark:text-white"
                 />
               </div>
               <button
                 type="submit"
                 disabled={busy || interventions.length === 0}
-                className="w-full rounded-lg bg-cyan-600 px-3 py-2 text-xs font-semibold text-white hover:bg-cyan-500 disabled:opacity-50"
+                className="w-full rounded-lg bg-slate-900 dark:bg-white px-3 py-2 text-xs font-semibold text-white dark:text-slate-950 hover:opacity-90 disabled:opacity-50"
               >
                 Send Field Report
               </button>
               {fieldReports.length > 0 && (
-                <div className="pt-2 border-t border-slate-800 space-y-1.5">
-                  <p className="text-[11px] font-semibold text-slate-400">
+                <div className="pt-2 border-t border-slate-200/80 dark:border-white/10 space-y-1.5">
+                  <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                     Recent Submissions ({fieldReports.length})
                   </p>
                   {fieldReports.slice(0, 3).map((rep) => (
                     <div
                       key={rep.id}
-                      className="flex items-center justify-between text-[11px] text-slate-300"
+                      className="flex items-center justify-between text-[11px] text-slate-700 dark:text-slate-200"
                     >
                       <span>
                         {rep.category}: {rep.description.slice(0, 50)}
                       </span>
-                      <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-cyan-300">
+                      <span className="rounded bg-slate-100 dark:bg-white/10 px-1.5 py-0.5 text-[10px] text-sky-700 dark:text-sky-300">
                         {rep.review_status}
                       </span>
                     </div>
@@ -648,18 +648,18 @@ export default function TeamDashboardPage() {
 
             <form
               onSubmit={handleRequestIntervention}
-              className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-3"
+              className="rounded-xl border border-slate-200/80 dark:border-white/10 oew-glass-card p-4 space-y-3"
             >
-              <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
                 <Send className="h-4 w-4 text-amber-400" />
                 Voluntary Intervention Request
               </h2>
               <div>
-                <label className="mb-1 block text-xs text-slate-400">Target Incident</label>
+                <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Target Incident</label>
                 <select
                   value={reqIncidentId}
                   onChange={(e) => setReqIncidentId(e.target.value)}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
+                  className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-3 py-2 text-xs text-slate-900 dark:text-white"
                 >
                   {incidents.map((inc) => (
                     <option key={inc.id} value={inc.id}>
@@ -669,13 +669,13 @@ export default function TeamDashboardPage() {
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs text-slate-400">Readiness Message</label>
+                <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Readiness Message</label>
                 <input
                   type="text"
                   value={reqMessage}
                   onChange={(e) => setReqMessage(e.target.value)}
                   placeholder="Unit available 15 km east, ready to deploy…"
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
+                  className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-3 py-2 text-xs text-slate-900 dark:text-white"
                 />
               </div>
               <button

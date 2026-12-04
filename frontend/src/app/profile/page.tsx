@@ -58,27 +58,29 @@ export default function ProfilePage() {
   return (
     <AppShell>
       <div className="max-w-2xl space-y-6">
-        <h1 className="text-xl font-bold text-white">Account Profile &amp; Security</h1>
+        <h1 className="text-xl font-bold text-slate-900 dark:text-white">
+          Account Profile &amp; Security
+        </h1>
 
         {msg && (
-          <div className="p-3 rounded-lg bg-emerald-950/50 border border-emerald-600/40 text-xs text-emerald-200">
+          <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-800 dark:text-emerald-200">
             {msg}
           </div>
         )}
         {err && (
-          <div className="p-3 rounded-lg bg-red-950/50 border border-red-600/40 text-xs text-red-200">
+          <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-700 dark:text-red-200">
             {err}
           </div>
         )}
 
         <form
           onSubmit={saveProfile}
-          className="bg-gray-900 border border-gray-800 rounded-xl p-5 space-y-4 text-sm"
+          className="oew-glass-card rounded-2xl p-5 space-y-4 text-sm"
         >
-          <div className="flex items-center justify-between border-b border-gray-800 pb-3">
+          <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/10 pb-3">
             <div>
-              <div className="font-semibold text-white">{user.email}</div>
-              <div className="text-xs text-gray-400">
+              <div className="font-semibold text-slate-900 dark:text-white">{user.email}</div>
+              <div className="text-xs text-slate-500 dark:text-slate-400">
                 Role: {user.role} {user.team_code ? `• Team ${user.team_code}` : ""}
               </div>
             </div>
@@ -86,64 +88,70 @@ export default function ProfilePage() {
 
           <div className="grid sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-xs text-gray-400">Full Name</label>
+              <label className="text-xs text-slate-600 dark:text-slate-400">Full Name</label>
               <input
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="w-full mt-1 bg-gray-950 border border-gray-700 rounded-lg px-3 py-2 text-gray-100"
+                className="w-full mt-1 oew-glass-sub rounded-xl px-3 py-2 text-slate-900 dark:text-white"
               />
             </div>
             <div>
-              <label className="text-xs text-gray-400">Preferred Region</label>
+              <label className="text-xs text-slate-600 dark:text-slate-400">
+                Preferred Region
+              </label>
               <input
                 value={preferredRegion}
                 onChange={(e) => setPreferredRegion(e.target.value)}
-                className="w-full mt-1 bg-gray-950 border border-gray-700 rounded-lg px-3 py-2 text-gray-100"
+                className="w-full mt-1 oew-glass-sub rounded-xl px-3 py-2 text-slate-900 dark:text-white"
               />
             </div>
           </div>
           <div>
-            <label className="text-xs text-gray-400">Phone</label>
+            <label className="text-xs text-slate-600 dark:text-slate-400">Phone</label>
             <input
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              className="w-full mt-1 bg-gray-950 border border-gray-700 rounded-lg px-3 py-2 text-gray-100"
+              className="w-full mt-1 oew-glass-sub rounded-xl px-3 py-2 text-slate-900 dark:text-white"
             />
           </div>
-          <button className="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-xs font-semibold text-white">
+          <button className="px-4 py-2 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-950 hover:opacity-90 text-xs font-semibold">
             Save Profile
           </button>
         </form>
 
         <form
           onSubmit={changePwd}
-          className="bg-gray-900 border border-gray-800 rounded-xl p-5 space-y-4 text-sm"
+          className="oew-glass-card rounded-2xl p-5 space-y-4 text-sm"
         >
-          <h2 className="font-semibold text-white">Change Password</h2>
+          <h2 className="font-semibold text-slate-900 dark:text-white">Change Password</h2>
           <div className="grid sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-xs text-gray-400">Current Password</label>
+              <label className="text-xs text-slate-600 dark:text-slate-400">
+                Current Password
+              </label>
               <input
                 type="password"
                 required
                 value={curPwd}
                 onChange={(e) => setCurPwd(e.target.value)}
-                className="w-full mt-1 bg-gray-950 border border-gray-700 rounded-lg px-3 py-2 text-gray-100"
+                className="w-full mt-1 oew-glass-sub rounded-xl px-3 py-2 text-slate-900 dark:text-white"
               />
             </div>
             <div>
-              <label className="text-xs text-gray-400">New Password (min 8 chars)</label>
+              <label className="text-xs text-slate-600 dark:text-slate-400">
+                New Password (min 8 chars)
+              </label>
               <input
                 type="password"
                 required
                 minLength={8}
                 value={newPwd}
                 onChange={(e) => setNewPwd(e.target.value)}
-                className="w-full mt-1 bg-gray-950 border border-gray-700 rounded-lg px-3 py-2 text-gray-100"
+                className="w-full mt-1 oew-glass-sub rounded-xl px-3 py-2 text-slate-900 dark:text-white"
               />
             </div>
           </div>
-          <button className="px-4 py-2 rounded-lg bg-orange-600 hover:bg-orange-500 text-xs font-semibold text-white">
+          <button className="px-4 py-2 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-950 hover:opacity-90 text-xs font-semibold">
             Update Password
           </button>
         </form>

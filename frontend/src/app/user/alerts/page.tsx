@@ -288,7 +288,7 @@ export default function CitizenAlertsPage() {
 
   if (authLoading || !authorized) {
     return (
-      <div className="flex h-screen items-center justify-center bg-slate-950 text-sm text-slate-400">
+      <div className="flex h-screen items-center justify-center oew-canvas-bg text-sm text-slate-500 dark:text-slate-400">
         Loading Location &amp; Area Alerts…
       </div>
     );
@@ -302,14 +302,14 @@ export default function CitizenAlertsPage() {
             <p className="text-[11px] font-semibold uppercase tracking-widest text-amber-400">
               Personalized Cookie Alert Subscriptions
             </p>
-            <h1 className="text-2xl font-bold text-white flex items-center gap-2">
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <BellRing className="h-6 w-6 text-amber-400" />
               Location &amp; Search Area Alerts
             </h1>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Receive Admin-reviewed wildfire advisories matched against your saved{" "}
-              <code className="text-cyan-300">oew_device_location</code> and{" "}
-              <code className="text-amber-300">oew_search_area</code> cookies.
+              <code className="text-sky-700 dark:text-sky-300">oew_device_location</code> and{" "}
+              <code className="text-amber-700 dark:text-amber-300">oew_search_area</code> cookies.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -318,8 +318,8 @@ export default function CitizenAlertsPage() {
               onClick={() => void handleEnablePush()}
               className={`flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs ${
                 pushStatus === "granted"
-                  ? "border-emerald-500/40 bg-emerald-950/30 text-emerald-300"
-                  : "border-amber-500/40 bg-amber-950/30 text-amber-200 hover:bg-amber-900/40"
+                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                  : "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-200 hover:bg-amber-500/20"
               }`}
             >
               <BellRing className="h-3.5 w-3.5" />
@@ -327,15 +327,15 @@ export default function CitizenAlertsPage() {
             </button>
             <Link
               href="/user/map"
-              className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-200 hover:bg-slate-800"
+              className="flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white/90 dark:bg-[#0c142a]/90 backdrop-blur-md px-3 py-2 text-xs text-slate-800 dark:text-slate-100 hover:bg-slate-200/80 dark:hover:bg-white/15"
             >
-              <Compass className="h-3.5 w-3.5 text-cyan-400" />
+              <Compass className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
               Open Public Map
             </Link>
             <button
               type="button"
               onClick={() => void syncFromCookiesAndFetch()}
-              className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-200 hover:bg-slate-800"
+              className="flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white/90 dark:bg-[#0c142a]/90 backdrop-blur-md px-3 py-2 text-xs text-slate-800 dark:text-slate-100 hover:bg-slate-200/80 dark:hover:bg-white/15"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Refresh Alerts
@@ -344,12 +344,12 @@ export default function CitizenAlertsPage() {
         </div>
 
         {feedback && (
-          <div className="rounded-lg border border-emerald-500/40 bg-emerald-950/40 px-4 py-2.5 text-xs text-emerald-200">
+          <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-800 dark:text-emerald-200">
             {feedback}
           </div>
         )}
         {error && (
-          <div className="rounded-lg border border-red-500/40 bg-red-950/40 px-4 py-2.5 text-xs text-red-200">
+          <div className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-2.5 text-xs text-red-800 dark:text-red-200">
             {error}
           </div>
         )}
@@ -358,19 +358,19 @@ export default function CitizenAlertsPage() {
           {/* Device Location Cookie Config */}
           <form
             onSubmit={handleSaveDeviceManual}
-            className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-3"
+            className="rounded-xl border border-slate-200/80 dark:border-white/10 oew-glass-card p-4 space-y-3"
           >
             <div className="flex items-center justify-between gap-2">
-              <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-                <Crosshair className="h-4 w-4 text-cyan-400" />
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+                <Crosshair className="h-4 w-4 text-sky-600 dark:text-sky-400" />
                 Device Location Cookie
               </h2>
-              <span className="flex items-center gap-1 rounded bg-slate-800 px-2 py-0.5 text-[10px] text-cyan-300">
+              <span className="flex items-center gap-1 rounded bg-slate-100 dark:bg-white/10 px-2 py-0.5 text-[10px] text-sky-700 dark:text-sky-300">
                 <Cookie className="h-3 w-3" />
                 {matched?.device_cookie ? "Saved" : "Not set"}
               </span>
             </div>
-            <p className="text-[11px] text-slate-400">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
               Stores your device GPS or manual coordinates in{" "}
               <code>oew_device_location</code> cookie so alerts within your safety radius
               appear automatically.
@@ -379,14 +379,14 @@ export default function CitizenAlertsPage() {
               type="button"
               disabled={busy}
               onClick={handleDetectDeviceGps}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-cyan-600 px-3 py-2 text-xs font-semibold text-white hover:bg-cyan-500 disabled:opacity-50"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-slate-900 dark:bg-white px-3 py-2 text-xs font-semibold text-white dark:text-slate-950 hover:opacity-90 disabled:opacity-50"
             >
               <Crosshair className="h-3.5 w-3.5" />
               Detect Device GPS &amp; Save Cookie
             </button>
             <div className="grid grid-cols-3 gap-2">
               <div>
-                <label className="mb-1 block text-[11px] text-slate-400">Latitude</label>
+                <label className="mb-1 block text-[11px] text-slate-500 dark:text-slate-400">Latitude</label>
                 <input
                   type="number"
                   step="any"
@@ -394,11 +394,11 @@ export default function CitizenAlertsPage() {
                   value={devLat}
                   onChange={(e) => setDevLat(e.target.value)}
                   placeholder="36.7118"
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100"
+                  className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] text-slate-400">Longitude</label>
+                <label className="mb-1 block text-[11px] text-slate-500 dark:text-slate-400">Longitude</label>
                 <input
                   type="number"
                   step="any"
@@ -406,18 +406,18 @@ export default function CitizenAlertsPage() {
                   value={devLon}
                   onChange={(e) => setDevLon(e.target.value)}
                   placeholder="4.0459"
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100"
+                  className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] text-slate-400">Radius (km)</label>
+                <label className="mb-1 block text-[11px] text-slate-500 dark:text-slate-400">Radius (km)</label>
                 <input
                   type="number"
                   min={5}
                   max={500}
                   value={devRadius}
                   onChange={(e) => setDevRadius(Number(e.target.value) || 50)}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100"
+                  className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white"
                 />
               </div>
             </div>
@@ -425,7 +425,7 @@ export default function CitizenAlertsPage() {
               <button
                 type="submit"
                 disabled={busy}
-                className="flex-1 rounded-lg border border-cyan-500/40 bg-cyan-950/40 px-3 py-1.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-900/50"
+                className="flex-1 rounded-lg border border-cyan-500/40 bg-sky-500/10 px-3 py-1.5 text-xs font-semibold text-sky-800 dark:text-sky-200 hover:bg-sky-500/20"
               >
                 Save Coordinates Cookie
               </button>
@@ -434,7 +434,7 @@ export default function CitizenAlertsPage() {
                   type="button"
                   disabled={busy}
                   onClick={() => void handleClearDevice()}
-                  className="flex items-center gap-1 rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-300 hover:bg-slate-800"
+                  className="flex items-center gap-1 rounded-lg border border-slate-200 dark:border-white/15 px-3 py-1.5 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-white/15"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   Clear
@@ -446,19 +446,19 @@ export default function CitizenAlertsPage() {
           {/* Search Area Cookie Config */}
           <form
             onSubmit={handleSaveSearchArea}
-            className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-3"
+            className="rounded-xl border border-slate-200/80 dark:border-white/10 oew-glass-card p-4 space-y-3"
           >
             <div className="flex items-center justify-between gap-2">
-              <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
                 <Search className="h-4 w-4 text-amber-400" />
                 Search Area Cookie
               </h2>
-              <span className="flex items-center gap-1 rounded bg-slate-800 px-2 py-0.5 text-[10px] text-amber-300">
+              <span className="flex items-center gap-1 rounded bg-slate-100 dark:bg-white/10 px-2 py-0.5 text-[10px] text-amber-700 dark:text-amber-300">
                 <Cookie className="h-3 w-3" />
                 {matched?.search_area_cookie ? "Saved" : "Not set"}
               </span>
             </div>
-            <p className="text-[11px] text-slate-400">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
               Monitor any town, forest, or region of interest (family home, travel route) via
               the <code>oew_search_area</code> cookie.
             </p>
@@ -472,14 +472,14 @@ export default function CitizenAlertsPage() {
                     setSearchLat(String(p.lat));
                     setSearchLon(String(p.lon));
                   }}
-                  className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-1 text-[10px] text-slate-300 hover:border-amber-500/40 hover:text-amber-200"
+                  className="rounded-full border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-2.5 py-1 text-[10px] text-slate-700 dark:text-slate-200 hover:border-amber-500/40 hover:text-amber-200"
                 >
                   {p.label}
                 </button>
               ))}
             </div>
             <div>
-              <label className="mb-1 block text-[11px] text-slate-400">
+              <label className="mb-1 block text-[11px] text-slate-500 dark:text-slate-400">
                 Search Area Name / Region Keyword
               </label>
               <div className="flex gap-2">
@@ -488,19 +488,19 @@ export default function CitizenAlertsPage() {
                   value={searchLabel}
                   onChange={(e) => setSearchLabel(e.target.value)}
                   placeholder="e.g. Tizi Ouzou, Kabylie, El Tarf…"
-                  className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-100"
+                  className="flex-1 rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
                 />
                 <button
                   type="button"
                   disabled={busy || searchLabel.trim().length < 2}
                   onClick={() => void handleGeocodeSearch()}
-                  className="rounded-lg border border-amber-500/40 bg-amber-950/30 px-2.5 py-1.5 text-[11px] font-semibold text-amber-200 hover:bg-amber-900/40 disabled:opacity-50"
+                  className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-amber-800 dark:text-amber-200 hover:bg-amber-500/20 disabled:opacity-50"
                 >
                   Lookup GPS
                 </button>
               </div>
               {geoResults.length > 0 && (
-                <div className="mt-1.5 space-y-1 rounded-lg border border-slate-800 bg-slate-950 p-1.5">
+                <div className="mt-1.5 space-y-1 rounded-lg border border-slate-200/80 dark:border-white/10 bg-white/85 dark:bg-white/5 p-1.5">
                   {geoResults.map((g, i) => (
                     <button
                       key={`${g.lat}-${g.lon}-${i}`}
@@ -510,7 +510,7 @@ export default function CitizenAlertsPage() {
                         setSearchLon(g.lon.toFixed(5));
                         setGeoResults([]);
                       }}
-                      className="block w-full truncate rounded px-2 py-1 text-left text-[11px] text-slate-200 hover:bg-slate-800"
+                      className="block w-full truncate rounded px-2 py-1 text-left text-[11px] text-slate-800 dark:text-slate-100 hover:bg-slate-200/80 dark:hover:bg-white/15"
                     >
                       {g.display_name} ({g.lat.toFixed(3)}, {g.lon.toFixed(3)})
                     </button>
@@ -520,7 +520,7 @@ export default function CitizenAlertsPage() {
             </div>
             <div className="grid grid-cols-3 gap-2">
               <div>
-                <label className="mb-1 block text-[11px] text-slate-400">
+                <label className="mb-1 block text-[11px] text-slate-500 dark:text-slate-400">
                   Center Lat (opt.)
                 </label>
                 <input
@@ -529,11 +529,11 @@ export default function CitizenAlertsPage() {
                   value={searchLat}
                   onChange={(e) => setSearchLat(e.target.value)}
                   placeholder="36.7118"
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100"
+                  className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] text-slate-400">
+                <label className="mb-1 block text-[11px] text-slate-500 dark:text-slate-400">
                   Center Lon (opt.)
                 </label>
                 <input
@@ -542,18 +542,18 @@ export default function CitizenAlertsPage() {
                   value={searchLon}
                   onChange={(e) => setSearchLon(e.target.value)}
                   placeholder="4.0459"
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100"
+                  className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] text-slate-400">Radius (km)</label>
+                <label className="mb-1 block text-[11px] text-slate-500 dark:text-slate-400">Radius (km)</label>
                 <input
                   type="number"
                   min={5}
                   max={500}
                   value={searchRadius}
                   onChange={(e) => setSearchRadius(Number(e.target.value) || 50)}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100"
+                  className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white"
                 />
               </div>
             </div>
@@ -570,7 +570,7 @@ export default function CitizenAlertsPage() {
                   type="button"
                   disabled={busy}
                   onClick={() => void handleClearSearch()}
-                  className="flex items-center gap-1 rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-300 hover:bg-slate-800"
+                  className="flex items-center gap-1 rounded-lg border border-slate-200 dark:border-white/15 px-3 py-1.5 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-white/15"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   Clear
@@ -582,17 +582,17 @@ export default function CitizenAlertsPage() {
 
         {/* Matched Alerts */}
         <div className="grid gap-6 lg:grid-cols-2">
-          <section className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-3">
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-              <MapPin className="h-4 w-4 text-cyan-400" />
+          <section className="rounded-xl border border-slate-200/80 dark:border-white/10 oew-glass-card p-4 space-y-3">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+              <MapPin className="h-4 w-4 text-sky-600 dark:text-sky-400" />
               Alerts Near Device Location ({matched?.device_alerts.length ?? 0})
             </h2>
             {!matched?.device_cookie ? (
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Save your device GPS or coordinates above to check nearby warnings.
               </p>
             ) : matched.device_alerts.length === 0 ? (
-              <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-950/20 px-3 py-2.5 text-xs text-emerald-200">
+              <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5 text-xs text-emerald-800 dark:text-emerald-200">
                 <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" />
                 No published warnings within {matched.device_cookie.radius_km} km of (
                 {matched.device_cookie.lat}, {matched.device_cookie.lon}).
@@ -612,17 +612,17 @@ export default function CitizenAlertsPage() {
             )}
           </section>
 
-          <section className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-3">
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
+          <section className="rounded-xl border border-slate-200/80 dark:border-white/10 oew-glass-card p-4 space-y-3">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
               <AlertTriangle className="h-4 w-4 text-amber-400" />
               Alerts for Saved Search Area ({matched?.search_area_alerts.length ?? 0})
             </h2>
             {!matched?.search_area_cookie ? (
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Save a searched region or coordinates above to watch an area of interest.
               </p>
             ) : matched.search_area_alerts.length === 0 ? (
-              <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-950/20 px-3 py-2.5 text-xs text-emerald-200">
+              <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5 text-xs text-emerald-800 dark:text-emerald-200">
                 <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" />
                 No published warnings matching &quot;
                 {matched.search_area_cookie.label || "selected area"}&quot;.
@@ -645,12 +645,12 @@ export default function CitizenAlertsPage() {
           </section>
         </div>
 
-        <section className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-3">
-          <h2 className="text-sm font-semibold text-white">
+        <section className="rounded-xl border border-slate-200/80 dark:border-white/10 oew-glass-card p-4 space-y-3">
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
             All Active Public Advisories ({allWarnings.length})
           </h2>
           {allWarnings.length === 0 ? (
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               No active public advisories are currently published. Absence of alerts does not
               guarantee fire-free conditions.
             </p>
@@ -675,15 +675,15 @@ function AlertCard({
   badge: string;
 }) {
   return (
-    <div className="rounded-lg border border-red-500/30 bg-red-950/20 p-3 text-xs space-y-1.5">
+    <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs space-y-1.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-semibold text-white">{warning.title}</span>
-        <span className="rounded bg-red-500/20 px-2 py-0.5 text-[10px] font-semibold text-red-200">
+        <span className="font-semibold text-slate-900 dark:text-white">{warning.title}</span>
+        <span className="rounded bg-red-500/20 px-2 py-0.5 text-[10px] font-semibold text-red-800 dark:text-red-200">
           {warning.severity} · {badge}
         </span>
       </div>
-      <p className="text-slate-200">{warning.public_message}</p>
-      <p className="rounded bg-slate-950/70 p-2 text-[11px] text-slate-300">
+      <p className="text-slate-800 dark:text-slate-100">{warning.public_message}</p>
+      <p className="rounded bg-slate-50/90 dark:bg-white/5 p-2 text-[11px] text-slate-700 dark:text-slate-200">
         <strong>Guidance:</strong> {warning.safety_instructions}
       </p>
     </div>

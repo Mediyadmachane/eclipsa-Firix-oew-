@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertCircle, RefreshCw, Wind } from "lucide-react";
+import { AlertCircle, Download, RefreshCw, Wind } from "lucide-react";
 import IncidentSidebar from "@/components/IncidentSidebar";
 import OperationsDrawer from "@/components/OperationsDrawer";
 import type { LayerVisibility } from "@/components/RadarMap";
@@ -539,46 +539,57 @@ export default function AdminOperationsView() {
         onSelectIncident={handleSelectIncident}
       />
 
-      {/* Top HUD Bar */}
-      <div className="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-        <div className="bg-gray-900/90 backdrop-blur border border-gray-800 rounded-xl px-3 py-1.5 text-[11px] flex flex-wrap items-center gap-2 pointer-events-auto">
+      {/* Top Floating HUD Bar (to the right of Top-Left Icon Dock) */}
+      <div className="absolute top-3 left-3 lg:left-[305px] right-3 z-20 flex flex-wrap items-center justify-end lg:justify-between gap-2 pointer-events-none">
+        <div className="hidden lg:flex oew-glass-card rounded-2xl px-3.5 py-2 text-[11px] flex-wrap items-center gap-2 pointer-events-auto">
           {health && (
-            <span className="text-emerald-300 font-medium">
+            <span className="font-semibold text-slate-800 dark:text-white">
               {health.counts.detections ?? 0} detections ({health.postgis_enabled ? "PostGIS" : health.database})
             </span>
           )}
           {summary && (
-            <span className="text-sky-200 border-l border-gray-700 pl-2">
+            <span className="text-slate-600 dark:text-slate-300 border-l border-slate-300 dark:border-white/15 pl-2">
               Confirmed {summary.confirmed_incidents}/{summary.active_incidents} &bull; Zones{" "}
               {summary.threatened_zones} &bull; Teams {summary.deployed_teams} &bull; Unack{" "}
               {summary.unacknowledged_critical_alerts}
             </span>
           )}
           {liveWind && (
-            <span className="text-cyan-300 border-l border-gray-700 pl-2 inline-flex items-center gap-1">
+            <span className="text-sky-700 dark:text-sky-300 border-l border-slate-300 dark:border-white/15 pl-2 inline-flex items-center gap-1 font-medium">
               <Wind className="w-3 h-3" />
               {liveWind.wind_speed_kmh.toFixed(1)} km/h → {liveWind.downwind_bearing_deg.toFixed(0)}°
             </span>
           )}
           {rtbAlertMission && (
-            <span className="bg-amber-500/20 border border-amber-500/50 text-amber-200 px-2 py-0.5 rounded font-semibold">
+            <span className="bg-amber-500/20 border border-amber-500/40 text-amber-800 dark:text-amber-200 px-2 py-0.5 rounded-lg font-semibold">
               UAV {rtbAlertMission.mission_code} Low Battery ({rtbAlertMission.current_battery_pct.toFixed(0)}%) — Relief Needed
             </span>
           )}
         </div>
 
-        <button
-          onClick={() => void refreshAll()}
-          disabled={loading || busy}
-          className="bg-gray-900/90 hover:bg-gray-800 border border-gray-700 rounded-xl px-3 py-1.5 text-xs text-gray-200 flex items-center gap-1.5 pointer-events-auto"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /> Refresh
-        </button>
+        <div className="flex items-center gap-2 pointer-events-auto">
+          {selectedIncident && (
+            <button
+              type="button"
+              onClick={() => void handleExportSituationReport(selectedIncident.id)}
+              className="oew-glass-card rounded-2xl px-3.5 py-2 text-xs font-semibold text-slate-800 dark:text-white hover:opacity-90 flex items-center gap-1.5"
+            >
+              <Download className="w-3.5 h-3.5" /> Export
+            </button>
+          )}
+          <button
+            onClick={() => void refreshAll()}
+            disabled={loading || busy}
+            className="rounded-2xl bg-slate-900 text-white dark:bg-white dark:text-slate-950 px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5 shadow-lg hover:opacity-90 disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /> Refresh
+          </button>
+        </div>
       </div>
 
       {errorMsg && (
-        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-30 bg-red-950/95 border border-red-500/60 text-red-200 px-4 py-2 rounded-xl text-xs flex items-center gap-2 shadow-2xl">
-          <AlertCircle className="w-4 h-4 text-red-400" />
+        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-30 bg-red-600/95 dark:bg-red-950/95 border border-red-400/60 text-white px-4 py-2 rounded-2xl text-xs flex items-center gap-2 shadow-2xl">
+          <AlertCircle className="w-4 h-4 text-white" />
           <span>{errorMsg}</span>
           <button onClick={() => setErrorMsg(null)} className="ml-2 font-bold">
             ✕
@@ -586,7 +597,8 @@ export default function AdminOperationsView() {
         </div>
       )}
 
-      <div className="absolute top-14 bottom-24 left-3 right-3 z-10 flex justify-between gap-4 pointer-events-none">
+      {/* Left & Right Floating Cards (clearing Top-Left Icon Dock & Bottom Profile/Time Bars) */}
+      <div className="absolute top-16 bottom-20 left-3 right-3 z-10 flex justify-between gap-4 pointer-events-none">
         <IncidentSidebar
           incidents={incidents}
           selectedIncident={selectedIncident}
@@ -626,7 +638,8 @@ export default function AdminOperationsView() {
         />
       </div>
 
-      <div className="absolute bottom-3 left-3 right-3 z-20 pointer-events-none">
+      {/* Bottom Playback & Layer Pill (clears Bottom-Left Profile Pill) */}
+      <div className="absolute bottom-3 left-3 lg:left-[335px] right-3 z-20 pointer-events-none hidden sm:block">
         <TimePlaybackBar
           minTs={minTs}
           maxTs={maxTs}

@@ -105,10 +105,11 @@ export default function OperationsDrawer({
   const [tab, setTab] = useState<"uav" | "alerts" | "teams" | "inject">("uav");
   const [showSuppressed, setShowSuppressed] = useState(false);
 
-  const activeDepot = depots.find((d) => d.depot_id === (activeMission?.depot_code || selectedDepotId));
+  const activeDepot = depots.find(
+    (d) => d.depot_id === (activeMission?.depot_code || selectedDepotId)
+  );
   const rtbReservePct = activeDepot?.mandatory_rtb_reserve_pct ?? 20;
 
-  // Scenario injector form state
   const [windSpeed, setWindSpeed] = useState("28");
   const [windBearing, setWindBearing] = useState("240");
   const [rtbReserve, setRtbReserve] = useState("20");
@@ -160,71 +161,80 @@ export default function OperationsDrawer({
   };
 
   return (
-    <aside className="w-96 bg-gray-900/90 backdrop-blur-md border border-gray-800 rounded-xl shadow-2xl flex flex-col overflow-hidden pointer-events-auto">
-      {/* Tabs */}
-      <div className="grid grid-cols-4 border-b border-gray-800 text-[11px] font-semibold">
-        <button
-          onClick={() => setTab("uav")}
-          className={`py-2.5 flex items-center justify-center gap-1 border-b-2 transition-colors ${
-            tab === "uav"
-              ? "border-sky-400 text-sky-300 bg-sky-500/10"
-              : "border-transparent text-gray-400 hover:text-gray-200"
-          }`}
-        >
-          <Plane className="w-3.5 h-3.5" /> UAV
-        </button>
-        <button
-          onClick={() => setTab("alerts")}
-          className={`py-2.5 flex items-center justify-center gap-1 border-b-2 transition-colors ${
-            tab === "alerts"
-              ? "border-amber-400 text-amber-300 bg-amber-500/10"
-              : "border-transparent text-gray-400 hover:text-gray-200"
-          }`}
-        >
-          <Bell className="w-3.5 h-3.5" /> Alerts ({alertStats?.sent ?? 0})
-        </button>
-        <button
-          onClick={() => setTab("teams")}
-          className={`py-2.5 flex items-center justify-center gap-1 border-b-2 transition-colors ${
-            tab === "teams"
-              ? "border-orange-400 text-orange-300 bg-orange-500/10"
-              : "border-transparent text-gray-400 hover:text-gray-200"
-          }`}
-        >
-          <Users className="w-3.5 h-3.5" /> Teams ({teams.length})
-        </button>
-        <button
-          onClick={() => setTab("inject")}
-          className={`py-2.5 flex items-center justify-center gap-1 border-b-2 transition-colors ${
-            tab === "inject"
-              ? "border-emerald-400 text-emerald-300 bg-emerald-500/10"
-              : "border-transparent text-gray-400 hover:text-gray-200"
-          }`}
-        >
-          <Zap className="w-3.5 h-3.5" /> Inject
-        </button>
+    <aside className="w-96 oew-glass-card rounded-2xl flex flex-col overflow-hidden pointer-events-auto text-slate-900 dark:text-white">
+      {/* Segmented Tab Bar (matching reference image pill tabs) */}
+      <div className="p-2 border-b border-slate-200/80 dark:border-white/10">
+        <div className="grid grid-cols-4 gap-1 rounded-xl bg-slate-100/80 dark:bg-white/5 p-1 text-[11px] font-semibold">
+          <button
+            onClick={() => setTab("uav")}
+            className={`py-1.5 rounded-lg flex items-center justify-center gap-1 transition ${
+              tab === "uav"
+                ? "bg-slate-900 text-white dark:bg-white dark:text-slate-950 shadow-sm"
+                : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+            }`}
+          >
+            <Plane className="w-3.5 h-3.5" /> UAV
+          </button>
+          <button
+            onClick={() => setTab("alerts")}
+            className={`py-1.5 rounded-lg flex items-center justify-center gap-1 transition ${
+              tab === "alerts"
+                ? "bg-slate-900 text-white dark:bg-white dark:text-slate-950 shadow-sm"
+                : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+            }`}
+          >
+            <Bell className="w-3.5 h-3.5" /> Alerts ({alertStats?.sent ?? 0})
+          </button>
+          <button
+            onClick={() => setTab("teams")}
+            className={`py-1.5 rounded-lg flex items-center justify-center gap-1 transition ${
+              tab === "teams"
+                ? "bg-slate-900 text-white dark:bg-white dark:text-slate-950 shadow-sm"
+                : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+            }`}
+          >
+            <Users className="w-3.5 h-3.5" /> Teams ({teams.length})
+          </button>
+          <button
+            onClick={() => setTab("inject")}
+            className={`py-1.5 rounded-lg flex items-center justify-center gap-1 transition ${
+              tab === "inject"
+                ? "bg-slate-900 text-white dark:bg-white dark:text-slate-950 shadow-sm"
+                : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+            }`}
+          >
+            <Zap className="w-3.5 h-3.5" /> Inject
+          </button>
+        </div>
       </div>
 
       {/* Tab 1: UAV Control + Live Telemetry */}
       {tab === "uav" && (
         <div className="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
-          <div className="bg-sky-950/40 border border-sky-700/40 rounded-lg px-2.5 py-1.5 text-[11px] text-sky-200">
-            SIMULATED UAV OPERATIONS ONLY — Wind triangle & RTB reserve checked at every waypoint.
+          <div className="oew-glass-sub rounded-xl px-3 py-2 text-[11px] text-slate-600 dark:text-slate-300">
+            SIMULATED UAV OPERATIONS ONLY — Wind triangle &amp; RTB reserve checked at every
+            waypoint.
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-[11px] text-gray-400">Launch Depot</label>
+            <label className="block text-[11px] text-slate-500 dark:text-slate-400">
+              Launch Depot
+            </label>
             <select
               value={selectedDepotId}
               onChange={(e) => onSelectDepotId(e.target.value)}
-              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-2.5 py-1.5 text-gray-100"
+              className="w-full oew-glass-sub rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white"
             >
               {depots.map((d) => {
                 const dist = selectedIncident
                   ? ` (${approxDistKm(d.latitude, d.longitude, selectedIncident.centroid_lat, selectedIncident.centroid_lon).toFixed(0)} km)`
                   : "";
                 return (
-                  <option key={d.depot_id} value={d.depot_id}>
+                  <option
+                    key={d.depot_id}
+                    value={d.depot_id}
+                    className="bg-white text-slate-900 dark:bg-slate-900 dark:text-white"
+                  >
                     {d.depot_id} — {d.name}
                     {dist}
                   </option>
@@ -237,14 +247,14 @@ export default function OperationsDrawer({
             <button
               disabled={!selectedIncident || !selectedDepotId || busy}
               onClick={onPreviewPlan}
-              className="px-3 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 disabled:opacity-40 border border-gray-700 font-semibold text-gray-100 flex items-center justify-center gap-1.5"
+              className="px-3 py-2 rounded-xl oew-glass-sub hover:opacity-90 disabled:opacity-40 font-semibold flex items-center justify-center gap-1.5"
             >
-              <Navigation className="w-3.5 h-3.5 text-sky-400" /> Check Plan
+              <Navigation className="w-3.5 h-3.5 text-sky-500" /> Check Plan
             </button>
             <button
               disabled={!selectedIncident || !selectedDepotId || busy}
               onClick={onLaunchMission}
-              className="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 font-semibold text-white flex items-center justify-center gap-1.5"
+              className="px-3 py-2 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-950 hover:opacity-90 disabled:opacity-40 font-semibold flex items-center justify-center gap-1.5"
             >
               <Play className="w-3.5 h-3.5" /> Launch Sim
             </button>
@@ -252,21 +262,21 @@ export default function OperationsDrawer({
 
           {planPreview && (
             <div
-              className={`p-2.5 rounded-lg border space-y-1 ${
+              className={`p-3 rounded-xl border space-y-1 ${
                 planPreview.feasible
-                  ? "bg-emerald-950/30 border-emerald-600/40"
-                  : "bg-red-950/40 border-red-600/40"
+                  ? "bg-emerald-500/10 border-emerald-500/30"
+                  : "bg-red-500/10 border-red-500/30"
               }`}
             >
               <div className="flex items-center justify-between font-bold">
                 <span>Feasibility: {planPreview.feasibility_status}</span>
                 <span>{planPreview.coverage_type}</span>
               </div>
-              <div className="text-[11px] text-gray-300">
+              <div className="text-[11px] text-slate-600 dark:text-slate-300">
                 {planPreview.reasons.join(" ")}
               </div>
               {planPreview.feasible && (
-                <div className="text-[11px] text-gray-400">
+                <div className="text-[11px] text-slate-500 dark:text-slate-400">
                   Dist {planPreview.planned_distance_km.toFixed(1)} km • Est.{" "}
                   {planPreview.planned_duration_min.toFixed(1)} min • Coverage{" "}
                   {planPreview.planned_coverage_pct.toFixed(1)}%
@@ -276,20 +286,36 @@ export default function OperationsDrawer({
           )}
 
           {activeMission && (
-            <div className="bg-gray-800/70 border border-gray-700 rounded-lg p-3 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-white">{activeMission.mission_code}</span>
-                <span className="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 font-semibold text-[10px]">
+            <div className="oew-glass-sub rounded-2xl p-3 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold">{activeMission.mission_code}</span>
+                <span className="px-2 py-0.5 rounded-full bg-slate-900 text-white dark:bg-white dark:text-slate-950 font-semibold text-[10px]">
                   {activeMission.status} • {activeMission.current_phase}
                 </span>
               </div>
 
-              {/* 7-step mission lifecycle progress */}
+              {/* Dotted Route Visual (matching reference image card track) */}
+              <div className="flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-300 px-0.5">
+                <span className="font-mono font-semibold">{activeMission.depot_code}</span>
+                <div className="flex-1 mx-2 flex items-center">
+                  <span className="w-1.5 h-1.5 rounded-full bg-slate-900 dark:bg-white" />
+                  <div className="flex-1 border-b border-dashed border-slate-400 dark:border-white/30 mx-1" />
+                  <Plane className="w-3.5 h-3.5 text-slate-900 dark:text-white shrink-0" />
+                  <div className="flex-1 border-b border-dashed border-slate-400 dark:border-white/30 mx-1" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-orange-500" />
+                </div>
+                <span className="font-mono font-semibold">
+                  {selectedIncident?.incident_code || `INC-${activeMission.incident_id}`}
+                </span>
+              </div>
+
+              {/* 5-step mission lifecycle progress */}
               <div>
-                <div className="flex justify-between text-[10px] text-gray-400 mb-1">
+                <div className="flex justify-between text-[10px] text-slate-500 dark:text-slate-400 mb-1">
                   <span>Mission Phase</span>
                   <span>
-                    WP {activeMission.current_waypoint_idx}/{activeMission.waypoints?.length ?? 0}
+                    WP {activeMission.current_waypoint_idx}/
+                    {activeMission.waypoints?.length ?? 0}
                   </span>
                 </div>
                 <div className="grid grid-cols-5 gap-1">
@@ -301,7 +327,9 @@ export default function OperationsDrawer({
                         key={st}
                         title={st}
                         className={`h-1.5 rounded-full ${
-                          done ? "bg-sky-400" : "bg-gray-900"
+                          done
+                            ? "bg-slate-900 dark:bg-white"
+                            : "bg-slate-200 dark:bg-white/10"
                         }`}
                       />
                     );
@@ -311,63 +339,65 @@ export default function OperationsDrawer({
 
               {activeMission.reasons && activeMission.reasons.length > 0 && (
                 <div
-                  className={`text-[10px] rounded px-2 py-1 border ${
+                  className={`text-[10px] rounded-xl px-2.5 py-1.5 border ${
                     activeMission.status === "NO_GO" || activeMission.status === "GROUNDED"
-                      ? "bg-red-950/40 border-red-500/40 text-red-200"
-                      : "bg-gray-900/60 border-gray-700/60 text-gray-300"
+                      ? "bg-red-500/10 border-red-500/30 text-red-700 dark:text-red-200"
+                      : "bg-white/70 border-slate-200 text-slate-600 dark:bg-white/5 dark:border-white/10 dark:text-slate-300"
                   }`}
                 >
                   {activeMission.reasons[0]}
                 </div>
               )}
 
-              {/* Battery gauge with RTB Reserve marker */}
+              {/* Battery gauge */}
               <div>
                 <div className="flex justify-between text-[11px] mb-1">
-                  <span className="text-gray-400">
+                  <span className="text-slate-500 dark:text-slate-400">
                     Battery (RTB Reserve {rtbReservePct}%)
                   </span>
-                  <span className="font-semibold text-emerald-300">
+                  <span className="font-semibold text-emerald-700 dark:text-emerald-300">
                     {activeMission.current_battery_pct.toFixed(1)}%
                   </span>
                 </div>
-                <div className="relative w-full h-2 bg-gray-900 rounded-full overflow-hidden">
+                <div className="relative w-full h-2 bg-slate-200 dark:bg-white/10 rounded-full overflow-hidden">
                   <div
                     className={`h-full transition-all ${
                       activeMission.current_battery_pct <= rtbReservePct + 5
                         ? "bg-red-500"
                         : activeMission.current_battery_pct < 50
-                          ? "bg-amber-400"
-                          : "bg-emerald-400"
+                          ? "bg-amber-500"
+                          : "bg-emerald-500"
                     }`}
-                    style={{ width: `${Math.max(0, Math.min(100, activeMission.current_battery_pct))}%` }}
+                    style={{
+                      width: `${Math.max(0, Math.min(100, activeMission.current_battery_pct))}%`,
+                    }}
                   />
                   <div
                     title={`Mandatory RTB Reserve (${rtbReservePct}%)`}
-                    className="absolute top-0 bottom-0 w-0.5 bg-red-400"
+                    className="absolute top-0 bottom-0 w-0.5 bg-red-500"
                     style={{ left: `${Math.min(95, Math.max(5, rtbReservePct))}%` }}
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-1.5 text-[11px]">
-                <div className="bg-gray-900/70 p-1.5 rounded">
-                  <span className="text-gray-400">Ground Spd:</span>{" "}
+                <div className="bg-white/70 dark:bg-white/5 border border-slate-200/70 dark:border-white/10 p-1.5 rounded-xl">
+                  <span className="text-slate-500 dark:text-slate-400">Ground Spd:</span>{" "}
                   <strong>{activeMission.current_ground_speed_kmh.toFixed(1)} km/h</strong>
                 </div>
-                <div className="bg-gray-900/70 p-1.5 rounded">
-                  <span className="text-gray-400">Heading:</span>{" "}
+                <div className="bg-white/70 dark:bg-white/5 border border-slate-200/70 dark:border-white/10 p-1.5 rounded-xl">
+                  <span className="text-slate-500 dark:text-slate-400">Heading:</span>{" "}
                   <strong>{activeMission.current_heading_deg.toFixed(0)}°</strong>
                 </div>
-                <div className="bg-gray-900/70 p-1.5 rounded">
-                  <span className="text-gray-400">Head / Cross:</span>{" "}
+                <div className="bg-white/70 dark:bg-white/5 border border-slate-200/70 dark:border-white/10 p-1.5 rounded-xl">
+                  <span className="text-slate-500 dark:text-slate-400">Head / Cross:</span>{" "}
                   <strong>
                     {activeMission.headwind_kmh.toFixed(1)} /{" "}
                     {activeMission.crosswind_kmh.toFixed(1)}
                   </strong>
                 </div>
-                <div className="bg-gray-900/70 p-1.5 rounded">
-                  <span className="text-gray-400">Scan Cov:</span>{" "}
+                <div className="bg-white/70 dark:bg-white/5 border border-slate-200/70 dark:border-white/10 p-1.5 rounded-xl">
+                  <span className="text-slate-500 dark:text-slate-400">Scan Cov:</span>{" "}
                   <strong>
                     {activeMission.achieved_coverage_pct.toFixed(1)}% /{" "}
                     {activeMission.planned_coverage_pct.toFixed(0)}%
@@ -379,14 +409,14 @@ export default function OperationsDrawer({
                 <button
                   disabled={busy || !["ACTIVE", "RETURNING"].includes(activeMission.status)}
                   onClick={() => onTickMission(120)}
-                  className="px-2.5 py-1.5 rounded bg-sky-600 hover:bg-sky-500 disabled:opacity-40 font-semibold text-white"
+                  className="px-2.5 py-1.5 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-950 hover:opacity-90 disabled:opacity-40 font-semibold"
                 >
                   Step +2 min
                 </button>
                 <button
                   disabled={busy || !["ACTIVE", "PLANNED"].includes(activeMission.status)}
                   onClick={onAbortMission}
-                  className="px-2.5 py-1.5 rounded bg-red-600/80 hover:bg-red-500 disabled:opacity-40 font-semibold text-white flex items-center justify-center gap-1"
+                  className="px-2.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 disabled:opacity-40 font-semibold text-white flex items-center justify-center gap-1"
                 >
                   <RotateCcw className="w-3 h-3" /> Return Now
                 </button>
@@ -396,35 +426,36 @@ export default function OperationsDrawer({
 
           {/* Decision Log */}
           <div className="space-y-1.5 pt-1">
-            <div className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+            <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
               Autonomous Decision Log
             </div>
             {decisions.length === 0 ? (
-              <div className="text-[11px] text-gray-500">No UAV decisions logged yet.</div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                No UAV decisions logged yet.
+              </div>
             ) : (
               <div className="space-y-1.5 max-h-44 overflow-y-auto">
                 {decisions.slice(0, 10).map((d) => (
-                  <div
-                    key={d.id}
-                    className="p-2 rounded bg-gray-800/60 border border-gray-700/60 text-[11px]"
-                  >
+                  <div key={d.id} className="p-2 rounded-xl oew-glass-sub text-[11px]">
                     <div className="flex items-center justify-between font-bold">
                       <span
                         className={
-                          d.decision.includes("ABORT") || d.decision === "GROUND" || d.decision === "NO_GO"
-                            ? "text-red-400"
+                          d.decision.includes("ABORT") ||
+                          d.decision === "GROUND" ||
+                          d.decision === "NO_GO"
+                            ? "text-red-600 dark:text-red-400"
                             : d.decision === "REROUTE"
-                              ? "text-amber-300"
-                              : "text-emerald-300"
+                              ? "text-amber-600 dark:text-amber-300"
+                              : "text-emerald-700 dark:text-emerald-300"
                         }
                       >
                         {d.decision}
                       </span>
-                      <span className="text-gray-500 text-[10px]">
+                      <span className="text-slate-500 dark:text-slate-400 text-[10px]">
                         {new Date(d.created_at).toLocaleTimeString()}
                       </span>
                     </div>
-                    <div className="text-gray-300 mt-0.5">{d.reason}</div>
+                    <div className="text-slate-600 dark:text-slate-300 mt-0.5">{d.reason}</div>
                   </div>
                 ))}
               </div>
@@ -438,50 +469,55 @@ export default function OperationsDrawer({
         <div className="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
           {alertStats && (
             <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="bg-gray-800/80 rounded-lg p-2">
-                <div className="text-[10px] text-gray-400">Sent</div>
-                <div className="text-sm font-bold text-amber-300">{alertStats.sent}</div>
+              <div className="oew-glass-sub rounded-xl p-2">
+                <div className="text-[10px] text-slate-500 dark:text-slate-400">Sent</div>
+                <div className="text-sm font-bold text-amber-600 dark:text-amber-300">
+                  {alertStats.sent}
+                </div>
               </div>
-              <div className="bg-gray-800/80 rounded-lg p-2">
-                <div className="text-[10px] text-gray-400">Suppressed</div>
-                <div className="text-sm font-bold text-sky-300">{alertStats.suppressed}</div>
+              <div className="oew-glass-sub rounded-xl p-2">
+                <div className="text-[10px] text-slate-500 dark:text-slate-400">Suppressed</div>
+                <div className="text-sm font-bold text-sky-700 dark:text-sky-300">
+                  {alertStats.suppressed}
+                </div>
               </div>
-              <div className="bg-gray-800/80 rounded-lg p-2">
-                <div className="text-[10px] text-gray-400">Dedup Rate</div>
-                <div className="text-sm font-bold text-emerald-300">
+              <div className="oew-glass-sub rounded-xl p-2">
+                <div className="text-[10px] text-slate-500 dark:text-slate-400">Dedup Rate</div>
+                <div className="text-sm font-bold text-emerald-700 dark:text-emerald-300">
                   {alertStats.suppression_rate_pct.toFixed(0)}%
                 </div>
               </div>
             </div>
           )}
 
-          <label className="flex items-center gap-2 text-[11px] text-gray-300 cursor-pointer">
+          <label className="flex items-center gap-2 text-[11px] text-slate-600 dark:text-slate-300 cursor-pointer">
             <input
               type="checkbox"
               checked={showSuppressed}
               onChange={(e) => setShowSuppressed(e.target.checked)}
-              className="rounded border-gray-600 bg-gray-800"
+              className="rounded border-slate-300 dark:border-white/20"
             />
             Show suppressed duplicate alerts ({alertStats?.suppressed ?? 0})
           </label>
 
           <div className="space-y-2">
             {visibleAlerts.length === 0 ? (
-              <div className="text-gray-500">No alerts recorded.</div>
+              <div className="text-slate-500 dark:text-slate-400">No alerts recorded.</div>
             ) : (
               visibleAlerts.map((a) => {
                 const availTeam = teams.find((t) => t.status === "AVAILABLE");
                 return (
                   <div
                     key={a.id}
-                    className={`p-2.5 rounded-lg border text-[11px] space-y-1.5 ${
+                    className={`p-2.5 rounded-xl border text-[11px] space-y-1.5 ${
                       a.resolved
-                        ? "bg-gray-900/50 border-gray-800 text-gray-500"
+                        ? "oew-glass-sub opacity-60"
                         : a.status === "SUPPRESSED"
-                          ? "bg-gray-800/40 border-gray-700/50 text-gray-400"
-                          : a.alert_type === "GEOFENCE_THREAT" || a.alert_type === "SUPPORT_REQUEST"
-                            ? "bg-red-950/30 border-red-500/40 text-gray-100"
-                            : "bg-amber-950/30 border-amber-500/40 text-gray-100"
+                          ? "oew-glass-sub"
+                          : a.alert_type === "GEOFENCE_THREAT" ||
+                              a.alert_type === "SUPPORT_REQUEST"
+                            ? "bg-red-500/10 border-red-500/30"
+                            : "bg-amber-500/10 border-amber-500/30"
                     }`}
                   >
                     <div className="flex items-center justify-between font-bold gap-1">
@@ -490,28 +526,18 @@ export default function OperationsDrawer({
                       </span>
                       <div className="flex items-center gap-1">
                         {a.status === "SENT" && a.suppressed_count > 0 && (
-                          <span className="px-1.5 py-0.5 rounded text-[9px] bg-sky-500/20 text-sky-300">
-                            {a.suppressed_count} dup suppressed
+                          <span className="px-1.5 py-0.5 rounded-full text-[9px] bg-sky-500/15 text-sky-700 dark:text-sky-300">
+                            {a.suppressed_count} dup
                           </span>
                         )}
-                        <span
-                          className={`px-1.5 py-0.5 rounded text-[9px] ${
-                            a.resolved
-                              ? "bg-emerald-500/20 text-emerald-300"
-                              : a.acknowledged
-                                ? "bg-sky-500/20 text-sky-300"
-                                : a.status === "SENT"
-                                  ? "bg-amber-500/20 text-amber-300"
-                                  : "bg-gray-700 text-gray-300"
-                          }`}
-                        >
+                        <span className="px-1.5 py-0.5 rounded-full text-[9px] bg-slate-900 text-white dark:bg-white dark:text-slate-950">
                           {a.resolved ? "RESOLVED" : a.acknowledged ? "ACK" : a.status}
                         </span>
                       </div>
                     </div>
                     <div>{a.message}</div>
                     {a.suppression_reason && (
-                      <div className="text-[10px] text-sky-400">
+                      <div className="text-[10px] text-sky-700 dark:text-sky-300">
                         Suppressed: {a.suppression_reason}
                       </div>
                     )}
@@ -520,24 +546,24 @@ export default function OperationsDrawer({
                         <button
                           disabled={busy}
                           onClick={() => void onLocateIncident(a.incident_id)}
-                          className="px-2 py-0.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-200 text-[10px] flex items-center gap-1"
+                          className="px-2 py-0.5 rounded-lg oew-glass-sub text-[10px] flex items-center gap-1"
                         >
-                          <LocateFixed className="w-3 h-3 text-sky-400" /> Locate
+                          <LocateFixed className="w-3 h-3 text-sky-500" /> Locate
                         </button>
                         {!a.acknowledged && (
                           <button
                             disabled={busy}
                             onClick={() => void onAcknowledgeAlert(a.id)}
-                            className="px-2 py-0.5 rounded bg-sky-700/70 hover:bg-sky-600 text-white text-[10px] flex items-center gap-1"
+                            className="px-2 py-0.5 rounded-lg bg-slate-900 text-white dark:bg-white dark:text-slate-950 text-[10px] flex items-center gap-1 font-semibold"
                           >
-                            <Check className="w-3 h-3" /> Acknowledge
+                            <Check className="w-3 h-3" /> Ack
                           </button>
                         )}
                         {!a.resolved && (
                           <button
                             disabled={busy}
                             onClick={() => void onResolveAlert(a.id)}
-                            className="px-2 py-0.5 rounded bg-emerald-700/70 hover:bg-emerald-600 text-white text-[10px]"
+                            className="px-2 py-0.5 rounded-lg bg-emerald-600 text-white text-[10px] font-semibold"
                           >
                             Resolve
                           </button>
@@ -546,7 +572,7 @@ export default function OperationsDrawer({
                           <button
                             disabled={busy}
                             onClick={() => void onDispatchTeam(availTeam.id, a.incident_id)}
-                            className="px-2 py-0.5 rounded bg-orange-600/80 hover:bg-orange-500 text-white text-[10px]"
+                            className="px-2 py-0.5 rounded-lg bg-orange-600 text-white text-[10px] font-semibold"
                           >
                             Dispatch {availTeam.team_code}
                           </button>
@@ -561,16 +587,18 @@ export default function OperationsDrawer({
         </div>
       )}
 
-      {/* Tab 3: Ground Emergency Teams (Independent from UAV) */}
+      {/* Tab 3: Ground Emergency Teams */}
       {tab === "teams" && (
         <div className="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
-          <div className="bg-orange-950/30 border border-orange-600/40 rounded-lg px-2.5 py-1.5 text-[11px] text-orange-200">
-            Ground Emergency Teams operate independently of UAV missions. Dispatch shows solid amber
-            route lines on the tactical map.
+          <div className="bg-orange-500/10 border border-orange-500/30 rounded-xl px-3 py-2 text-[11px] text-orange-800 dark:text-orange-200">
+            Ground Emergency Teams operate independently of UAV missions. Dispatch draws solid
+            amber route lines on the map.
           </div>
 
           {teams.length === 0 ? (
-            <div className="text-gray-500">No emergency teams registered.</div>
+            <div className="text-slate-500 dark:text-slate-400">
+              No emergency teams registered.
+            </div>
           ) : (
             teams.map((tm) => {
               const targetInc =
@@ -578,39 +606,33 @@ export default function OperationsDrawer({
               return (
                 <div
                   key={tm.id}
-                  className={`p-3 rounded-lg border space-y-2 ${
+                  className={`p-3 rounded-xl border space-y-2 ${
                     tm.needs_support
-                      ? "bg-red-950/40 border-red-500/50"
-                      : "bg-gray-800/70 border-gray-700"
+                      ? "bg-red-500/10 border-red-500/40"
+                      : "oew-glass-sub"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div>
-                      <div className="font-bold text-white">{tm.team_code}</div>
-                      <div className="text-[11px] text-gray-400">{tm.name}</div>
+                      <div className="font-bold">{tm.team_code}</div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                        {tm.name}
+                      </div>
                     </div>
-                    <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
-                        tm.status === "AVAILABLE"
-                          ? "bg-emerald-500/20 text-emerald-300"
-                          : tm.status === "ON_SCENE"
-                            ? "bg-orange-500/20 text-orange-300"
-                            : "bg-sky-500/20 text-sky-300"
-                      }`}
-                    >
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-950">
                       {tm.status}
                     </span>
                   </div>
 
                   {tm.assigned_incident_code && (
-                    <div className="text-[11px] text-amber-200 flex items-center justify-between">
+                    <div className="text-[11px] text-amber-700 dark:text-amber-300 flex items-center justify-between">
                       <span>Assigned: {tm.assigned_incident_code}</span>
                       {tm.eta_min !== null && <span>ETA {tm.eta_min.toFixed(0)} min</span>}
                     </div>
                   )}
 
                   {tm.needs_support && (
-                    <div className="text-[10px] font-semibold text-red-300 flex items-center gap-1">
+                    <div className="text-[10px] font-semibold text-red-600 dark:text-red-300 flex items-center gap-1">
                       <AlertTriangle className="w-3 h-3" /> REINFORCEMENT REQUESTED
                     </div>
                   )}
@@ -620,7 +642,7 @@ export default function OperationsDrawer({
                       <button
                         disabled={busy}
                         onClick={() => void onDispatchTeam(tm.id, selectedIncident.id)}
-                        className="px-2.5 py-1 rounded bg-orange-600 hover:bg-orange-500 text-white text-[11px] font-semibold"
+                        className="px-2.5 py-1 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-950 text-[11px] font-semibold"
                       >
                         Dispatch to {selectedIncident.incident_code}
                       </button>
@@ -629,7 +651,7 @@ export default function OperationsDrawer({
                       <button
                         disabled={busy}
                         onClick={() => void onUpdateTeamStatus(tm.id, "ON_SCENE")}
-                        className="px-2.5 py-1 rounded bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-semibold"
+                        className="px-2.5 py-1 rounded-xl bg-amber-600 text-white text-[11px] font-semibold"
                       >
                         Mark On Scene
                       </button>
@@ -639,16 +661,14 @@ export default function OperationsDrawer({
                         <button
                           disabled={busy}
                           onClick={() => void onUpdateTeamStatus(tm.id, "CONTAINED")}
-                          className="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold"
+                          className="px-2.5 py-1 rounded-xl bg-emerald-600 text-white text-[11px] font-semibold"
                         >
                           Contained
                         </button>
                         <button
                           disabled={busy || tm.needs_support}
-                          onClick={() =>
-                            void onUpdateTeamStatus(tm.id, tm.status, true)
-                          }
-                          className="px-2.5 py-1 rounded bg-red-600/80 hover:bg-red-500 disabled:opacity-40 text-white text-[11px] font-semibold"
+                          onClick={() => void onUpdateTeamStatus(tm.id, tm.status, true)}
+                          className="px-2.5 py-1 rounded-xl bg-red-600 disabled:opacity-40 text-white text-[11px] font-semibold"
                         >
                           Needs Support
                         </button>
@@ -658,7 +678,7 @@ export default function OperationsDrawer({
                       <button
                         disabled={busy}
                         onClick={() => void onUpdateTeamStatus(tm.id, "AVAILABLE", false)}
-                        className="px-2.5 py-1 rounded bg-gray-700 hover:bg-gray-600 text-gray-200 text-[11px]"
+                        className="px-2.5 py-1 rounded-xl bg-slate-200 text-slate-800 dark:bg-white/10 dark:text-white text-[11px]"
                       >
                         Stand Down
                       </button>
@@ -667,7 +687,7 @@ export default function OperationsDrawer({
                       <button
                         disabled={busy}
                         onClick={() => void onLocateIncident(targetInc.id)}
-                        className="px-2 py-1 rounded bg-gray-800 hover:bg-gray-700 text-gray-300 text-[11px]"
+                        className="px-2 py-1 rounded-xl border border-slate-300 dark:border-white/15 text-[11px]"
                       >
                         Locate
                       </button>
@@ -680,10 +700,10 @@ export default function OperationsDrawer({
         </div>
       )}
 
-      {/* Tab 4: Scenario Injector (Phase 6) */}
+      {/* Tab 4: Scenario Injector */}
       {tab === "inject" && (
         <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
-          <div className="bg-emerald-950/30 border border-emerald-700/40 rounded-lg p-2.5 text-[11px] text-emerald-200">
+          <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-2.5 text-[11px] text-emerald-800 dark:text-emerald-200">
             Inject live events to trigger instant recomputation of footprints, spread cones,
             alerts, and UAV CONTINUE / REROUTE / ABORT / GROUND decisions.
           </div>
@@ -691,32 +711,36 @@ export default function OperationsDrawer({
           <button
             disabled={busy}
             onClick={handleInjectFlareUp}
-            className="w-full py-2 px-3 rounded-lg bg-orange-600 hover:bg-orange-500 disabled:opacity-40 font-semibold text-white flex items-center justify-center gap-1.5"
+            className="w-full py-2 px-3 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-950 hover:opacity-90 disabled:opacity-40 font-semibold flex items-center justify-center gap-1.5"
           >
             <Zap className="w-3.5 h-3.5" /> Inject Synthetic Flare-Up (+3 Detections)
           </button>
 
-          <div className="space-y-2 border-t border-gray-800 pt-3">
-            <div className="font-semibold text-gray-200 flex items-center gap-1.5">
-              <Wind className="w-3.5 h-3.5 text-sky-400" /> Wind Vector Override
+          <div className="space-y-2 border-t border-slate-200/80 dark:border-white/10 pt-3">
+            <div className="font-semibold flex items-center gap-1.5">
+              <Wind className="w-3.5 h-3.5 text-sky-500" /> Wind Vector Override
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="text-[10px] text-gray-400">Speed (km/h)</label>
+                <label className="text-[10px] text-slate-500 dark:text-slate-400">
+                  Speed (km/h)
+                </label>
                 <input
                   type="number"
                   value={windSpeed}
                   onChange={(e) => setWindSpeed(e.target.value)}
-                  className="w-full mt-0.5 bg-gray-800 border border-gray-700 rounded px-2 py-1 text-gray-100"
+                  className="w-full mt-0.5 oew-glass-sub rounded-xl px-2.5 py-1.5"
                 />
               </div>
               <div>
-                <label className="text-[10px] text-gray-400">From Bearing (°)</label>
+                <label className="text-[10px] text-slate-500 dark:text-slate-400">
+                  From Bearing (°)
+                </label>
                 <input
                   type="number"
                   value={windBearing}
                   onChange={(e) => setWindBearing(e.target.value)}
-                  className="w-full mt-0.5 bg-gray-800 border border-gray-700 rounded px-2 py-1 text-gray-100"
+                  className="w-full mt-0.5 oew-glass-sub rounded-xl px-2.5 py-1.5"
                 />
               </div>
             </div>
@@ -724,55 +748,59 @@ export default function OperationsDrawer({
               <button
                 disabled={busy}
                 onClick={() => handleInjectWind(Number(windSpeed), Number(windBearing))}
-                className="py-1.5 px-2 rounded bg-sky-600 hover:bg-sky-500 font-semibold text-white"
+                className="py-1.5 px-2 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-950 font-semibold"
               >
                 Apply Wind
               </button>
               <button
                 disabled={busy}
                 onClick={() => handleInjectWind(52, 260)}
-                className="py-1.5 px-2 rounded bg-red-600/80 hover:bg-red-500 font-semibold text-white"
+                className="py-1.5 px-2 rounded-xl bg-red-600 text-white font-semibold"
               >
                 Storm (52 km/h)
               </button>
             </div>
           </div>
 
-          <div className="space-y-2 border-t border-gray-800 pt-3">
-            <div className="font-semibold text-gray-200 flex items-center gap-1.5">
-              <Sliders className="w-3.5 h-3.5 text-amber-400" /> Depot Operational Limits
+          <div className="space-y-2 border-t border-slate-200/80 dark:border-white/10 pt-3">
+            <div className="font-semibold flex items-center gap-1.5">
+              <Sliders className="w-3.5 h-3.5 text-amber-500" /> Depot Operational Limits
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="text-[10px] text-gray-400">Max Safe Wind (km/h)</label>
+                <label className="text-[10px] text-slate-500 dark:text-slate-400">
+                  Max Safe Wind (km/h)
+                </label>
                 <input
                   type="number"
                   value={maxWind}
                   onChange={(e) => setMaxWind(e.target.value)}
-                  className="w-full mt-0.5 bg-gray-800 border border-gray-700 rounded px-2 py-1 text-gray-100"
+                  className="w-full mt-0.5 oew-glass-sub rounded-xl px-2.5 py-1.5"
                 />
               </div>
               <div>
-                <label className="text-[10px] text-gray-400">RTB Reserve (%)</label>
+                <label className="text-[10px] text-slate-500 dark:text-slate-400">
+                  RTB Reserve (%)
+                </label>
                 <input
                   type="number"
                   value={rtbReserve}
                   onChange={(e) => setRtbReserve(e.target.value)}
-                  className="w-full mt-0.5 bg-gray-800 border border-gray-700 rounded px-2 py-1 text-gray-100"
+                  className="w-full mt-0.5 oew-glass-sub rounded-xl px-2.5 py-1.5"
                 />
               </div>
             </div>
             <button
-              disabled={busy || !selectedDepotId}
+              disabled={busy}
               onClick={handleUpdateDepot}
-              className="w-full py-1.5 px-3 rounded bg-amber-600 hover:bg-amber-500 font-semibold text-white"
+              className="w-full py-1.5 px-3 rounded-xl oew-glass-sub hover:opacity-90 font-semibold"
             >
-              Update Depot Constraints
+              Update Depot Policy
             </button>
           </div>
 
           {injectStatus && (
-            <div className="p-2 rounded bg-gray-800 border border-gray-700 text-[11px] text-emerald-300">
+            <div className="text-[11px] bg-sky-500/10 border border-sky-500/30 rounded-xl px-2.5 py-1.5 text-sky-800 dark:text-sky-200">
               {injectStatus}
             </div>
           )}
