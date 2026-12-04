@@ -239,4 +239,3 @@ def test_cli_missing_zip_returns_nonzero(tmp_path: Path) -> None:
     missing = tmp_path / "does_not_exist.zip"
     exit_code = cli_main(["--zip", str(missing)])
     assert exit_code == 1
-

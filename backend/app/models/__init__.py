@@ -1,3 +1,4 @@
+from app.models.fire import HeatSource, Incident, IncidentSnapshot
 from app.models.ingestion import (
     EonetEvent,
     Geofence,
@@ -16,4 +17,7 @@ __all__ = [
     "WindTerrainGrid",
     "Geofence",
     "UavDepot",
+    "HeatSource",
+    "Incident",
+    "IncidentSnapshot",
 ]
