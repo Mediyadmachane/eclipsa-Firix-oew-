@@ -121,3 +121,17 @@ class DepotOut(Station):
     sensor_swath_m: float
     max_safe_wind_kmh: float
     mandatory_rtb_reserve_pct: float
+
+
+class IndustrialHeatSourceOut(Station):
+    """Public reference-source shape; independent of the SQLAlchemy model."""
+
+    source_id: str
+    name: str
+    source_type: str
+    country: str
+    active_years: list[int]
+    annual_data: dict[str, list[dict[str, str | float | None]]]
+    source_url: str
+    release: str
+    attribution: str

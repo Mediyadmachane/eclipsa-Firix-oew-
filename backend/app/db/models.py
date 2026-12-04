@@ -151,6 +151,30 @@ class Depot(Entity, Base):
     mandatory_rtb_reserve_pct: Mapped[float]
 
 
+class IndustrialHeatSource(Entity, Base):
+    """Known persistent industrial thermal emitters, separate from detections."""
+
+    __tablename__ = "industrial_heat_sources"
+    __table_args__ = (
+        UniqueConstraint("source", "source_id"),
+        Index(
+            "ix_industrial_heat_sources_years",
+            "active_years",
+            postgresql_using="gin",
+        ),
+    )
+    source_id: Mapped[str] = col(index=True)
+    name: Mapped[str]
+    source_type: Mapped[str]
+    country: Mapped[str]
+    geom = spatial("POINT")
+    active_years: Mapped[list]
+    annual_data: Mapped[dict]
+    source_url: Mapped[str]
+    release: Mapped[str]
+    attribution: Mapped[str]
+
+
 class ClusterRun(Base):
     """Immutable result for one source, parameter set and normalized input snapshot."""
 

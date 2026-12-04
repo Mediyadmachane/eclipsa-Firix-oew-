@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     batch_size: int = Field(500, ge=1, le=5000)
     data_dir: Path = ROOT / "data/raw/mentor"
+    industrial_data_dir: Path = ROOT / "data/raw/industrial"
     report_dir: Path = ROOT / "data/reports"
     firms_api_key: SecretStr = SecretStr("")
     firms_base_url: str = "https://firms.modaps.eosdis.nasa.gov/api/area/csv"

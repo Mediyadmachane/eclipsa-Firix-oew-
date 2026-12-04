@@ -9,7 +9,8 @@ from urllib.parse import quote
 
 import httpx
 
-from .sources import Record, SourceError, csv_rows, json_rows
+from .satellite import SatelliteAdapter, SatelliteObservation
+from .sources import SourceError, csv_rows, json_rows
 from .validation import bbox
 
 
@@ -52,7 +53,7 @@ class Remote:
         raise SourceError("Upstream unavailable or rate limited. Retry later.")
 
 
-class Firms(Remote):
+class Firms(Remote, SatelliteAdapter):
     def __init__(self, config, product, area, start: date, days=1, transport=None):
         super().__init__(config, transport)
         if area != "world":
@@ -64,7 +65,7 @@ class Firms(Remote):
             product=product, area=area, start=start.isoformat(), days=days
         )
 
-    def records(self):
+    def observations(self):
         key = self.config.firms_api_key.get_secret_value()
         if not key:
             raise SourceError("FIRMS_API_KEY is unset")
@@ -88,15 +89,16 @@ class Firms(Remote):
                 + "|"
                 + stamp
             )
-            yield Record(
-                "detection",
-                r,
-                dict(
-                    r,
-                    detection_id=sha256(identity.encode()).hexdigest(),
-                    acq_time=stamp,
-                    frp_mw=r.get("frp"),
-                ),
+            yield SatelliteObservation(
+                detection_id=sha256(identity.encode()).hexdigest(),
+                latitude=r.get("latitude"),
+                longitude=r.get("longitude"),
+                acquired_at=stamp,
+                frp_mw=r.get("frp"),
+                confidence=r.get("confidence"),
+                satellite=r.get("satellite"),
+                daynight=r.get("daynight"),
+                raw=r,
             )
 
 

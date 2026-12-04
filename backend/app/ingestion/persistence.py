@@ -3,7 +3,16 @@
 from sqlalchemy import select, tuple_, update
 from sqlalchemy.dialects.postgresql import insert
 
-from app.db.models import Depot, Detection, Environment, Event, Observation, Raw, Zone
+from app.db.models import (
+    Depot,
+    Detection,
+    Environment,
+    Event,
+    IndustrialHeatSource,
+    Observation,
+    Raw,
+    Zone,
+)
 
 TABLES = {
     "detection": Detection,
@@ -11,6 +20,7 @@ TABLES = {
     "zone": Zone,
     "depot": Depot,
     "environment": Environment,
+    "industrial_heat_source": IndustrialHeatSource,
 }
 
 KEYS = {
@@ -19,6 +29,7 @@ KEYS = {
     "event": ("event_id",),
     "zone": ("zone_id",),
     "depot": ("depot_id",),
+    "industrial_heat_source": ("source_id",),
 }
 
 

@@ -28,6 +28,19 @@ All geom fields use WGS 84, SRID 4326, and appear as geometry in the API. Coordi
 
 Confidence labels accept case-insensitive full names and L/N/H. At most one representation is populated. Numeric values retain the source scale. No cross-sensor probability or label-to-percentage conversion is implied. Original confidence remains in payload.confidence. Blank, invalid or out-of-range optional fields, including negative FRP sentinels, become null with warnings. Missing identity, location or time rejects the detection.
 
+## Industrial heat-source reference rows
+
+| Field | Type | Origin and meaning |
+|---|---|---|
+| source_id | text | Stable location identifier from the reference provider |
+| geom | Point | WGS 84 source location |
+| source_type | text | Reference category; gas_flare for the World Bank adapter |
+| active_years | JSONB array | Years with a source report |
+| annual_data | JSONB object | Source-reported annual volume and descriptive fields, indexed by year |
+| source_url, release, attribution | text | Dataset provenance exposed to clients |
+
+The flare layer is separate from thermal detections. A nearest flare or a small distance never establishes that a satellite observation is non-wildfire or industrial.
+
 ## Natural events and observations
 
 | Field | Type | Origin and meaning |

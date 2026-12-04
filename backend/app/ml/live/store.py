@@ -8,7 +8,7 @@ from pathlib import Path
 from time import perf_counter
 from uuid import NAMESPACE_URL, uuid5
 
-from app.clustering.algorithm import Parameters
+from app.clustering.algorithm import Parameters, extent
 from app.ml.catalog import match_grid
 from app.ml.features import SCHEMA_VERSION, Member, distance_km, extract_thermal
 from app.ml.history.acquire import canonical
@@ -208,18 +208,19 @@ class LiveStore:
                 c = self.db.execute(
                     "SELECT * FROM clusters WHERE id=?", (cid,)
                 ).fetchone()
-                if c["n"] < self.params.min_samples:
-                    continue
-                stage = "closed" if c["closed"] else "provisional"
+                is_watch = c["n"] < self.params.min_samples
+                stage = (
+                    "watch" if is_watch else "closed" if c["closed"] else "provisional"
+                )
                 cutoff = datetime.fromtimestamp(c["last"], UTC)
+                members = [
+                    unpack(r[0])
+                    for r in self.db.execute(
+                        "SELECT payload FROM members WHERE cid=?", (cid,)
+                    )
+                ]
                 if cid in affected:
                     begin = perf_counter()
-                    members = [
-                        unpack(r[0])
-                        for r in self.db.execute(
-                            "SELECT payload FROM members WHERE cid=?", (cid,)
-                        )
-                    ]
                     thermal = extract_thermal(members)
                     env, _ = match_grid(
                         grid, thermal.centroid_lon, thermal.centroid_lat, cutoff
@@ -251,14 +252,20 @@ class LiveStore:
                 prototype = describe(features, stage, matches)
                 prototype_times.append((perf_counter() - begin) * 1000)
                 probs = None
-                if self.model and stage in self.model.stages:
+                if self.model and not is_watch and stage in self.model.stages:
                     begin = perf_counter()
                     probs = self.model.predict(features)
                     inference_times.append((perf_counter() - begin) * 1000)
                 self.emit(
                     dict(
+                        incident_id=f"live:{cid}",
+                        status="watch" if is_watch else "candidate",
+                        candidate_status="watch" if is_watch else "candidate",
                         cluster_id=cid,
                         stage=stage,
+                        first_at=datetime.fromtimestamp(c["first"], UTC).isoformat(),
+                        last_at=cutoff.isoformat(),
+                        bbox=list(extent(members)),
                         observation_time=cutoff.isoformat(),
                         feature_schema_version=SCHEMA_VERSION,
                         features=features,

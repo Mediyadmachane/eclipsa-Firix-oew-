@@ -140,10 +140,64 @@ def depot(r, w):
     return out
 
 
+def industrial_heat_source(r, w):
+    years = r.get("active_years")
+    if not isinstance(years, list) or not years:
+        raise Invalid("active_years: expected nonempty array")
+    active_years = []
+    for year in years:
+        value = number(year, "active year", 1900, 2100)
+        if value != int(value):
+            raise Invalid("active year: expected integer year")
+        active_years.append(int(value))
+    active_years = sorted(set(active_years))
+    annual = r.get("annual_data")
+    if not isinstance(annual, dict):
+        raise Invalid("annual_data: expected object")
+    annual_data = {}
+    for year, reports in annual.items():
+        if not str(year).isdigit() or int(year) not in active_years:
+            raise Invalid("annual_data: year absent from active_years")
+        if not isinstance(reports, list) or not reports:
+            raise Invalid("annual_data: expected nonempty yearly report array")
+        annual_data[str(year)] = []
+        for report in reports:
+            if not isinstance(report, dict):
+                raise Invalid("annual_data: expected report object")
+            row = {}
+            for key in (
+                "bcm",
+                "mmscfd",
+                "flaring_volume_million_m3",
+            ):
+                value = report.get(key)
+                row[key] = number(value, key, 0) if value is not None else None
+            for key in ("field_type", "operator", "location", "flare_level"):
+                value = report.get(key)
+                row[key] = str(value) if value is not None else None
+            annual_data[str(year)].append(row)
+    missing_years = set(map(str, active_years)) - set(annual_data)
+    if missing_years:
+        raise Invalid("annual_data: missing active year reports")
+    return dict(
+        source_id=string(r.get("source_id"), "source_id"),
+        name=string(r.get("name"), "name"),
+        source_type=string(r.get("source_type"), "source_type"),
+        country=string(r.get("country"), "country"),
+        geom=location(r, "latitude", "longitude"),
+        active_years=active_years,
+        annual_data=annual_data,
+        source_url=string(r.get("source_url"), "source_url"),
+        release=string(r.get("release"), "release"),
+        attribution=string(r.get("attribution"), "attribution"),
+    )
+
+
 NORMALIZERS = {
     "detection": detection,
     "event": event,
     "environment": environment,
     "zone": zone,
     "depot": depot,
+    "industrial_heat_source": industrial_heat_source,
 }

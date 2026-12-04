@@ -13,6 +13,7 @@ from app.clustering.schemas import RunOut as ClusterResult
 from app.clustering.service import execute
 from app.core.config import settings
 from app.db.session import engine
+from app.ingestion.industrial import WorldBankGasFlares
 from app.ingestion.remote import Eonet, Firms
 from app.ingestion.service import ingest
 from app.ingestion.sources import mentor
@@ -76,6 +77,9 @@ def main():
     f.add_argument("area")
     f.add_argument("start", type=date.fromisoformat)
     f.add_argument("--days", type=int, default=1)
+    sub.add_parser(
+        "industrial-flares", help="Import the World Bank gas-flare reference layer"
+    )
     args = parser.parse_args()
     if args.source == "ml-audit":
         try:
@@ -118,6 +122,8 @@ def main():
         sources = mentor(cfg.data_dir)
     elif args.source == "eonet":
         sources = [Eonet(cfg, args.start, args.end)]
+    elif args.source == "industrial-flares":
+        sources = [WorldBankGasFlares(cfg.industrial_data_dir)]
     else:
         sources = [Firms(cfg, args.product, args.area, args.start, args.days)]
     with Session(engine(), expire_on_commit=False) as db:

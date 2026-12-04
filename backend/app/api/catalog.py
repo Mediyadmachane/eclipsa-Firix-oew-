@@ -81,6 +81,10 @@ class GridQuery(Window):
     grid_id: str | None = Field(None, min_length=1)
 
 
+class IndustrialQuery(Spatial):
+    active_year: int | None = Field(None, ge=1900, le=2100)
+
+
 def page(db, stmt, q, schema):
     total = db.scalar(select(func.count()).select_from(stmt.order_by(None).subquery()))
     rows = db.scalars(stmt.limit(q.limit).offset(q.offset))
@@ -173,3 +177,17 @@ def zones(db: DB, q: Annotated[Spatial, Query()]) -> s.Page[s.ZoneOut]:
 @router.get("/depots")
 def depots(db: DB, q: Annotated[Spatial, Query()]) -> s.Page[s.DepotOut]:
     return page(db, base(m.Depot, q).where(*filters(m.Depot, q)), q, s.DepotOut)
+
+
+@router.get(
+    "/industrial-heat-sources", response_model=s.Page[s.IndustrialHeatSourceOut]
+)
+def industrial_heat_sources(
+    db: DB, q: Annotated[IndustrialQuery, Query()]
+) -> s.Page[s.IndustrialHeatSourceOut]:
+    """Query known industrial heat sources, optionally by viewport and active year."""
+    model = m.IndustrialHeatSource
+    stmt = base(model, q).where(*filters(model, q))
+    if q.active_year is not None:
+        stmt = stmt.where(model.active_years.contains([q.active_year]))
+    return page(db, stmt, q, s.IndustrialHeatSourceOut)

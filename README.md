@@ -19,6 +19,8 @@ docker compose exec api python -m app.cli mentor
 docker compose exec api python -m app.cli cluster
 ```
 
+The Next.js team can use the versioned REST API under `/api/v1`. CORS defaults to `http://localhost:3000` and is configurable with `CORS_ORIGINS`. The stable incident feed is `GET /api/v1/incidents`; it includes both DBSCAN candidates and isolated watch detections. API schemas are documented in Swagger and [docs/api.md](docs/api.md), independently of ORM models.
+
 Startup waits for PostgreSQL and runs Alembic. Wait for Uvicorn to start before importing. Open [Swagger](http://127.0.0.1:8000/docs), [OpenAPI](http://127.0.0.1:8000/openapi.json) or [database health](http://127.0.0.1:8000/api/v1/health/database). Try [five detections](http://127.0.0.1:8000/api/v1/detections?limit=5). Reports appear in `data/reports/<run_id>.json`. Each replay adds audit history. See the [verified mentor results](docs/validation_report.md) before using grid data.
 
 `docker compose down` preserves the named database volume. Avoid volume removal. Back up before changing database versions. Changing the password in the environment alone does not rotate an initialized database password.
@@ -28,6 +30,10 @@ Startup waits for PostgreSQL and runs Alembic. Wait for Uvicorn to start before 
 Open [candidate clusters](http://127.0.0.1:8000/api/v1/clusters) or [clustering runs](http://127.0.0.1:8000/api/v1/clustering/runs). The default run groups mentor observations using a 1,500 m radius, a 60-minute window and five observations per core neighborhood including the observation itself. These are provisional settings. See the [algorithm, validation report and tuning comparison](docs/clustering.md). Rerun the cluster command after imports. Unchanged input and parameters reuse the saved result.
 
 The [training-readiness audit](docs/ml-readiness.md) reports verified incidents per class, cluster quality and feature coverage for the mentor snapshot. Run `python -m app.cli ml-audit --run-id <stored-run-uuid>` inside the current backend image to export a versioned dataset under `data/reports/ml/`. The audit stops at dataset preparation.
+
+## Industrial gas-flare reference data
+
+Download the official 2012-2025 individual gas-flare workbook using [data/raw/industrial/README.md](data/raw/industrial/README.md). It is a separate reference layer. Import it after startup with `docker compose exec api python -m app.cli industrial-flares`, then query `/api/v1/industrial-heat-sources` or inspect nearest-source context on `/api/v1/incidents`. Proximity is not ground truth.
 
 ## Binary historical pilot and live prototype
 
