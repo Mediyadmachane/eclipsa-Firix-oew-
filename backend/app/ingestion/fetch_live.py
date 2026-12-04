@@ -15,7 +15,13 @@ def main(argv: list[str] | None = None) -> int:
             "Optional live fetch from NASA EONET (public) and NASA FIRMS (requires MAP_KEY)."
         )
     )
-    parser.add_argument("--days", type=int, default=7)
+    parser.add_argument("--days", type=int, default=5)
+    parser.add_argument("--eonet-days", type=int, default=60)
+    parser.add_argument(
+        "--sensor",
+        default="VIIRS_NOAA20_NRT",
+        help="FIRMS sensor (VIIRS_NOAA20_NRT, VIIRS_NOAA21_NRT, VIIRS_SNPP_NRT, MODIS_NRT)",
+    )
     parser.add_argument(
         "--bbox",
         default="-9.0,27.0,12.0,38.5",
@@ -34,7 +40,7 @@ def main(argv: list[str] | None = None) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     # 1. NASA EONET (public, no API key needed)
-    eonet = NasaEonetAdapter(days=args.days, bbox_lonlat=bbox)
+    eonet = NasaEonetAdapter(days=args.eonet_days, bbox_lonlat=bbox)
     try:
         all_events = eonet.fetch_records(filter_region=False)
         regional_events = eonet.filter_bbox(all_events)
@@ -61,7 +67,9 @@ def main(argv: list[str] | None = None) -> int:
 
     # 2. NASA FIRMS (requires FIRMS_MAP_KEY)
     cfg = get_settings()
-    firms = NasaFirmsAdapter(days=min(args.days, 10), bbox_lonlat=bbox, settings=cfg)
+    firms = NasaFirmsAdapter(
+        sensor=args.sensor, days=min(args.days, 5), bbox_lonlat=bbox, settings=cfg
+    )
     st = firms.status()
     if not st.enabled:
         print(f"[FIRMS SKIPPED] {st.note}")

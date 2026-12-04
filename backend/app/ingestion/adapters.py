@@ -135,7 +135,7 @@ class NasaFirmsAdapter(BaseDataSourceAdapter):
     def __init__(
         self,
         map_key: str | None = None,
-        sensor: str = "VIIRS_SNPP_NRT",
+        sensor: str = "VIIRS_NOAA20_NRT",
         bbox_lonlat: tuple[float, float, float, float] = (-9.0, 27.0, 12.0, 38.5),
         days: int = 2,
         timeout_sec: float = 25.0,
@@ -145,7 +145,7 @@ class NasaFirmsAdapter(BaseDataSourceAdapter):
         self.map_key = (map_key if map_key is not None else cfg.FIRMS_MAP_KEY).strip()
         self.sensor = sensor
         self.bbox_lonlat = bbox_lonlat  # (west, south, east, north)
-        self.days = max(1, min(10, days))
+        self.days = max(1, min(5, days))
         self.timeout_sec = timeout_sec
 
     def status(self) -> AdapterStatus:
