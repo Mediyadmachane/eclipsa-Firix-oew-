@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertCircle, Download, Flame, RefreshCw, Settings, Wind } from "lucide-react";
+import { AlertCircle, Download, Flame, RefreshCw, SlidersHorizontal, Wind } from "lucide-react";
 import IncidentSidebar from "@/components/IncidentSidebar";
 import OperationsDrawer from "@/components/OperationsDrawer";
 import type { LayerVisibility } from "@/components/RadarMap";
@@ -629,44 +629,57 @@ export default function AdminOperationsView() {
         </div>
       )}
 
-      {/* Fixed Right-Side Buttons (always visible & fixed whether sidebars are open, closed, or scrolled) */}
-      <div className="fixed right-3 top-1/2 -translate-y-1/2 z-30 flex flex-col gap-2.5 pointer-events-auto">
-        <button
-          type="button"
-          onClick={() => setRightOpen((prev) => !prev)}
-          aria-label="Toggle Incidents & FRP Sidebar"
-          title={rightOpen ? "Hide Incidents & FRP Sidebar" : "Open Incidents & FRP Sidebar"}
-          className={`p-3 rounded-2xl transition-all shadow-lg hover:scale-105 ${
-            rightOpen
-              ? "bg-gradient-to-br from-orange-500 to-amber-500 text-white ring-2 ring-orange-400/40"
-              : "oew-glass-card text-orange-500 hover:bg-orange-500/10"
-          }`}
-        >
-          <Flame className="w-5 h-5" />
-        </button>
-        <button
-          type="button"
-          onClick={() => setLeftOpen((prev) => !prev)}
-          aria-label="Toggle Operations Settings Sidebar"
-          title={leftOpen ? "Hide Operations Sidebar" : "Open Operations Sidebar"}
-          className={`p-3 rounded-2xl transition-all shadow-lg hover:scale-105 ${
-            leftOpen
-              ? "bg-slate-900 text-white dark:bg-white dark:text-slate-950 ring-2 ring-slate-400/40"
-              : "oew-glass-card text-slate-900 dark:text-white hover:bg-slate-200/70 dark:hover:bg-white/10"
-          }`}
-        >
-          <Settings className="w-5 h-5" />
-        </button>
-      </div>
+      {/* Fixed Left Fire Trigger Button */}
+      <button
+        type="button"
+        onClick={() => setLeftOpen((v) => !v)}
+        aria-label={leftOpen ? "Hide Incidents Sidebar" : "Open Incidents Sidebar"}
+        title={leftOpen ? "Hide Incidents Sidebar" : "Open Incidents Sidebar"}
+        className="fixed top-1/2 -translate-y-1/2 left-3 z-30 oew-glass-card p-3 rounded-2xl text-orange-500 transition-transform duration-200 hover:scale-105 shadow-lg pointer-events-auto"
+      >
+        <Flame className="w-5 h-5" />
+      </button>
 
-      {/* Left Sidebar: Operations Drawer (initially hidden; Hide button inside closes it) */}
+      {/* Left Collapsible Incidents Sidebar */}
       {leftOpen && (
-        <div className="fixed top-16 bottom-24 left-3 z-20 flex items-stretch pointer-events-none">
+        <div className="fixed top-16 bottom-24 left-[68px] z-20 flex items-stretch pointer-events-none">
+          <IncidentSidebar
+            incidents={incidents}
+            selectedIncident={selectedIncident}
+            snapshots={snapshots}
+            spread={spread}
+            threats={threats}
+            busy={busy}
+            onSelectIncident={handleSelectIncident}
+            onUpdateLifecycle={handleUpdateLifecycle}
+            onCitizenReport={handleCitizenReport}
+            onExportSituationReport={handleExportSituationReport}
+            onCollapse={() => setLeftOpen(false)}
+          />
+        </div>
+      )}
+
+      {/* Fixed Right 3-Line Settings Trigger Button */}
+      <button
+        type="button"
+        onClick={() => setRightOpen((v) => !v)}
+        aria-label={rightOpen ? "Hide Operations Sidebar" : "Open Operations Sidebar"}
+        title={rightOpen ? "Hide Operations Sidebar" : "Open Operations Sidebar"}
+        className="fixed top-1/2 -translate-y-1/2 right-3 z-30 oew-glass-card p-3 rounded-2xl text-slate-900 dark:text-white transition-transform duration-200 hover:scale-105 shadow-lg pointer-events-auto"
+      >
+        <SlidersHorizontal className="w-5 h-5" />
+      </button>
+
+      {/* Right Collapsible Operations Sidebar */}
+      {rightOpen && (
+        <div className="fixed top-16 bottom-24 right-[68px] z-20 flex items-stretch pointer-events-none">
           <OperationsDrawer
             selectedIncident={selectedIncident}
             incidents={incidents}
+            snapshots={snapshots}
             depots={depots}
             selectedDepotId={selectedDepotId}
+            onSelectIncident={handleSelectIncident}
             onSelectDepotId={setSelectedDepotId}
             planPreview={planPreview}
             activeMission={activeMission}
@@ -685,32 +698,13 @@ export default function AdminOperationsView() {
             onLocateIncident={handleLocateIncident}
             onDispatchTeam={handleDispatchTeam}
             onUpdateTeamStatus={handleUpdateTeamStatus}
-            onCollapse={() => setLeftOpen(false)}
-          />
-        </div>
-      )}
-
-      {/* Right Sidebar: Incident Selection, Telemetry & Redesigned FRP Graph (initially hidden; offset clear of fixed buttons) */}
-      {rightOpen && (
-        <div className="fixed top-16 bottom-24 right-16 z-20 flex items-stretch pointer-events-none">
-          <IncidentSidebar
-            incidents={incidents}
-            selectedIncident={selectedIncident}
-            snapshots={snapshots}
-            spread={spread}
-            threats={threats}
-            busy={busy}
-            onSelectIncident={handleSelectIncident}
-            onUpdateLifecycle={handleUpdateLifecycle}
-            onCitizenReport={handleCitizenReport}
-            onExportSituationReport={handleExportSituationReport}
             onCollapse={() => setRightOpen(false)}
           />
         </div>
       )}
 
-      {/* Centered Bottom Playback & Layer Pill */}
-      <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 w-[min(60rem,calc(100vw-1.5rem))] pointer-events-none hidden sm:block">
+      {/* Centered Bottom Playback & Single-Line Layer Pill */}
+      <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 w-max max-w-[calc(100vw-24px)] pointer-events-none hidden sm:block">
         <TimePlaybackBar
           minTs={minTs}
           maxTs={maxTs}

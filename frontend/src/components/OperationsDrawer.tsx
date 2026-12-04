@@ -5,10 +5,10 @@ import {
   AlertTriangle,
   Bell,
   Check,
-  EyeOff,
+  Flame,
   LocateFixed,
   Navigation,
-  PanelLeftClose,
+  PanelRightClose,
   Plane,
   Play,
   RotateCcw,
@@ -17,12 +17,15 @@ import {
   Wind,
   Zap,
 } from "lucide-react";
+import FrpEvolutionChart from "@/components/shared/FrpEvolutionChart";
+import IncidentSelectorCards from "@/components/shared/IncidentSelectorCards";
 import type {
   AlertLog,
   AlertStats,
   DecisionLog,
   EmergencyTeam,
   Incident,
+  IncidentSnapshot,
   MissionPlanPreview,
   UavDepot,
   UavMission,
@@ -31,8 +34,10 @@ import type {
 interface OperationsDrawerProps {
   selectedIncident: Incident | null;
   incidents: Incident[];
+  snapshots: IncidentSnapshot[];
   depots: UavDepot[];
   selectedDepotId: string;
+  onSelectIncident: (inc: Incident) => void;
   onSelectDepotId: (id: string) => void;
   planPreview: MissionPlanPreview | null;
   activeMission: UavMission | null;
@@ -84,8 +89,10 @@ function approxDistKm(lat1: number, lon1: number, lat2: number, lon2: number): n
 export default function OperationsDrawer({
   selectedIncident,
   incidents,
+  snapshots,
   depots,
   selectedDepotId,
+  onSelectIncident,
   onSelectDepotId,
   planPreview,
   activeMission,
@@ -165,9 +172,20 @@ export default function OperationsDrawer({
   };
 
   return (
-    <aside className="w-80 sm:w-96 h-full oew-glass-card rounded-2xl flex flex-col overflow-hidden pointer-events-auto text-slate-900 dark:text-white shadow-2xl">
-      {/* Segmented Tab Bar + Hide Button */}
+    <aside className="w-96 h-full oew-glass-card rounded-2xl flex flex-col overflow-hidden pointer-events-auto text-slate-900 dark:text-white">
+      {/* Segmented Tab Bar + Collapse Button */}
       <div className="p-2 border-b border-slate-200/80 dark:border-white/10 flex items-center gap-1.5">
+        {onCollapse && (
+          <button
+            type="button"
+            onClick={onCollapse}
+            title="Hide right panel"
+            className="px-2 py-1.5 rounded-lg text-[11px] font-semibold text-slate-600 hover:bg-slate-200/70 dark:text-slate-200 dark:hover:bg-white/10 shrink-0 flex items-center gap-1"
+          >
+            <PanelRightClose className="w-3.5 h-3.5" />
+            Hide
+          </button>
+        )}
         <div className="flex-1 grid grid-cols-4 gap-1 rounded-xl bg-slate-100/80 dark:bg-white/5 p-1 text-[11px] font-semibold">
           <button
             onClick={() => setTab("uav")}
@@ -210,23 +228,79 @@ export default function OperationsDrawer({
             <Zap className="w-3.5 h-3.5" /> Inject
           </button>
         </div>
-        {onCollapse && (
-          <button
-            type="button"
-            onClick={onCollapse}
-            title="Hide left sidebar"
-            className="px-2 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white/70 dark:bg-white/10 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-white/20 flex items-center gap-1 shrink-0 transition"
-          >
-            <PanelLeftClose className="w-3.5 h-3.5 hidden sm:inline" />
-            <EyeOff className="w-3.5 h-3.5 sm:hidden" />
-            <span>Hide</span>
-          </button>
-        )}
       </div>
 
-      {/* Tab 1: UAV Control + Live Telemetry */}
-      {tab === "uav" && (
-        <div className="flex-1 overflow-y-auto oew-no-scrollbar p-4 space-y-3 text-xs">
+      <div className="flex-1 overflow-y-auto oew-no-scrollbar">
+        {/* Top Incident Selection Cards + Selected Incident Data + Redesigned FRP Graph */}
+        <div className="p-3.5 space-y-3 border-b border-slate-200/80 dark:border-white/10">
+          <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+            <span className="flex items-center gap-1.5">
+              <Flame className="w-3.5 h-3.5 text-orange-500" />
+              Incident Selection ({incidents.length})
+            </span>
+            {selectedIncident && (
+              <span className="text-[10px] font-semibold text-orange-600 dark:text-orange-300">
+                {selectedIncident.incident_code}
+              </span>
+            )}
+          </div>
+
+          <IncidentSelectorCards
+            incidents={incidents}
+            selectedIncident={selectedIncident}
+            onSelectIncident={onSelectIncident}
+            maxHeightClass="max-h-32"
+          />
+
+          {selectedIncident && (
+            <div className="space-y-2.5">
+              <div className="oew-glass-sub rounded-xl p-2.5 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                      {selectedIncident.incident_code} · {selectedIncident.name}
+                    </div>
+                    <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                      {selectedIncident.boundary_status === "verified"
+                        ? "Verified perimeter"
+                        : "Estimated footprint"}{" "}
+                      · {selectedIncident.lifecycle_state || "DETECTED"}
+                    </div>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-full bg-slate-900 text-white dark:bg-white dark:text-slate-950 text-[10px] font-semibold shrink-0">
+                    {selectedIncident.severity}
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-1.5 text-[10px]">
+                  <div className="rounded-lg bg-white/70 dark:bg-white/5 px-2 py-1">
+                    <div className="text-slate-500 dark:text-slate-400">Area</div>
+                    <div className="font-semibold">{selectedIncident.area_km2.toFixed(2)} km²</div>
+                  </div>
+                  <div className="rounded-lg bg-white/70 dark:bg-white/5 px-2 py-1">
+                    <div className="text-slate-500 dark:text-slate-400">Total / Max FRP</div>
+                    <div className="font-semibold text-orange-600 dark:text-orange-300">
+                      {selectedIncident.total_frp_mw.toFixed(0)} /{" "}
+                      {selectedIncident.max_frp_mw.toFixed(0)} MW
+                    </div>
+                  </div>
+                  <div className="rounded-lg bg-white/70 dark:bg-white/5 px-2 py-1">
+                    <div className="text-slate-500 dark:text-slate-400">Detections</div>
+                    <div className="font-semibold">{selectedIncident.detection_count}</div>
+                  </div>
+                </div>
+              </div>
+
+              <FrpEvolutionChart
+                snapshots={snapshots}
+                incidentCode={selectedIncident.incident_code}
+              />
+            </div>
+          )}
+        </div>
+
+        {/* Tab 1: UAV Control + Live Telemetry */}
+        {tab === "uav" && (
+          <div className="p-4 space-y-3 text-xs">
           <div className="oew-glass-sub rounded-xl px-3 py-2 text-[11px] text-slate-600 dark:text-slate-300">
             SIMULATED UAV OPERATIONS ONLY — Wind triangle &amp; RTB reserve checked at every
             waypoint.
@@ -482,7 +556,7 @@ export default function OperationsDrawer({
 
       {/* Tab 2: Smart Alerts */}
       {tab === "alerts" && (
-        <div className="flex-1 overflow-y-auto oew-no-scrollbar p-4 space-y-3 text-xs">
+        <div className="p-4 space-y-3 text-xs">
           {alertStats && (
             <div className="grid grid-cols-3 gap-2 text-center">
               <div className="oew-glass-sub rounded-xl p-2">
@@ -605,7 +679,7 @@ export default function OperationsDrawer({
 
       {/* Tab 3: Ground Emergency Teams */}
       {tab === "teams" && (
-        <div className="flex-1 overflow-y-auto oew-no-scrollbar p-4 space-y-3 text-xs">
+        <div className="p-4 space-y-3 text-xs">
           <div className="bg-orange-500/10 border border-orange-500/30 rounded-xl px-3 py-2 text-[11px] text-orange-800 dark:text-orange-200">
             Ground Emergency Teams operate independently of UAV missions. Dispatch draws solid
             amber route lines on the map.
@@ -718,7 +792,7 @@ export default function OperationsDrawer({
 
       {/* Tab 4: Scenario Injector */}
       {tab === "inject" && (
-        <div className="flex-1 overflow-y-auto oew-no-scrollbar p-4 space-y-4 text-xs">
+        <div className="p-4 space-y-4 text-xs">
           <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-2.5 text-[11px] text-emerald-800 dark:text-emerald-200">
             Inject live events to trigger instant recomputation of footprints, spread cones,
             alerts, and UAV CONTINUE / REROUTE / ABORT / GROUND decisions.
@@ -822,6 +896,7 @@ export default function OperationsDrawer({
           )}
         </div>
       )}
+      </div>
     </aside>
   );
 }
