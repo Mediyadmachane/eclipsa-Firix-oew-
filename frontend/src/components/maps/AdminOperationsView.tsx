@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, Download, Flame, RefreshCw, SlidersHorizontal, Wind } from "lucide-react";
 import IncidentSidebar from "@/components/IncidentSidebar";
 import OperationsDrawer from "@/components/OperationsDrawer";
@@ -87,6 +87,15 @@ export default function AdminOperationsView() {
   } | null>(null);
   const [decisions, setDecisions] = useState<DecisionLog[]>([]);
 
+  const selectedIncidentIdRef = useRef<number | null>(null);
+  const selectedDepotIdRef = useRef<string>("");
+  const detailReqIdRef = useRef(0);
+
+  const handleSelectDepotId = useCallback((id: string) => {
+    selectedDepotIdRef.current = id;
+    setSelectedDepotId(id);
+  }, []);
+
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -107,25 +116,31 @@ export default function AdminOperationsView() {
   });
 
   const loadIncidentDetails = useCallback(async (inc: Incident) => {
+    const reqId = ++detailReqIdRef.current;
     const [snaps, sp, th] = await Promise.all([
       oewApi.incidentHistory(inc.id),
       oewApi.incidentSpread(inc.id),
       oewApi.incidentThreats(inc.id),
     ]);
+    if (reqId !== detailReqIdRef.current) return;
     setSnapshots(snaps);
     setSpread(sp);
     setThreats(th.threats);
     oewApi
       .liveWind(inc.centroid_lat, inc.centroid_lon)
-      .then((w) =>
+      .then((w) => {
+        if (reqId !== detailReqIdRef.current) return;
         setLiveWind({
           lat: inc.centroid_lat,
           lon: inc.centroid_lon,
           wind_speed_kmh: w.wind_speed_kmh,
           downwind_bearing_deg: w.downwind_bearing_deg,
-        })
-      )
-      .catch(() => setLiveWind(null));
+        });
+      })
+      .catch(() => {
+        if (reqId !== detailReqIdRef.current) return;
+        setLiveWind(null);
+      });
   }, []);
 
   const refreshAll = useCallback(async () => {
@@ -161,10 +176,19 @@ export default function AdminOperationsView() {
       setSummary(sum);
 
       setAllMissions(msns);
+      const currentSelectedId = selectedIncidentIdRef.current;
       const nextInc =
-        incs.find((x) => x.id === selectedIncident?.id) ?? incs[0] ?? null;
-      if (deps.length > 0 && !selectedDepotId) {
-        setSelectedDepotId(nearestDepotIdForIncident(nextInc, deps));
+        (currentSelectedId !== null
+          ? incs.find((x) => x.id === currentSelectedId)
+          : undefined) ??
+        incs[0] ??
+        null;
+      selectedIncidentIdRef.current = nextInc?.id ?? null;
+
+      if (deps.length > 0 && !selectedDepotIdRef.current) {
+        const nearest = nearestDepotIdForIncident(nextInc, deps);
+        selectedDepotIdRef.current = nearest;
+        setSelectedDepotId(nearest);
       }
       if (msns.length > 0) {
         const incMatch =
@@ -179,7 +203,7 @@ export default function AdminOperationsView() {
         setActiveMission(incMatch);
       }
       setSelectedIncident(nextInc);
-      if (nextInc) {
+      if (nextInc && (currentSelectedId === null || currentSelectedId === nextInc.id)) {
         await loadIncidentDetails(nextInc);
       }
     } catch (err) {
@@ -187,7 +211,7 @@ export default function AdminOperationsView() {
     } finally {
       setLoading(false);
     }
-  }, [loadIncidentDetails, selectedDepotId, selectedIncident?.id]);
+  }, [loadIncidentDetails]);
 
   useEffect(() => {
     void refreshAll();
@@ -314,27 +338,33 @@ export default function AdminOperationsView() {
     return () => clearInterval(timer);
   }, [playing, minTs, maxTs]);
 
-  const handleSelectIncident = async (inc: Incident) => {
-    setSelectedIncident(inc);
-    setPlanPreview(null);
-    if (depots.length > 0) {
-      setSelectedDepotId(nearestDepotIdForIncident(inc, depots));
-    }
-    const matched =
-      allMissions.find(
-        (m) =>
-          m.incident_id === inc.id &&
-          ["ACTIVE", "RETURNING", "PLANNED"].includes(m.status)
-      ) ?? allMissions.find((m) => m.incident_id === inc.id);
-    if (matched) {
-      setActiveMission(matched);
-    }
-    try {
-      await loadIncidentDetails(inc);
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed loading incident details");
-    }
-  };
+  const handleSelectIncident = useCallback(
+    async (inc: Incident) => {
+      selectedIncidentIdRef.current = inc.id;
+      setSelectedIncident(inc);
+      setPlanPreview(null);
+      if (depots.length > 0) {
+        const nearest = nearestDepotIdForIncident(inc, depots);
+        selectedDepotIdRef.current = nearest;
+        setSelectedDepotId(nearest);
+      }
+      const matched =
+        allMissions.find(
+          (m) =>
+            m.incident_id === inc.id &&
+            ["ACTIVE", "RETURNING", "PLANNED"].includes(m.status)
+        ) ?? allMissions.find((m) => m.incident_id === inc.id);
+      if (matched) {
+        setActiveMission(matched);
+      }
+      try {
+        await loadIncidentDetails(inc);
+      } catch (err) {
+        setErrorMsg(err instanceof Error ? err.message : "Failed loading incident details");
+      }
+    },
+    [allMissions, depots, loadIncidentDetails]
+  );
 
   const handlePreviewPlan = async () => {
     if (!selectedIncident || !selectedDepotId) return;
@@ -678,7 +708,7 @@ export default function AdminOperationsView() {
             depots={depots}
             selectedDepotId={selectedDepotId}
             onSelectIncident={handleSelectIncident}
-            onSelectDepotId={setSelectedDepotId}
+            onSelectDepotId={handleSelectDepotId}
             planPreview={planPreview}
             activeMission={activeMission}
             alerts={alerts}
