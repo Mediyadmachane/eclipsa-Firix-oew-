@@ -1,0 +1,33 @@
+services:
+  db:
+    image: postgis/postgis:16-3.5
+    environment:
+      POSTGRES_DB: earthwatch
+      POSTGRES_USER: earthwatch
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U earthwatch -d earthwatch"]
+      interval: 3s
+      timeout: 4s
+      retries: 30
+  api:
+    build: ./backend
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: '5432'
+      DATA_DIR: /data/raw/mentor
+      REPORT_DIR: /data/reports
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./data/raw/mentor:/data/raw/mentor:ro
+      - ./data/reports:/data/reports
+    command: ["sh","-ec","alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-access-log"]
+volumes:
+  pgdata:

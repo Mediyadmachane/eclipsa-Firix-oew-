@@ -1,0 +1,1 @@
+Place the original track2_earthwatch.zip here or copy its four extracted files here. ZIP takes precedence. Nested archive folders are supported. Keep originals private until redistribution permission is confirmed.

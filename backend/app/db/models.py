@@ -1,0 +1,150 @@
+from datetime import datetime
+from uuid import UUID, uuid4
+
+from geoalchemy2 import Geometry
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import DeclarativeBase, Mapped, relationship
+from sqlalchemy.orm import mapped_column as col
+
+
+class Base(DeclarativeBase):
+    type_annotation_map = {datetime: DateTime(timezone=True), dict: JSONB, list: JSONB}
+
+
+class Run(Base):
+    __tablename__ = "ingestion_runs"
+    run_id: Mapped[UUID] = col(primary_key=True, default=uuid4)
+    source_name: Mapped[str]
+    source_type: Mapped[str]
+    source_file: Mapped[str]
+    started_at: Mapped[datetime] = col(server_default=func.now(), index=True)
+    completed_at: Mapped[datetime | None]
+    status: Mapped[str] = col(default="running")
+    total_records: Mapped[int] = col(default=0)
+    accepted_records: Mapped[int] = col(default=0)
+    rejected_records: Mapped[int] = col(default=0)
+    duplicate_records: Mapped[int] = col(default=0)
+    warning_count: Mapped[int] = col(default=0)
+    error_count: Mapped[int] = col(default=0)
+    summary: Mapped[dict] = col(default=dict)
+
+
+class Raw(Base):
+    __tablename__ = "raw_source_records"
+    __table_args__ = (UniqueConstraint("run_id", "position"),)
+    id: Mapped[UUID] = col(primary_key=True)
+    run_id: Mapped[UUID] = col(ForeignKey("ingestion_runs.run_id"))
+    position: Mapped[int]
+    kind: Mapped[str]
+    payload: Mapped[dict] = col(JSONB(none_as_null=False))
+    outcome: Mapped[str]
+    issues: Mapped[list]
+
+
+class Provenance:
+    id: Mapped[int] = col(primary_key=True)
+    raw_id: Mapped[UUID] = col(ForeignKey("raw_source_records.id"), index=True)
+    created_at: Mapped[datetime] = col(server_default=func.now())
+
+
+class Entity(Provenance):
+    source: Mapped[str]
+
+
+def spatial(kind):
+    return col(Geometry(kind, srid=4326), nullable=False)
+
+
+class Detection(Entity, Base):
+    __tablename__ = "thermal_detections"
+    __table_args__ = (
+        UniqueConstraint("source", "detection_id"),
+        CheckConstraint("frp_mw >= 0"),
+        CheckConstraint("confidence_numeric IS NULL OR confidence_label IS NULL"),
+    )
+    detection_id: Mapped[str] = col(index=True)
+    geom = spatial("POINT")
+    acq_time: Mapped[datetime] = col(index=True)
+    frp_mw: Mapped[float | None]
+    confidence_numeric: Mapped[float | None]
+    confidence_label: Mapped[str | None]
+    satellite: Mapped[str | None]
+    daynight: Mapped[str | None]
+
+
+class Event(Entity, Base):
+    __tablename__ = "natural_events"
+    __table_args__ = (
+        UniqueConstraint("source", "event_id"),
+        Index("ix_category", "categories", postgresql_using="gin"),
+    )
+    event_id: Mapped[str] = col(index=True)
+    title: Mapped[str]
+    categories: Mapped[list]
+    observations: Mapped[list["Observation"]] = relationship(
+        order_by="Observation.observed_at, Observation.id"
+    )
+
+
+class Observation(Provenance, Base):
+    __tablename__ = "event_geometries"
+    __table_args__ = (
+        UniqueConstraint("event_fk", "fingerprint"),
+        CheckConstraint(
+            "GeometryType(geom) IN ('POINT','POLYGON') AND ST_IsValid(geom)"
+        ),
+    )
+    event_fk: Mapped[int] = col(ForeignKey("natural_events.id"))
+    observed_at: Mapped[datetime] = col(index=True)
+    fingerprint: Mapped[str]
+    geom = spatial("GEOMETRY")
+
+
+class Environment(Entity, Base):
+    __tablename__ = "environmental_observations"
+    __table_args__ = (
+        UniqueConstraint("source", "grid_id", "timestamp"),
+        Index("ix_grid_time", "grid_id", "timestamp"),
+    )
+    grid_id: Mapped[str]
+    timestamp: Mapped[datetime] = col(index=True)
+    geom = spatial("POINT")
+    wind_speed_kmh: Mapped[float]
+    wind_bearing_deg: Mapped[float]
+    terrain_slope_deg: Mapped[float]
+    fuel_dryness_index: Mapped[float]
+
+
+class Zone(Entity, Base):
+    __tablename__ = "protected_geofences"
+    __table_args__ = (
+        UniqueConstraint("source", "zone_id"),
+        CheckConstraint("ST_IsValid(geom)"),
+    )
+    zone_id: Mapped[str]
+    name: Mapped[str]
+    category: Mapped[str]
+    priority: Mapped[str]
+    geom = spatial("POLYGON")
+
+
+class Depot(Entity, Base):
+    __tablename__ = "uav_depots"
+    __table_args__ = (UniqueConstraint("source", "depot_id"),)
+    depot_id: Mapped[str]
+    name: Mapped[str]
+    geom = spatial("POINT")
+    uav_model: Mapped[str]
+    max_battery_min: Mapped[float]
+    cruise_airspeed_kmh: Mapped[float]
+    sensor_swath_m: Mapped[float]
+    max_safe_wind_kmh: Mapped[float]
+    mandatory_rtb_reserve_pct: Mapped[float]

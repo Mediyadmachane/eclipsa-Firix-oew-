@@ -1,0 +1,17 @@
+name: Backend
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure disposable local database
+        run: echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
+      - run: docker compose up -d --build
+      - run: docker compose exec -T api ruff check .
+      - run: docker compose exec -T api ruff format --check .
+      - run: docker compose exec -T -e RUN_DB_TESTS=1 api pytest -q
+      - name: Check HTTP readiness
+        run: curl --retry 10 --retry-connrefused --fail http://127.0.0.1:8000/api/v1/health/database
