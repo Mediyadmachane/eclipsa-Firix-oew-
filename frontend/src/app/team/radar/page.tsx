@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowRight, Flame, Layers, RefreshCw, Search } from "lucide-react";
 import AppShell from "@/components/shared/AppShell";
+import GlassSelect from "@/components/shared/GlassSelect";
 import type { LayerVisibility } from "@/components/RadarMap";
 import { oewApi } from "@/lib/api";
 import { useRequireRole } from "@/lib/auth";
@@ -243,73 +244,61 @@ export default function TeamOperationsRadarPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search code, name, or region…"
-              className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 pl-8 pr-3 py-2 text-xs"
+              className="w-full rounded-lg oew-glass-input pl-8 pr-3 py-2 text-xs text-slate-900 dark:text-slate-100"
             />
           </div>
-          <select
+          <GlassSelect
             value={regionFilter}
-            onChange={(e) => setRegionFilter(e.target.value)}
-            className="rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-2.5 py-2"
-          >
-            <option value="ALL">All Regions</option>
-            {regions.map((r) => (
-              <option key={r} value={r} className="bg-white dark:bg-slate-900">
-                {r}
-              </option>
-            ))}
-          </select>
-          <select
+            onChange={setRegionFilter}
+            aria-label="Filter by region"
+            className="w-full"
+            options={[
+              { value: "ALL", label: "All Regions" },
+              ...regions.map((r) => ({ value: r, label: r })),
+            ]}
+          />
+          <GlassSelect
             value={severityFilter}
-            onChange={(e) => setSeverityFilter(e.target.value)}
-            className="rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-2.5 py-2"
-          >
-            <option value="ALL">All Severities</option>
-            {["CRITICAL", "HIGH", "MEDIUM", "LOW"].map((s) => (
-              <option key={s} value={s} className="bg-white dark:bg-slate-900">
-                {s}
-              </option>
-            ))}
-          </select>
-          <select
+            onChange={setSeverityFilter}
+            aria-label="Filter by severity"
+            className="w-full"
+            options={[
+              { value: "ALL", label: "All Severities" },
+              ...["CRITICAL", "HIGH", "MEDIUM", "LOW"].map((s) => ({ value: s, label: s })),
+            ]}
+          />
+          <GlassSelect
             value={classificationFilter}
-            onChange={(e) => setClassificationFilter(e.target.value)}
-            className="rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-2.5 py-2"
-          >
-            <option value="ALL">All Classifications</option>
-            <option value="CONFIRMED_WILDFIRE_EVENT" className="bg-white dark:bg-slate-900">
-              Confirmed Event
-            </option>
-            <option value="WILDFIRE_CANDIDATE" className="bg-white dark:bg-slate-900">
-              Wildfire Candidate
-            </option>
-            <option value="NEAR_STATIONARY_HEAT" className="bg-white dark:bg-slate-900">
-              Near Stationary Heat
-            </option>
-            <option value="FALSE_ALARM" className="bg-white dark:bg-slate-900">
-              False Alarm
-            </option>
-          </select>
+            onChange={setClassificationFilter}
+            aria-label="Filter by classification"
+            className="w-full"
+            options={[
+              { value: "ALL", label: "All Classifications" },
+              { value: "CONFIRMED_WILDFIRE_EVENT", label: "Confirmed Event" },
+              { value: "WILDFIRE_CANDIDATE", label: "Wildfire Candidate" },
+              { value: "NEAR_STATIONARY_HEAT", label: "Near Stationary Heat" },
+              { value: "FALSE_ALARM", label: "False Alarm" },
+            ]}
+          />
           <div className="flex items-center gap-1.5">
-            <select
+            <GlassSelect
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="flex-1 rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-2 py-2"
-            >
-              <option value="ALL">All Statuses</option>
-              {["DETECTED", "CONFIRMED", "TEAM_ASSIGNED", "EN_ROUTE", "ON_SCENE", "CONTAINED", "FALSE_ALARM"].map(
-                (st) => (
-                  <option key={st} value={st} className="bg-white dark:bg-slate-900">
-                    {st}
-                  </option>
-                )
-              )}
-            </select>
+              onChange={setStatusFilter}
+              aria-label="Filter by status"
+              className="flex-1 min-w-0"
+              options={[
+                { value: "ALL", label: "All Statuses" },
+                ...["DETECTED", "CONFIRMED", "TEAM_ASSIGNED", "EN_ROUTE", "ON_SCENE", "CONTAINED", "FALSE_ALARM"].map(
+                  (st) => ({ value: st, label: st })
+                ),
+              ]}
+            />
             <input
               type="date"
               value={dateFilter}
               onChange={(e) => setDateFilter(e.target.value)}
               title="Observation cutoff date"
-              className="w-28 rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-2 py-2"
+              className="w-28 rounded-lg oew-glass-input px-2 py-2 text-xs text-slate-900 dark:text-slate-100"
             />
           </div>
         </div>

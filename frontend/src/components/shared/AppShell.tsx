@@ -223,8 +223,8 @@ export default function AppShell({
                 </button>
 
                 {notifOpen && (
-                  <div className="absolute right-0 top-12 w-80 oew-glass-card rounded-2xl p-3 space-y-2 z-50 max-h-96 overflow-y-auto">
-                    <div className="flex items-center justify-between text-xs font-bold border-b border-slate-200 dark:border-white/10 pb-2">
+                  <div className="absolute right-0 top-12 w-80 oew-glass-popover rounded-2xl p-3 space-y-2 z-50 max-h-96 overflow-y-auto oew-no-scrollbar">
+                    <div className="flex items-center justify-between text-xs font-bold text-slate-900 dark:text-white border-b border-slate-200 dark:border-white/10 pb-2">
                       <span>Notifications ({unreadCount} unread)</span>
                       <button
                         onClick={() => setNotifOpen(false)}
@@ -363,8 +363,8 @@ export default function AppShell({
             </button>
 
             {notifOpen && (
-              <div className="absolute right-0 mt-2 w-80 oew-glass-card rounded-2xl p-3 space-y-2 z-50 max-h-96 overflow-y-auto oew-no-scrollbar">
-                <div className="flex items-center justify-between text-xs font-bold border-b border-slate-200 dark:border-white/10 pb-2">
+              <div className="absolute right-0 mt-2 w-80 oew-glass-popover rounded-2xl p-3 space-y-2 z-50 max-h-96 overflow-y-auto oew-no-scrollbar">
+                <div className="flex items-center justify-between text-xs font-bold text-slate-900 dark:text-white border-b border-slate-200 dark:border-white/10 pb-2">
                   <span>Notifications ({unreadCount} unread)</span>
                   <button
                     onClick={() => setNotifOpen(false)}
@@ -428,7 +428,7 @@ export default function AppShell({
         <aside
           className={`${
             navOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
-          } fixed lg:static inset-y-14 left-0 w-60 border-r border-white/70 dark:border-white/15 bg-white/58 dark:bg-[#0b0d14]/70 backdrop-blur-2xl p-3 flex flex-col justify-between transition-transform z-30 shrink-0`}
+          } fixed lg:static inset-y-14 left-0 w-60 border-r border-white/70 dark:border-white/15 bg-white/88 dark:bg-[#0b0d14]/90 lg:bg-white/58 lg:dark:bg-[#0b0d14]/70 backdrop-blur-2xl p-3 flex flex-col justify-between transition-transform z-30 shrink-0`}
         >
           <nav className="space-y-1">
             {items.map((item) => {

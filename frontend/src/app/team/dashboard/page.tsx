@@ -18,6 +18,7 @@ import {
   Users,
 } from "lucide-react";
 import AppShell from "@/components/shared/AppShell";
+import GlassSelect from "@/components/shared/GlassSelect";
 import type { LayerVisibility } from "@/components/RadarMap";
 import FieldReportForm from "@/components/team/FieldReportForm";
 import { MultiLineActivityChart, StackedBarChart } from "@/components/team/TeamCharts";
@@ -409,19 +410,17 @@ export default function TeamDashboardPage() {
 
           <div className="flex flex-wrap items-center gap-2">
             {canAdvanceStatus && overview && (
-              <select
+              <GlassSelect
+                variant="pill"
                 value={overview.availability_status}
                 disabled={busy}
-                onChange={(e) => void handleAvailabilityChange(e.target.value)}
+                onChange={(val) => void handleAvailabilityChange(val)}
                 aria-label="Update team availability"
-                className="rounded-full oew-glass-pill px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-100"
-              >
-                {AVAILABILITY_OPTIONS.map((opt) => (
-                  <option key={opt} value={opt} className="bg-white dark:bg-slate-900">
-                    Availability: {opt}
-                  </option>
-                ))}
-              </select>
+                options={AVAILABILITY_OPTIONS.map((opt) => ({
+                  value: opt,
+                  label: `Availability: ${opt}`,
+                }))}
+              />
             )}
             <button
               type="button"
@@ -550,24 +549,22 @@ export default function TeamDashboardPage() {
                 Tactical Hazard Map ({incidents.length} incidents · UAV telemetry restricted)
               </span>
               <div className="flex flex-wrap items-center gap-2">
-                <select
+                <GlassSelect
+                  variant="compact"
                   value={selectedIncident?.id ?? ""}
-                  onChange={(e) => {
-                    const inc = incidents.find((x) => String(x.id) === e.target.value);
+                  onChange={(val) => {
+                    const inc = incidents.find((x) => String(x.id) === val);
                     if (inc) {
                       setSelectedIncident(inc);
                       void loadIncidentContext(inc);
                     }
                   }}
                   aria-label="Select incident on map"
-                  className="rounded-lg border border-slate-200 dark:border-white/15 bg-white/80 dark:bg-white/5 px-2 py-1 text-[11px]"
-                >
-                  {incidents.map((inc) => (
-                    <option key={inc.id} value={inc.id} className="bg-white dark:bg-slate-900">
-                      {inc.incident_code} ({inc.severity})
-                    </option>
-                  ))}
-                </select>
+                  options={incidents.map((inc) => ({
+                    value: String(inc.id),
+                    label: `${inc.incident_code} (${inc.severity})`,
+                  }))}
+                />
                 <input
                   type="date"
                   value={dateFilter}
@@ -970,17 +967,16 @@ export default function TeamDashboardPage() {
                 <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">
                   Target Incident
                 </label>
-                <select
+                <GlassSelect
                   value={reqIncidentId}
-                  onChange={(e) => setReqIncidentId(e.target.value)}
-                  className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-3 py-2 text-xs text-slate-900 dark:text-white"
-                >
-                  {incidents.map((inc) => (
-                    <option key={inc.id} value={inc.id} className="bg-white dark:bg-slate-900">
-                      {inc.incident_code} — {inc.name} ({inc.severity})
-                    </option>
-                  ))}
-                </select>
+                  onChange={setReqIncidentId}
+                  aria-label="Target Incident"
+                  className="w-full"
+                  options={incidents.map((inc) => ({
+                    value: String(inc.id),
+                    label: `${inc.incident_code} — ${inc.name} (${inc.severity})`,
+                  }))}
+                />
               </div>
               <div>
                 <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">

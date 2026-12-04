@@ -3,9 +3,12 @@
 @tailwind utilities;
 
 :root {
+  color-scheme: light;
   --oew-bg: #dfe3e8;
   --oew-glass: rgba(255, 255, 255, 0.65);
   --oew-glass-subtle: rgba(255, 255, 255, 0.56);
+  --oew-popover: rgba(255, 255, 255, 0.90);
+  --oew-popover-border: rgba(255, 255, 255, 0.86);
   --oew-border: rgba(255, 255, 255, 0.72);
   --oew-ink: #0f172a;
   --oew-muted: #475569;
@@ -14,9 +17,12 @@
 }
 
 .dark {
+  color-scheme: dark;
   --oew-bg: #05060a;
   --oew-glass: rgba(11, 13, 20, 0.74);
   --oew-glass-subtle: rgba(255, 255, 255, 0.08);
+  --oew-popover: rgba(13, 17, 29, 0.92);
+  --oew-popover-border: rgba(255, 255, 255, 0.16);
   --oew-border: rgba(255, 255, 255, 0.15);
   --oew-ink: #ffffff;
   --oew-muted: #94a3b8;
@@ -89,9 +95,98 @@ body {
   background: rgba(255, 255, 255, 0.15);
 }
 
+.oew-glass-popover {
+  background: var(--oew-popover);
+  border: 1px solid var(--oew-popover-border);
+  color: var(--oew-ink);
+  backdrop-filter: blur(26px) saturate(160%);
+  -webkit-backdrop-filter: blur(26px) saturate(160%);
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.18);
+}
+
+.dark .oew-glass-popover {
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
+}
+
+.oew-glass-input {
+  background: rgba(255, 255, 255, 0.74);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.dark .oew-glass-input {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
+/* Native select/option safety fallback so OS popups never render white-on-white */
+select {
+  color-scheme: light;
+}
+
+.dark select {
+  color-scheme: dark;
+}
+
+select option,
+select optgroup {
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+
+.dark select option,
+.dark select optgroup {
+  background-color: #0d111d;
+  color: #f1f5f9;
+}
+
 .leaflet-container {
   background: var(--oew-bg) !important;
   font-family: inherit;
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: var(--oew-popover) !important;
+  color: var(--oew-ink) !important;
+  border: 1px solid var(--oew-popover-border);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.24) !important;
+}
+
+.dark .leaflet-popup-content-wrapper,
+.dark .leaflet-popup-tip {
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7) !important;
+}
+
+.leaflet-popup-close-button {
+  color: var(--oew-muted) !important;
+}
+
+.leaflet-popup-close-button:hover {
+  color: var(--oew-ink) !important;
+}
+
+.leaflet-tooltip {
+  background: var(--oew-popover) !important;
+  color: var(--oew-ink) !important;
+  border: 1px solid var(--oew-popover-border) !important;
+  border-radius: 10px !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25) !important;
+}
+
+.leaflet-bar a {
+  background: var(--oew-popover) !important;
+  color: var(--oew-ink) !important;
+  border-bottom-color: var(--oew-border) !important;
+}
+
+.leaflet-bar a:hover {
+  background: var(--oew-glass) !important;
 }
 
 .oew-light-tiles {

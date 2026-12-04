@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { AlertCircle, FilePlus2 } from "lucide-react";
+import GlassSelect from "@/components/shared/GlassSelect";
 import { oewApi } from "@/lib/api";
 import { enqueueOfflineItem, type OfflineQueueItem } from "@/lib/offlineQueue";
 import type { FieldReportItem, Incident, InterventionItem } from "@/types/oew";
@@ -182,57 +183,51 @@ export default function FieldReportForm({
             <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">
               Assigned Intervention
             </label>
-            <select
+            <GlassSelect
               value={interventionId}
-              onChange={(e) => {
-                setInterventionId(e.target.value);
-                const found = interventions.find((x) => String(x.id) === e.target.value);
+              onChange={(val) => {
+                setInterventionId(val);
+                const found = interventions.find((x) => String(x.id) === val);
                 if (found) setIncidentId(String(found.incident_id));
               }}
               disabled={busy || Boolean(initialReport)}
-              className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-3 py-2 text-xs text-slate-900 dark:text-white"
-            >
-              {interventions.map((i) => (
-                <option key={i.id} value={i.id} className="bg-white dark:bg-slate-900">
-                  #{i.id} · {i.incident_code} ({i.status})
-                </option>
-              ))}
-            </select>
+              aria-label="Assigned Intervention"
+              className="w-full"
+              options={interventions.map((i) => ({
+                value: String(i.id),
+                label: `#${i.id} · ${i.incident_code} (${i.status})`,
+              }))}
+            />
           </div>
         ) : (
           <div>
             <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">
               Assigned Incident
             </label>
-            <select
+            <GlassSelect
               value={incidentId}
-              onChange={(e) => setIncidentId(e.target.value)}
+              onChange={setIncidentId}
               disabled={!hasEligibleTarget || busy || Boolean(initialReport)}
-              className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-3 py-2 text-xs text-slate-900 dark:text-white"
-            >
-              {incidents.map((inc) => (
-                <option key={inc.id} value={inc.id} className="bg-white dark:bg-slate-900">
-                  {inc.incident_code} — {inc.name}
-                </option>
-              ))}
-            </select>
+              aria-label="Assigned Incident"
+              className="w-full"
+              options={incidents.map((inc) => ({
+                value: String(inc.id),
+                label: `${inc.incident_code} — ${inc.name}`,
+              }))}
+            />
           </div>
         )}
 
         <div>
           <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Category</label>
-          <select
+          <GlassSelect
             value={category}
-            onChange={(e) => setCategory(e.target.value)}
+            onChange={setCategory}
             disabled={busy}
-            className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-3 py-2 text-xs text-slate-900 dark:text-white"
-          >
-            {CATEGORIES.map((c) => (
-              <option key={c.value} value={c.value} className="bg-white dark:bg-slate-900">
-                {c.label}
-              </option>
-            ))}
-          </select>
+            aria-label="Category"
+            className="w-full"
+            options={CATEGORIES}
+          />
         </div>
       </div>
 

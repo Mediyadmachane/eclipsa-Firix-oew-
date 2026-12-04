@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FileText, RefreshCw, Search } from "lucide-react";
 import AppShell from "@/components/shared/AppShell";
+import GlassSelect from "@/components/shared/GlassSelect";
 import FieldReportForm from "@/components/team/FieldReportForm";
 import { oewApi } from "@/lib/api";
 import { useRequireRole } from "@/lib/auth";
@@ -216,46 +217,42 @@ export default function TeamFieldReportsPage() {
                     className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 pl-8 pr-3 py-2"
                   />
                 </div>
-                <select
+                <GlassSelect
                   value={statusFilter}
-                  onChange={(e) => {
-                    setStatusFilter(e.target.value);
+                  onChange={(val) => {
+                    setStatusFilter(val);
                     setPage(1);
                   }}
-                  className="rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-2.5 py-2"
-                >
-                  <option value="ALL">All Statuses</option>
-                  {["DRAFT", "PENDING", "UNDER_REVIEW", "REVIEWED", "REVISION_REQUESTED"].map(
-                    (st) => (
-                      <option key={st} value={st} className="bg-white dark:bg-slate-900">
-                        {st}
-                      </option>
-                    )
-                  )}
-                </select>
-                <select
+                  aria-label="Filter reports by status"
+                  className="w-full"
+                  options={[
+                    { value: "ALL", label: "All Statuses" },
+                    ...["DRAFT", "PENDING", "UNDER_REVIEW", "REVIEWED", "REVISION_REQUESTED"].map(
+                      (st) => ({ value: st, label: st })
+                    ),
+                  ]}
+                />
+                <GlassSelect
                   value={categoryFilter}
-                  onChange={(e) => {
-                    setCategoryFilter(e.target.value);
+                  onChange={(val) => {
+                    setCategoryFilter(val);
                     setPage(1);
                   }}
-                  className="rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-2.5 py-2"
-                >
-                  <option value="ALL">All Categories</option>
-                  {[
-                    "INCIDENT_UPDATE",
-                    "CONTAINMENT_UPDATE",
-                    "ENVIRONMENTAL_OBSERVATION",
-                    "SPOT_FIRE",
-                    "ACCESS_BLOCKED",
-                    "SUPPORT_NEEDED",
-                    "GENERAL_OBSERVATION",
-                  ].map((c) => (
-                    <option key={c} value={c} className="bg-white dark:bg-slate-900">
-                      {c}
-                    </option>
-                  ))}
-                </select>
+                  aria-label="Filter reports by category"
+                  className="w-full"
+                  options={[
+                    { value: "ALL", label: "All Categories" },
+                    ...[
+                      "INCIDENT_UPDATE",
+                      "CONTAINMENT_UPDATE",
+                      "ENVIRONMENTAL_OBSERVATION",
+                      "SPOT_FIRE",
+                      "ACCESS_BLOCKED",
+                      "SUPPORT_NEEDED",
+                      "GENERAL_OBSERVATION",
+                    ].map((c) => ({ value: c, label: c })),
+                  ]}
+                />
               </div>
 
               <div className="overflow-x-auto">

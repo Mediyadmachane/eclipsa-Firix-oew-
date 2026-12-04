@@ -14,6 +14,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import AppShell from "@/components/shared/AppShell";
+import GlassSelect from "@/components/shared/GlassSelect";
 import { useRequireRole } from "@/lib/auth";
 import { oewApi } from "@/lib/api";
 import {
@@ -402,16 +403,18 @@ export default function CitizenPublicMapPage() {
             </p>
             <div>
               <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Observation Type</label>
-              <select
+              <GlassSelect
                 value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-3 py-2 text-xs text-slate-900 dark:text-white"
-              >
-                <option value="SMOKE_PLUME">Visible Smoke Plume</option>
-                <option value="OPEN_FLAME">Active Flame / Brush Fire</option>
-                <option value="BURNING_SMELL">Strong Smoke Odor / Embers</option>
-                <option value="OTHER">Other Wildfire Hazard</option>
-              </select>
+                onChange={setCategory}
+                aria-label="Observation Type"
+                className="w-full"
+                options={[
+                  { value: "SMOKE_PLUME", label: "Visible Smoke Plume" },
+                  { value: "OPEN_FLAME", label: "Active Flame / Brush Fire" },
+                  { value: "BURNING_SMELL", label: "Strong Smoke Odor / Embers" },
+                  { value: "OTHER", label: "Other Wildfire Hazard" },
+                ]}
+              />
             </div>
             <div>
               <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">

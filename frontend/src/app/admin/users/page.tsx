@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Filter, RefreshCw, Search, Shield, UserPlus, Users } from "lucide-react";
 import AppShell from "@/components/shared/AppShell";
+import GlassSelect from "@/components/shared/GlassSelect";
 import { useRequireRole } from "@/lib/auth";
 import { oewApi } from "@/lib/api";
 import type { EmergencyTeam, UserProfile } from "@/types/oew";
@@ -204,14 +205,16 @@ export default function AdminUsersPage() {
             </div>
             <div>
               <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Role</label>
-              <select
+              <GlassSelect
                 value={role}
-                onChange={(e) => setRole(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-3 py-2 text-xs text-slate-900 dark:text-white"
-              >
-                <option value="EMERGENCY_TEAM">EMERGENCY_TEAM</option>
-                <option value="ADMIN">ADMIN</option>
-              </select>
+                onChange={setRole}
+                aria-label="Role"
+                className="w-full"
+                options={[
+                  { value: "EMERGENCY_TEAM", label: "EMERGENCY_TEAM" },
+                  { value: "ADMIN", label: "ADMIN" },
+                ]}
+              />
             </div>
             <div>
               <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Assigned Region</label>
@@ -227,18 +230,19 @@ export default function AdminUsersPage() {
               <>
                 <div>
                   <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Emergency Team</label>
-                  <select
+                  <GlassSelect
                     value={teamId}
-                    onChange={(e) => setTeamId(e.target.value)}
-                    className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-3 py-2 text-xs text-slate-900 dark:text-white"
-                  >
-                    <option value="">Unassigned</option>
-                    {teams.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.team_code} — {t.name}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setTeamId}
+                    aria-label="Emergency Team"
+                    className="w-full"
+                    options={[
+                      { value: "", label: "Unassigned" },
+                      ...teams.map((t) => ({
+                        value: String(t.id),
+                        label: `${t.team_code} — ${t.name}`,
+                      })),
+                    ]}
+                  />
                 </div>
                 <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-200">
                   <input

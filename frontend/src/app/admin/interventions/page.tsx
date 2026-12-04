@@ -11,6 +11,7 @@ import {
   XCircle,
 } from "lucide-react";
 import AppShell from "@/components/shared/AppShell";
+import GlassSelect from "@/components/shared/GlassSelect";
 import { useRequireRole } from "@/lib/auth";
 import { oewApi } from "@/lib/api";
 import type {
@@ -205,31 +206,29 @@ export default function AdminInterventionsPage() {
             </h2>
             <div>
               <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Incident</label>
-              <select
+              <GlassSelect
                 value={incidentId}
-                onChange={(e) => setIncidentId(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-3 py-2 text-xs text-slate-900 dark:text-white"
-              >
-                {incidents.map((inc) => (
-                  <option key={inc.id} value={inc.id}>
-                    {inc.incident_code} — {inc.name} ({inc.severity})
-                  </option>
-                ))}
-              </select>
+                onChange={setIncidentId}
+                aria-label="Incident"
+                className="w-full"
+                options={incidents.map((inc) => ({
+                  value: String(inc.id),
+                  label: `${inc.incident_code} — ${inc.name} (${inc.severity})`,
+                }))}
+              />
             </div>
             <div>
               <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Emergency Team</label>
-              <select
+              <GlassSelect
                 value={teamId}
-                onChange={(e) => setTeamId(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-3 py-2 text-xs text-slate-900 dark:text-white"
-              >
-                {teams.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.team_code} — {t.name} ({t.status})
-                  </option>
-                ))}
-              </select>
+                onChange={setTeamId}
+                aria-label="Emergency Team"
+                className="w-full"
+                options={teams.map((t) => ({
+                  value: String(t.id),
+                  label: `${t.team_code} — ${t.name} (${t.status})`,
+                }))}
+              />
             </div>
             <div>
               <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Dispatch Instructions</label>

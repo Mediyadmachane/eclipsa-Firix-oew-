@@ -16,6 +16,7 @@ import {
   XCircle,
   Zap,
 } from "lucide-react";
+import GlassSelect from "@/components/shared/GlassSelect";
 import type {
   AlertLog,
   AlertStats,
@@ -202,27 +203,21 @@ export default function OperationsDrawer({
             <label className="block text-[11px] text-slate-500 dark:text-slate-400">
               Launch Depot
             </label>
-            <select
+            <GlassSelect
               value={selectedDepotId}
-              onChange={(e) => onSelectDepotId(e.target.value)}
-              className="w-full oew-glass-sub rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white"
-            >
-              {depots.map((d) => {
+              onChange={onSelectDepotId}
+              aria-label="Launch Depot"
+              className="w-full rounded-xl"
+              options={depots.map((d) => {
                 const dist = selectedIncident
                   ? ` (${approxDistKm(d.latitude, d.longitude, selectedIncident.centroid_lat, selectedIncident.centroid_lon).toFixed(0)} km)`
                   : "";
-                return (
-                  <option
-                    key={d.depot_id}
-                    value={d.depot_id}
-                    className="bg-white text-slate-900 dark:bg-slate-900 dark:text-white"
-                  >
-                    {d.depot_id} — {d.name}
-                    {dist}
-                  </option>
-                );
+                return {
+                  value: d.depot_id,
+                  label: `${d.depot_id} — ${d.name}${dist}`,
+                };
               })}
-            </select>
+            />
           </div>
 
           {activeDepot && (

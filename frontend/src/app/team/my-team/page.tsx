@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { RefreshCw, Search, Shield, Users } from "lucide-react";
 import AppShell from "@/components/shared/AppShell";
+import GlassSelect from "@/components/shared/GlassSelect";
 import { SimpleMetricBarChart } from "@/components/team/TeamCharts";
 import { oewApi } from "@/lib/api";
 import { useRequireRole } from "@/lib/auth";
@@ -121,18 +122,17 @@ export default function TeamMyTeamPage() {
           </div>
           <div className="flex items-center gap-2">
             {isLeader && overview && (
-              <select
+              <GlassSelect
+                variant="pill"
                 value={overview.availability_status}
                 disabled={busy}
-                onChange={(e) => void handleAvailability(e.target.value)}
-                className="rounded-full oew-glass-pill px-3.5 py-2 text-xs font-medium text-slate-800 dark:text-slate-100"
-              >
-                {AVAILABILITY_OPTIONS.map((opt) => (
-                  <option key={opt} value={opt} className="bg-white dark:bg-slate-900">
-                    Availability: {opt}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => void handleAvailability(val)}
+                aria-label="Update team availability"
+                options={AVAILABILITY_OPTIONS.map((opt) => ({
+                  value: opt,
+                  label: `Availability: ${opt}`,
+                }))}
+              />
             )}
             <button
               type="button"

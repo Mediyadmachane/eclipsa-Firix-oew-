@@ -625,7 +625,7 @@ export default function RadarMap({
             }}
           >
             <Popup>
-              <div className="text-xs text-gray-900 space-y-0.5">
+              <div className="text-xs text-slate-900 dark:text-slate-100 space-y-0.5">
                 <div className="font-bold">{det.detection_id}</div>
                 <div>Class: {det.classification || "UNCLASSIFIED"}</div>
                 <div>FRP: {det.frp_mw !== null ? `${det.frp_mw} MW` : "N/A (null)"}</div>
@@ -650,8 +650,8 @@ export default function RadarMap({
             icon={heatIcon}
           >
             <Popup>
-              <div className="text-xs text-gray-900 space-y-0.5">
-                <div className="font-bold text-purple-700">
+              <div className="text-xs text-slate-900 dark:text-slate-100 space-y-0.5">
+                <div className="font-bold text-purple-700 dark:text-purple-300">
                   Stationary Heat Source ({hs.source_key})
                 </div>
                 <div>Detections: {hs.detection_count}</div>
@@ -678,8 +678,8 @@ export default function RadarMap({
             icon={depotIcon}
           >
             <Popup>
-              <div className="text-xs text-gray-900 space-y-0.5">
-                <div className="font-bold text-sky-700">
+              <div className="text-xs text-slate-900 dark:text-slate-100 space-y-0.5">
+                <div className="font-bold text-sky-700 dark:text-sky-300">
                   {dep.name} ({dep.depot_id})
                 </div>
                 <div>UAV: {dep.uav_model} (SIMULATED)</div>
@@ -712,8 +712,8 @@ export default function RadarMap({
             )}
             <Marker position={[tm.current_lat, tm.current_lon]} icon={teamIcon}>
               <Popup>
-                <div className="text-xs text-gray-900 space-y-0.5">
-                  <div className="font-bold text-orange-700">
+                <div className="text-xs text-slate-900 dark:text-slate-100 space-y-0.5">
+                  <div className="font-bold text-orange-700 dark:text-orange-300">
                     {tm.team_code} — {tm.status}
                   </div>
                   <div>{tm.name}</div>
@@ -779,8 +779,8 @@ export default function RadarMap({
             }}
           >
             <Popup>
-              <div className="text-xs text-gray-900 space-y-0.5">
-                <div className="font-bold text-sky-700">
+              <div className="text-xs text-slate-900 dark:text-slate-100 space-y-0.5">
+                <div className="font-bold text-sky-700 dark:text-sky-300">
                   Reviewed Citizen Report ({rep.category})
                 </div>
                 <div>{rep.confirms_fire ? "Confirms visible fire/smoke" : "Does not confirm fire"}</div>

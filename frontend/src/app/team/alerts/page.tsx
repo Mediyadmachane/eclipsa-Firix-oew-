@@ -5,6 +5,7 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Bell, Check, CheckCheck, ExternalLink, RefreshCw, Search } from "lucide-react";
 import AppShell from "@/components/shared/AppShell";
+import GlassSelect from "@/components/shared/GlassSelect";
 import { oewApi } from "@/lib/api";
 import { useRequireRole } from "@/lib/auth";
 import type { AlertLog, Incident, NotificationItem, TeamDroneAlertItem } from "@/types/oew";
@@ -278,76 +279,77 @@ function TeamAlertsInner() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search alerts & notifications…"
-              className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 pl-8 pr-3 py-2"
+              className="w-full rounded-lg oew-glass-input pl-8 pr-3 py-2 text-xs text-slate-900 dark:text-slate-100"
             />
           </div>
-          <select
+          <GlassSelect
             value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-            className="rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-2.5 py-2"
-          >
-            <option value="ALL">All Categories</option>
-            {categories.map((c) => (
-              <option key={c} value={c} className="bg-white dark:bg-slate-900">
-                {c}
-              </option>
-            ))}
-          </select>
-          <select
+            onChange={setCategoryFilter}
+            aria-label="Filter by category"
+            className="w-full"
+            options={[
+              { value: "ALL", label: "All Categories" },
+              ...categories.map((c) => ({ value: c, label: c })),
+            ]}
+          />
+          <GlassSelect
             value={severityFilter}
-            onChange={(e) => setSeverityFilter(e.target.value)}
-            className="rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-2.5 py-2"
-          >
-            <option value="ALL">All Severities</option>
-            {["CRITICAL", "HIGH", "MEDIUM", "LOW"].map((s) => (
-              <option key={s} value={s} className="bg-white dark:bg-slate-900">
-                {s}
-              </option>
-            ))}
-          </select>
-          <select
+            onChange={setSeverityFilter}
+            aria-label="Filter by severity"
+            className="w-full"
+            options={[
+              { value: "ALL", label: "All Severities" },
+              ...["CRITICAL", "HIGH", "MEDIUM", "LOW"].map((s) => ({ value: s, label: s })),
+            ]}
+          />
+          <GlassSelect
             value={incidentFilter}
-            onChange={(e) => setIncidentFilter(e.target.value)}
-            className="rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-2.5 py-2"
-          >
-            <option value="ALL">All Incidents</option>
-            {incidents.map((inc) => (
-              <option key={inc.id} value={inc.id} className="bg-white dark:bg-slate-900">
-                {inc.incident_code} — {inc.name}
-              </option>
-            ))}
-          </select>
-          <select
+            onChange={setIncidentFilter}
+            aria-label="Filter by incident"
+            className="w-full"
+            options={[
+              { value: "ALL", label: "All Incidents" },
+              ...incidents.map((inc) => ({
+                value: String(inc.id),
+                label: `${inc.incident_code} — ${inc.name}`,
+              })),
+            ]}
+          />
+          <GlassSelect
             value={readFilter}
-            onChange={(e) => setReadFilter(e.target.value as "ALL" | "UNREAD" | "READ")}
-            className="rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-2.5 py-2"
-          >
-            <option value="ALL">Read Status: All</option>
-            <option value="UNREAD">Unread Notifications Only</option>
-            <option value="READ">Read Notifications Only</option>
-          </select>
-          <select
+            onChange={(val) => setReadFilter(val as "ALL" | "UNREAD" | "READ")}
+            aria-label="Filter by read status"
+            className="w-full"
+            options={[
+              { value: "ALL", label: "Read Status: All" },
+              { value: "UNREAD", label: "Unread Notifications Only" },
+              { value: "READ", label: "Read Notifications Only" },
+            ]}
+          />
+          <GlassSelect
             value={ackFilter}
-            onChange={(e) => setAckFilter(e.target.value as "ALL" | "UNACK" | "ACK")}
-            className="rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-2.5 py-2"
-          >
-            <option value="ALL">Ack Status: All</option>
-            <option value="UNACK">Unacknowledged Alerts</option>
-            <option value="ACK">Acknowledged Alerts</option>
-          </select>
+            onChange={(val) => setAckFilter(val as "ALL" | "UNACK" | "ACK")}
+            aria-label="Filter by acknowledgement status"
+            className="w-full"
+            options={[
+              { value: "ALL", label: "Ack Status: All" },
+              { value: "UNACK", label: "Unacknowledged Alerts" },
+              { value: "ACK", label: "Acknowledged Alerts" },
+            ]}
+          />
           <input
             type="date"
             value={dateFrom}
             onChange={(e) => setDateFrom(e.target.value)}
             title="From date"
-            className="rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-2.5 py-2"
+            className="rounded-lg oew-glass-input px-2.5 py-2 text-xs text-slate-900 dark:text-slate-100"
           />
           <input
             type="date"
             value={dateTo}
             onChange={(e) => setDateTo(e.target.value)}
             title="To date"
-            className="rounded-lg border border-slate-200 dark:border-white/15 bg-white/85 dark:bg-white/5 px-2.5 py-2"
+            className="rounded-lg oew-glass-input px-2.5 py-2 text-xs text-slate-900 dark:text-slate-100"
           />
         </div>
 
