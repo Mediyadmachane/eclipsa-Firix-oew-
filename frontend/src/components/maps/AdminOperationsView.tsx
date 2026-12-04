@@ -38,6 +38,22 @@ const RadarMap = dynamic(() => import("@/components/RadarMap"), {
   ),
 });
 
+function nearestDepotIdForIncident(inc: Incident | null, deps: UavDepot[]): string {
+  if (!inc || deps.length === 0) return deps[0]?.depot_id ?? "";
+  let best = deps[0].depot_id;
+  let bestDist = Infinity;
+  for (const d of deps) {
+    const dLat = d.latitude - inc.centroid_lat;
+    const dLon = (d.longitude - inc.centroid_lon) * Math.cos((inc.centroid_lat * Math.PI) / 180);
+    const dist = Math.hypot(dLat, dLon);
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = d.depot_id;
+    }
+  }
+  return best;
+}
+
 export default function AdminOperationsView() {
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [detections, setDetections] = useState<ThermalDetection[]>([]);
@@ -140,14 +156,23 @@ export default function AdminOperationsView() {
       setSummary(sum);
 
       setAllMissions(msns);
-      if (deps.length > 0 && !selectedDepotId) {
-        setSelectedDepotId(deps[0].depot_id);
-      }
-      if (msns.length > 0) {
-        setActiveMission(msns[0]);
-      }
       const nextInc =
         incs.find((x) => x.id === selectedIncident?.id) ?? incs[0] ?? null;
+      if (deps.length > 0 && !selectedDepotId) {
+        setSelectedDepotId(nearestDepotIdForIncident(nextInc, deps));
+      }
+      if (msns.length > 0) {
+        const incMatch =
+          msns.find(
+            (m) =>
+              nextInc &&
+              m.incident_id === nextInc.id &&
+              ["ACTIVE", "RETURNING", "PLANNED"].includes(m.status)
+          ) ??
+          msns.find((m) => nextInc && m.incident_id === nextInc.id) ??
+          msns[0];
+        setActiveMission(incMatch);
+      }
       setSelectedIncident(nextInc);
       if (nextInc) {
         await loadIncidentDetails(nextInc);
@@ -179,37 +204,81 @@ export default function AdminOperationsView() {
     }
     const token = getStoredToken();
     const qs = token ? `?token=${encodeURIComponent(token)}` : "";
+    let fallbackTimer: ReturnType<typeof setInterval> | null = null;
+    let wsClosed = false;
+
+    const applyTelemetry = (msg: Record<string, unknown>) => {
+      const patch = (m: UavMission): UavMission => ({
+        ...m,
+        status: String(msg.status ?? m.status),
+        current_phase: String(msg.phase ?? m.current_phase),
+        current_lat: Number(msg.lat ?? m.current_lat),
+        current_lon: Number(msg.lon ?? m.current_lon),
+        current_heading_deg: Number(msg.heading_deg ?? m.current_heading_deg),
+        current_ground_speed_kmh: Number(
+          msg.ground_speed_kmh ?? m.current_ground_speed_kmh
+        ),
+        current_battery_pct: Number(msg.battery_pct ?? m.current_battery_pct),
+        wind_speed_kmh: Number(msg.wind_speed_kmh ?? m.wind_speed_kmh),
+        downwind_bearing_deg: Number(
+          msg.downwind_bearing_deg ?? m.downwind_bearing_deg
+        ),
+        headwind_kmh: Number(msg.headwind_kmh ?? m.headwind_kmh),
+        crosswind_kmh: Number(msg.crosswind_kmh ?? m.crosswind_kmh),
+        achieved_coverage_pct: Number(msg.coverage_pct ?? m.achieved_coverage_pct),
+        current_waypoint_idx: Number(msg.waypoint_idx ?? m.current_waypoint_idx),
+        trail: Array.isArray(msg.trail) ? (msg.trail as number[][]) : m.trail,
+      });
+      setActiveMission((prev) =>
+        prev && prev.id === msg.mission_id ? patch(prev) : prev
+      );
+      setAllMissions((prev) =>
+        prev.map((m) => (m.id === msg.mission_id ? patch(m) : m))
+      );
+      if (
+        msg.status &&
+        ["COMPLETED", "GROUNDED", "ABORTED"].includes(String(msg.status))
+      ) {
+        void oewApi.decisions().then(setDecisions).catch(() => {});
+      }
+    };
+
+    const startHttpFallback = () => {
+      if (wsClosed || fallbackTimer) return;
+      fallbackTimer = setInterval(() => {
+        void oewApi
+          .tickMission(activeMission.id, 120)
+          .then((updated) => {
+            setActiveMission(updated);
+            setAllMissions((prev) =>
+              prev.map((m) => (m.id === updated.id ? updated : m))
+            );
+          })
+          .catch(() => {});
+      }, 2500);
+    };
+
     const ws = new WebSocket(`${WS_BASE}/uav/missions/${activeMission.id}/ws${qs}`);
     ws.onmessage = (event) => {
       try {
-        const msg = JSON.parse(event.data);
+        const msg = JSON.parse(event.data) as Record<string, unknown>;
         if (msg.error) return;
-        setActiveMission((prev) =>
-          prev
-            ? {
-                ...prev,
-                status: msg.status,
-                current_phase: msg.phase,
-                current_lat: msg.lat,
-                current_lon: msg.lon,
-                current_heading_deg: msg.heading_deg,
-                current_ground_speed_kmh: msg.ground_speed_kmh,
-                current_battery_pct: msg.battery_pct,
-                wind_speed_kmh: msg.wind_speed_kmh,
-                downwind_bearing_deg: msg.downwind_bearing_deg,
-                headwind_kmh: msg.headwind_kmh,
-                crosswind_kmh: msg.crosswind_kmh,
-                achieved_coverage_pct: msg.coverage_pct,
-                current_waypoint_idx: msg.waypoint_idx,
-                trail: msg.trail,
-              }
-            : prev
-        );
+        applyTelemetry(msg);
       } catch {
         // Ignore malformed frame
       }
     };
-    return () => ws.close();
+    ws.onerror = () => startHttpFallback();
+    ws.onclose = (ev) => {
+      if (!wsClosed && ev.code !== 1000 && ["ACTIVE", "RETURNING"].includes(activeMission.status)) {
+        startHttpFallback();
+      }
+    };
+    return () => {
+      wsClosed = true;
+      if (fallbackTimer) clearInterval(fallbackTimer);
+      ws.close();
+    };
   }, [activeMission?.id, activeMission?.status]);
 
   const { minTs, maxTs } = useMemo(() => {
@@ -243,6 +312,18 @@ export default function AdminOperationsView() {
   const handleSelectIncident = async (inc: Incident) => {
     setSelectedIncident(inc);
     setPlanPreview(null);
+    if (depots.length > 0) {
+      setSelectedDepotId(nearestDepotIdForIncident(inc, depots));
+    }
+    const matched =
+      allMissions.find(
+        (m) =>
+          m.incident_id === inc.id &&
+          ["ACTIVE", "RETURNING", "PLANNED"].includes(m.status)
+      ) ?? allMissions.find((m) => m.incident_id === inc.id);
+    if (matched) {
+      setActiveMission(matched);
+    }
     try {
       await loadIncidentDetails(inc);
     } catch (err) {
@@ -265,11 +346,16 @@ export default function AdminOperationsView() {
   const handleLaunchMission = async () => {
     if (!selectedIncident || !selectedDepotId) return;
     setBusy(true);
+    setErrorMsg(null);
     try {
       const m = await oewApi.createMission(selectedIncident.id, selectedDepotId);
       const finalM =
         m.feasibility_status !== "NO_GO" ? await oewApi.startMission(m.id) : m;
       setActiveMission(finalM);
+      setAllMissions((prev) => [finalM, ...prev.filter((x) => x.id !== finalM.id)]);
+      if (finalM.feasibility_status === "NO_GO") {
+        setErrorMsg(finalM.reasons?.[0] || "Mission is NO-GO from selected depot.");
+      }
       setDecisions(await oewApi.decisions());
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Failed to launch mission");
@@ -282,7 +368,11 @@ export default function AdminOperationsView() {
     if (!activeMission) return;
     setBusy(true);
     try {
-      setActiveMission(await oewApi.tickMission(activeMission.id, seconds));
+      const updated = await oewApi.tickMission(activeMission.id, seconds);
+      setActiveMission(updated);
+      setAllMissions((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed to step UAV simulation");
     } finally {
       setBusy(false);
     }
@@ -292,7 +382,9 @@ export default function AdminOperationsView() {
     if (!activeMission) return;
     setBusy(true);
     try {
-      setActiveMission(await oewApi.abortMission(activeMission.id));
+      const aborted = await oewApi.abortMission(activeMission.id);
+      setActiveMission(aborted);
+      setAllMissions((prev) => prev.map((m) => (m.id === aborted.id ? aborted : m)));
       setDecisions(await oewApi.decisions());
     } finally {
       setBusy(false);

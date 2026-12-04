@@ -54,22 +54,28 @@ interface OperationsDrawerProps {
 const UAV_MISSION_STEPS = [
   "STANDBY",
   "OUTBOUND",
-  "PERIMETER",
-  "SCAN_AREA",
-  "SURVEY",
-  "RETURNING",
+  "SCANNING",
+  "RTB",
   "LANDED",
 ] as const;
 
 function stepIndexForMission(m: UavMission): number {
   const phase = (m.current_phase || "").toUpperCase();
-  if (m.status === "COMPLETED" || phase === "LANDED") return 6;
-  if (m.status === "RETURNING" || phase.includes("RTB") || phase.includes("RETURN")) return 5;
-  if (phase.includes("SURVEY")) return 4;
-  if (phase.includes("SCAN")) return 3;
-  if (phase.includes("PERIMETER") || phase.includes("ARRIV")) return 2;
+  if (m.status === "COMPLETED" || phase === "LANDED") return 4;
+  if (m.status === "RETURNING" || phase.includes("RTB") || phase.includes("RETURN")) return 3;
+  if (phase.includes("SCAN") || phase.includes("REROUTE") || phase.includes("SURVEY")) return 2;
   if (m.status === "ACTIVE" || phase.includes("OUTBOUND")) return 1;
   return 0;
+}
+
+function approxDistKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const r = 6371;
+  const p1 = (lat1 * Math.PI) / 180;
+  const p2 = (lat2 * Math.PI) / 180;
+  const dp = ((lat2 - lat1) * Math.PI) / 180;
+  const dl = ((lon2 - lon1) * Math.PI) / 180;
+  const a = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
+  return r * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
 export default function OperationsDrawer({
@@ -213,11 +219,17 @@ export default function OperationsDrawer({
               onChange={(e) => onSelectDepotId(e.target.value)}
               className="w-full bg-gray-800 border border-gray-700 rounded-lg px-2.5 py-1.5 text-gray-100"
             >
-              {depots.map((d) => (
-                <option key={d.depot_id} value={d.depot_id}>
-                  {d.depot_id} — {d.name}
-                </option>
-              ))}
+              {depots.map((d) => {
+                const dist = selectedIncident
+                  ? ` (${approxDistKm(d.latitude, d.longitude, selectedIncident.centroid_lat, selectedIncident.centroid_lon).toFixed(0)} km)`
+                  : "";
+                return (
+                  <option key={d.depot_id} value={d.depot_id}>
+                    {d.depot_id} — {d.name}
+                    {dist}
+                  </option>
+                );
+              })}
             </select>
           </div>
 
@@ -280,7 +292,7 @@ export default function OperationsDrawer({
                     WP {activeMission.current_waypoint_idx}/{activeMission.waypoints?.length ?? 0}
                   </span>
                 </div>
-                <div className="grid grid-cols-7 gap-1">
+                <div className="grid grid-cols-5 gap-1">
                   {UAV_MISSION_STEPS.map((st, idx) => {
                     const activeIdx = stepIndexForMission(activeMission);
                     const done = idx <= activeIdx;
@@ -296,6 +308,18 @@ export default function OperationsDrawer({
                   })}
                 </div>
               </div>
+
+              {activeMission.reasons && activeMission.reasons.length > 0 && (
+                <div
+                  className={`text-[10px] rounded px-2 py-1 border ${
+                    activeMission.status === "NO_GO" || activeMission.status === "GROUNDED"
+                      ? "bg-red-950/40 border-red-500/40 text-red-200"
+                      : "bg-gray-900/60 border-gray-700/60 text-gray-300"
+                  }`}
+                >
+                  {activeMission.reasons[0]}
+                </div>
+              )}
 
               {/* Battery gauge with RTB Reserve marker */}
               <div>

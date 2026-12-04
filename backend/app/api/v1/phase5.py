@@ -5,7 +5,7 @@ import json
 import uuid
 from collections.abc import AsyncGenerator
 
-from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -31,6 +31,7 @@ from app.schemas.phase5 import (
 )
 
 router = APIRouter(tags=["phase5-uav"], dependencies=[Depends(require_roles("ADMIN"))])
+ws_router = APIRouter(tags=["phase5-uav-ws"])
 
 
 def _resolve_depot(db: Session, depot_ref: str | int) -> UavDepot:
@@ -227,20 +228,24 @@ def list_uav_decisions(
     ]
 
 
-@router.get("/uav/missions/{mission_id}/stream")
-async def stream_uav_telemetry_sse(mission_id: int) -> StreamingResponse:
+@ws_router.get("/uav/missions/{mission_id}/stream")
+async def stream_uav_telemetry_sse(
+    mission_id: int, request: Request, db: Session = Depends(get_db)
+) -> StreamingResponse:
+    if authenticate_ws_token(request, db, ("ADMIN",)) is None:  # type: ignore[arg-type]
+        raise HTTPException(status_code=401, detail="Admin token required")
     cfg = get_settings()
 
     async def _gen() -> AsyncGenerator[str, None]:
         for _ in range(120):
-            with SessionLocal() as db:
-                m = db.get(UavMission, mission_id)
+            with SessionLocal() as sdb:
+                m = sdb.get(UavMission, mission_id)
                 if m is None:
                     yield 'event: error\ndata: {"detail": "Mission not found"}\n\n'
                     return
                 if m.status in ("ACTIVE", "RETURNING"):
                     m = step_mission(
-                        db,
+                        sdb,
                         m,
                         sim_seconds=cfg.UAV_SIM_TICK_SECONDS * cfg.UAV_SIM_TIME_MULTIPLIER,
                     )
@@ -253,7 +258,7 @@ async def stream_uav_telemetry_sse(mission_id: int) -> StreamingResponse:
     return StreamingResponse(_gen(), media_type="text/event-stream")
 
 
-@router.websocket("/uav/missions/{mission_id}/ws")
+@ws_router.websocket("/uav/missions/{mission_id}/ws")
 async def uav_telemetry_ws(websocket: WebSocket, mission_id: int) -> None:
     with SessionLocal() as db:
         auth_user = authenticate_ws_token(websocket, db, ("ADMIN",))

@@ -3,10 +3,11 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 from fastapi.testclient import TestClient
-from shapely.geometry import Polygon
+from shapely.geometry import Point, Polygon
 from sqlalchemy.orm import Session
+from starlette.websockets import WebSocketDisconnect
 
-from app.models import Incident
+from app.models import Incident, UavDepot
 
 
 def _seed_incident(db: Session, code: str = "INC-RBAC-1") -> Incident:
@@ -307,3 +308,41 @@ def test_situation_report_and_realtime_auth(
     body = rep.json()
     assert body["incident"]["incident_code"] == "INC-SITREP-1"
     assert isinstance(body["spread_projections_estimated"], list)
+
+    # UAV WebSocket accepts ?token= for ADMIN (not HTTPBearer blocked) and rejects CITIZEN
+    depot = UavDepot(
+        depot_id="DEPOT-TIZI",
+        name="Tizi Test Airfield",
+        latitude=36.7118,
+        longitude=4.0459,
+        geom=Point(4.0459, 36.7118),
+        uav_model="SIM-UAV",
+        max_battery_min=55.0,
+        cruise_airspeed_kmh=65.0,
+        sensor_swath_m=500.0,
+        max_safe_wind_kmh=42.0,
+        mandatory_rtb_reserve_pct=20.0,
+    )
+    db_session.add(depot)
+    db_session.commit()
+    m_res = client.post(
+        "/api/v1/uav/missions",
+        json={"incident_id": inc.id, "depot_id": "DEPOT-TIZI"},
+    )
+    assert m_res.status_code == 200
+    mid = m_res.json()["id"]
+    client.post(f"/api/v1/uav/missions/{mid}/start")
+
+    admin_tok = client.headers["Authorization"].split(" ", 1)[1]
+    c_tok = reg.json()["access_token"]
+    try:
+        with anon_client.websocket_connect(f"/api/v1/uav/missions/{mid}/ws?token={c_tok}") as ws:
+            ws.receive_json()
+        raise AssertionError("Citizen must not connect to UAV WebSocket")
+    except WebSocketDisconnect as exc:
+        assert exc.code == 1008
+
+    with anon_client.websocket_connect(f"/api/v1/uav/missions/{mid}/ws?token={admin_tok}") as ws:
+        frame = ws.receive_json()
+        assert frame["mission_id"] == mid
+        assert frame["simulated"] is True

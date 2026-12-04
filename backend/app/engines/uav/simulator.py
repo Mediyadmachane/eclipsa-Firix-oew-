@@ -183,6 +183,8 @@ def step_mission(
         mission.headwind_kmh = leg.headwind_kmh
         mission.crosswind_kmh = leg.crosswind_kmh
         mission.current_phase = target["phase"]
+        if target["phase"] == "RTB":
+            mission.status = "RETURNING"
 
         if not leg.feasible or leg.ground_speed_kmh <= 0:
             # Wind exceeds airspeed -> abort/ground
