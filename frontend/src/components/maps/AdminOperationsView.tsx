@@ -14,7 +14,6 @@ import type {
   AlertLog,
   AlertStats,
   DashboardSummary,
-  DecisionLog,
   EmergencyTeam,
   EonetEvent,
   Geofence,
@@ -85,7 +84,6 @@ export default function AdminOperationsView() {
     wind_speed_kmh: number;
     downwind_bearing_deg: number;
   } | null>(null);
-  const [decisions, setDecisions] = useState<DecisionLog[]>([]);
 
   const selectedIncidentIdRef = useRef<number | null>(null);
   const selectedDepotIdRef = useRef<string>("");
@@ -146,7 +144,7 @@ export default function AdminOperationsView() {
   const refreshAll = useCallback(async () => {
     setErrorMsg(null);
     try {
-      const [h, detRes, hs, incs, evRes, gfs, deps, alr, stats, msns, decs, tms, sum] =
+      const [h, detRes, hs, incs, evRes, gfs, deps, alr, stats, msns, tms, sum] =
         await Promise.all([
           oewApi.health(),
           oewApi.detections(5000),
@@ -158,7 +156,6 @@ export default function AdminOperationsView() {
           oewApi.alerts(100),
           oewApi.alertStats(),
           oewApi.missions(),
-          oewApi.decisions(),
           oewApi.teams(),
           oewApi.dashboardSummary(),
         ]);
@@ -171,7 +168,6 @@ export default function AdminOperationsView() {
       setDepots(deps);
       setAlerts(alr);
       setAlertStats(stats);
-      setDecisions(decs);
       setTeams(tms);
       setSummary(sum);
 
@@ -264,12 +260,6 @@ export default function AdminOperationsView() {
       setAllMissions((prev) =>
         prev.map((m) => (m.id === msg.mission_id ? patch(m) : m))
       );
-      if (
-        msg.status &&
-        ["COMPLETED", "GROUNDED", "ABORTED"].includes(String(msg.status))
-      ) {
-        void oewApi.decisions().then(setDecisions).catch(() => {});
-      }
     };
 
     const startHttpFallback = () => {
@@ -373,54 +363,6 @@ export default function AdminOperationsView() {
       setPlanPreview(await oewApi.planUav(selectedIncident.id, selectedDepotId));
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Failed to plan UAV route");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleLaunchMission = async () => {
-    if (!selectedIncident || !selectedDepotId) return;
-    setBusy(true);
-    setErrorMsg(null);
-    try {
-      const m = await oewApi.createMission(selectedIncident.id, selectedDepotId);
-      const finalM =
-        m.feasibility_status !== "NO_GO" ? await oewApi.startMission(m.id) : m;
-      setActiveMission(finalM);
-      setAllMissions((prev) => [finalM, ...prev.filter((x) => x.id !== finalM.id)]);
-      if (finalM.feasibility_status === "NO_GO") {
-        setErrorMsg(finalM.reasons?.[0] || "Mission is NO-GO from selected depot.");
-      }
-      setDecisions(await oewApi.decisions());
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to launch mission");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleTickMission = async (seconds: number) => {
-    if (!activeMission) return;
-    setBusy(true);
-    try {
-      const updated = await oewApi.tickMission(activeMission.id, seconds);
-      setActiveMission(updated);
-      setAllMissions((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to step UAV simulation");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleAbortMission = async () => {
-    if (!activeMission) return;
-    setBusy(true);
-    try {
-      const aborted = await oewApi.abortMission(activeMission.id);
-      setActiveMission(aborted);
-      setAllMissions((prev) => prev.map((m) => (m.id === aborted.id ? aborted : m)));
-      setDecisions(await oewApi.decisions());
     } finally {
       setBusy(false);
     }
@@ -710,16 +652,11 @@ export default function AdminOperationsView() {
             onSelectIncident={handleSelectIncident}
             onSelectDepotId={handleSelectDepotId}
             planPreview={planPreview}
-            activeMission={activeMission}
             alerts={alerts}
             alertStats={alertStats}
-            decisions={decisions}
             teams={teams}
             busy={busy}
             onPreviewPlan={handlePreviewPlan}
-            onLaunchMission={handleLaunchMission}
-            onTickMission={handleTickMission}
-            onAbortMission={handleAbortMission}
             onInjectEvent={handleInjectEvent}
             onAcknowledgeAlert={handleAcknowledgeAlert}
             onResolveAlert={handleResolveAlert}
