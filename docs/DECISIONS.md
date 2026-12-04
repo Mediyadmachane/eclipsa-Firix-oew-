@@ -40,3 +40,9 @@ All assumptions, coordinate conventions, thresholds, and non-obvious trade-offs 
 - **Reason**: Meteorological datasets (ERA5/Open-Meteo/NOAA) report wind *from* direction by default (e.g. 236° WSW blowing ENE toward 56° across North Africa/Mediterranean). Exposing one config flag lets operators flip immediately if an incoming wind grid uses `"to"` vectors.
 - **Operational Disclaimer**: Spread rate `R = R0 * (1 + 0.08*wind_kmh) * (1 + 0.03*slope_deg) * (0.5 + fuel_dryness_index)` with `R0 = 0.5 km/h` and elliptical `LB = 1 + 0.1*wind_kmh` is a simplified, non-validated operational projection (not a physics-grade Rothermel/FARSITE simulation).
 
+## DEC-007: UAV Route Orientation & Battery Energy Model (SIMULATED)
+- **Decision**: Boustrophedon coverage lanes are oriented parallel to the **long axis** of the incident footprint's minimum rotated rectangle, with lane spacing `sensor_swath_m * (1 - 0.15)`. Battery draw is linear in flight time (`100% / max_battery_min` per minute), evaluated per leg using the exact wind triangle ground speed and checked at every waypoint for safe RTB against the wind plus `mandatory_rtb_reserve_pct`.
+- **Alternatives**: Fixed North-South / East-West lanes or crosswind-only lanes.
+- **Reason**: Long-axis orientation minimizes turnaround count and total non-scanning turning overhead on elongated wind-driven fire footprints, while the wind-triangle check accounts for headwind/tailwind asymmetry on every scan and RTB leg. All UAV operations are SIMULATED only.
+
+

@@ -10,6 +10,7 @@ from app.models.ingestion import (
     WindTerrainGrid,
 )
 from app.models.spread import SpreadProjection, ThreatAssessment
+from app.models.uav import DecisionLog, UavMission
 
 __all__ = [
     "ImportBatch",
@@ -26,4 +27,6 @@ __all__ = [
     "ThreatAssessment",
     "AlertState",
     "AlertLog",
+    "UavMission",
+    "DecisionLog",
 ]
