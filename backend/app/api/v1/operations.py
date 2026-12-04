@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.geo import haversine_km
+from app.core.realtime import event_broker
 from app.core.security import get_current_user, get_user_membership, record_audit_log, require_roles
 from app.db.session import get_db
 from app.engines.alerts import emit_operational_alert
@@ -209,6 +210,18 @@ def create_intervention(
     )
     db.commit()
     db.refresh(iv)
+    event_broker.publish(
+        "INTERVENTION_ASSIGNED",
+        {
+            "intervention_id": iv.id,
+            "incident_id": inc.id,
+            "incident_code": inc.incident_code,
+            "team_id": tm.id,
+            "team_code": tm.team_code,
+        },
+        target_roles={"ADMIN", "EMERGENCY_TEAM"},
+        target_team_id=tm.id,
+    )
     return _intervention_to_out(db, iv)
 
 
@@ -305,6 +318,12 @@ def update_intervention_status(
     )
     db.commit()
     db.refresh(iv)
+    event_broker.publish(
+        "INTERVENTION_STATUS",
+        {"intervention_id": iv.id, "status": iv.status, "team_id": iv.team_id},
+        target_roles={"ADMIN", "EMERGENCY_TEAM"},
+        target_team_id=iv.team_id,
+    )
     return _intervention_to_out(db, iv)
 
 

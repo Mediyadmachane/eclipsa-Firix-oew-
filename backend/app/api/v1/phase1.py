@@ -9,6 +9,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.core.realtime import response_cache
 from app.core.security import require_roles
 from app.db.session import get_db
 from app.models import (
@@ -270,12 +271,15 @@ def list_wind_grid(
     dependencies=[Depends(_require_ops)],
 )
 def list_geofences(db: Session = Depends(get_db)) -> list[GeofenceOut]:
+    cached = response_cache.get("phase1:geofences")
+    if cached is not None:
+        return cached
     rows = (
         db.execute(select(Geofence).order_by(Geofence.priority_rank.asc(), Geofence.id.asc()))
         .scalars()
         .all()
     )
-    return [
+    out = [
         GeofenceOut(
             id=r.id,
             zone_id=r.zone_id,
@@ -287,6 +291,8 @@ def list_geofences(db: Session = Depends(get_db)) -> list[GeofenceOut]:
         )
         for r in rows
     ]
+    response_cache.set("phase1:geofences", out, ttl_seconds=15.0)
+    return out
 
 
 @router.get(
@@ -295,8 +301,11 @@ def list_geofences(db: Session = Depends(get_db)) -> list[GeofenceOut]:
     dependencies=[Depends(_require_admin)],
 )
 def list_depots(db: Session = Depends(get_db)) -> list[UavDepotOut]:
+    cached = response_cache.get("phase1:depots")
+    if cached is not None:
+        return cached
     rows = db.execute(select(UavDepot).order_by(UavDepot.id.asc())).scalars().all()
-    return [
+    out = [
         UavDepotOut(
             id=r.id,
             depot_id=r.depot_id,
@@ -312,6 +321,8 @@ def list_depots(db: Session = Depends(get_db)) -> list[UavDepotOut]:
         )
         for r in rows
     ]
+    response_cache.set("phase1:depots", out, ttl_seconds=15.0)
+    return out
 
 
 @router.get(

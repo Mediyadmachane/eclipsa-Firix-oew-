@@ -2,10 +2,11 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.realtime import auth_rate_limiter
 from app.core.security import (
     create_access_token,
     get_current_user,
@@ -50,7 +51,14 @@ def user_to_out(db: Session, user: User) -> UserOut:
 
 
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
-def register_citizen(req: RegisterCitizenRequest, db: Session = Depends(get_db)) -> TokenResponse:
+def register_citizen(
+    req: RegisterCitizenRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> TokenResponse:
+    client_host = request.client.host if request.client else "local"
+    if not auth_rate_limiter.allow(f"reg:{client_host}"):
+        raise HTTPException(status_code=429, detail="Too many registration requests; wait 1 min.")
     email_norm = req.email.strip().lower()
     if "@" not in email_norm:
         raise HTTPException(status_code=422, detail="Valid email address required")
@@ -86,7 +94,14 @@ def register_citizen(req: RegisterCitizenRequest, db: Session = Depends(get_db))
 
 
 @router.post("/login", response_model=TokenResponse)
-def login(req: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse:
+def login(
+    req: LoginRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> TokenResponse:
+    client_host = request.client.host if request.client else "local"
+    if not auth_rate_limiter.allow(f"login:{client_host}"):
+        raise HTTPException(status_code=429, detail="Too many login attempts; wait 1 min.")
     email_norm = req.email.strip().lower()
     user = db.execute(select(User).where(User.email == email_norm)).scalar_one_or_none()
     if user is None or not verify_password(req.password, user.password_hash):

@@ -21,6 +21,7 @@ import {
   getSearchAreaCookie,
   setDeviceLocationCookie,
 } from "@/lib/cookies";
+import { useRealtimeStream } from "@/lib/realtime";
 import type {
   PublicCitizenReportItem,
   PublicDangerZone,
@@ -92,6 +93,15 @@ export default function CitizenPublicMapPage() {
       void loadAll();
     }
   }, [authorized]);
+
+  useRealtimeStream(authorized, (evt) => {
+    if (
+      evt.type === "PUBLIC_WARNING_PUBLISHED" ||
+      evt.type === "PUBLIC_WARNING_WITHDRAWN"
+    ) {
+      void loadAll();
+    }
+  });
 
   const handleUseGps = () => {
     if (!navigator.geolocation) {
@@ -276,6 +286,27 @@ export default function CitizenPublicMapPage() {
                 plannedWaypoints={[]}
                 publicMode={true}
                 publicZones={zones}
+                deviceCircle={
+                  matchedAlerts?.device_cookie
+                    ? {
+                        lat: matchedAlerts.device_cookie.lat,
+                        lon: matchedAlerts.device_cookie.lon,
+                        radius_km: matchedAlerts.device_cookie.radius_km,
+                      }
+                    : null
+                }
+                searchCircle={
+                  matchedAlerts?.search_area_cookie &&
+                  matchedAlerts.search_area_cookie.lat != null &&
+                  matchedAlerts.search_area_cookie.lon != null
+                    ? {
+                        label: matchedAlerts.search_area_cookie.label,
+                        lat: matchedAlerts.search_area_cookie.lat,
+                        lon: matchedAlerts.search_area_cookie.lon,
+                        radius_km: matchedAlerts.search_area_cookie.radius_km,
+                      }
+                    : null
+                }
                 layers={{
                   detections: false,
                   noise: false,

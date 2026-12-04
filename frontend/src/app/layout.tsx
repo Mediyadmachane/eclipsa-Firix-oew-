@@ -7,6 +7,7 @@ export const metadata: Metadata = {
   title: "Orbital Earth-Watch (OEW) — Wildfire Radar & Simulated UAV Command",
   description:
     "Space-to-ground wildfire hazard radar and simulated UAV reconnaissance platform for Algeria & Mediterranean.",
+  manifest: "/manifest.json",
 };
 
 export default function RootLayout({

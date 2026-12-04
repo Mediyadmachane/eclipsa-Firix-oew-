@@ -25,6 +25,10 @@ import {
   setDeviceLocationCookie,
   setSearchAreaCookie,
 } from "@/lib/cookies";
+import {
+  requestNotificationPermission,
+  useRealtimeStream,
+} from "@/lib/realtime";
 import type { PublicMatchedAlertsResponse, PublicWarningItem } from "@/types/oew";
 
 const AREA_PRESETS: Array<{ label: string; lat: number; lon: number }> = [
@@ -53,6 +57,10 @@ export default function CitizenAlertsPage() {
 
   const [matched, setMatched] = useState<PublicMatchedAlertsResponse | null>(null);
   const [allWarnings, setAllWarnings] = useState<PublicWarningItem[]>([]);
+  const [geoResults, setGeoResults] = useState<
+    Array<{ display_name: string; lat: number; lon: number }>
+  >([]);
+  const [pushStatus, setPushStatus] = useState<string>("default");
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -95,10 +103,49 @@ export default function CitizenAlertsPage() {
   }, []);
 
   useEffect(() => {
+    if (typeof window !== "undefined" && "Notification" in window) {
+      setPushStatus(Notification.permission);
+    }
     if (authorized) {
       void syncFromCookiesAndFetch();
     }
   }, [authorized, syncFromCookiesAndFetch]);
+
+  useRealtimeStream(authorized, (evt) => {
+    if (
+      evt.type === "PUBLIC_WARNING_PUBLISHED" ||
+      evt.type === "PUBLIC_WARNING_WITHDRAWN"
+    ) {
+      void syncFromCookiesAndFetch();
+    }
+  });
+
+  const handleEnablePush = async () => {
+    const res = await requestNotificationPermission();
+    setPushStatus(res);
+    if (res === "granted") {
+      setFeedback("Browser push alerts enabled for nearby published warnings.");
+    } else {
+      setError(`Browser notification status: ${res}`);
+    }
+  };
+
+  const handleGeocodeSearch = async () => {
+    if (!searchLabel.trim() || searchLabel.trim().length < 2) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const items = await oewApi.geocode(searchLabel.trim());
+      setGeoResults(items);
+      if (items.length === 0) {
+        setError("No coordinates found for that location name; try another query.");
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Geocoding lookup failed.");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const handleDetectDeviceGps = () => {
     if (!navigator.geolocation) {
@@ -266,6 +313,18 @@ export default function CitizenAlertsPage() {
             </p>
           </div>
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handleEnablePush()}
+              className={`flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs ${
+                pushStatus === "granted"
+                  ? "border-emerald-500/40 bg-emerald-950/30 text-emerald-300"
+                  : "border-amber-500/40 bg-amber-950/30 text-amber-200 hover:bg-amber-900/40"
+              }`}
+            >
+              <BellRing className="h-3.5 w-3.5" />
+              {pushStatus === "granted" ? "Browser Push On" : "Enable Browser Push"}
+            </button>
             <Link
               href="/user/map"
               className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-200 hover:bg-slate-800"
@@ -423,13 +482,41 @@ export default function CitizenAlertsPage() {
               <label className="mb-1 block text-[11px] text-slate-400">
                 Search Area Name / Region Keyword
               </label>
-              <input
-                type="text"
-                value={searchLabel}
-                onChange={(e) => setSearchLabel(e.target.value)}
-                placeholder="e.g. Tizi Ouzou, Kabylie, El Tarf…"
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-100"
-              />
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={searchLabel}
+                  onChange={(e) => setSearchLabel(e.target.value)}
+                  placeholder="e.g. Tizi Ouzou, Kabylie, El Tarf…"
+                  className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-100"
+                />
+                <button
+                  type="button"
+                  disabled={busy || searchLabel.trim().length < 2}
+                  onClick={() => void handleGeocodeSearch()}
+                  className="rounded-lg border border-amber-500/40 bg-amber-950/30 px-2.5 py-1.5 text-[11px] font-semibold text-amber-200 hover:bg-amber-900/40 disabled:opacity-50"
+                >
+                  Lookup GPS
+                </button>
+              </div>
+              {geoResults.length > 0 && (
+                <div className="mt-1.5 space-y-1 rounded-lg border border-slate-800 bg-slate-950 p-1.5">
+                  {geoResults.map((g, i) => (
+                    <button
+                      key={`${g.lat}-${g.lon}-${i}`}
+                      type="button"
+                      onClick={() => {
+                        setSearchLat(g.lat.toFixed(5));
+                        setSearchLon(g.lon.toFixed(5));
+                        setGeoResults([]);
+                      }}
+                      className="block w-full truncate rounded px-2 py-1 text-left text-[11px] text-slate-200 hover:bg-slate-800"
+                    >
+                      {g.display_name} ({g.lat.toFixed(3)}, {g.lon.toFixed(3)})
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
             <div className="grid grid-cols-3 gap-2">
               <div>

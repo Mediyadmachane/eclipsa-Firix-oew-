@@ -15,6 +15,13 @@ import {
 import AppShell from "@/components/shared/AppShell";
 import { useRequireRole } from "@/lib/auth";
 import { oewApi } from "@/lib/api";
+import {
+  enqueueOfflineItem,
+  flushOfflineQueue,
+  getOfflineQueue,
+  type OfflineQueueItem,
+} from "@/lib/offlineQueue";
+import { useRealtimeStream } from "@/lib/realtime";
 import type {
   EmergencyTeam,
   EonetEvent,
@@ -68,6 +75,14 @@ export default function TeamDashboardPage() {
   const [snapshots, setSnapshots] = useState<IncidentSnapshot[]>([]);
   const [spreadHorizons, setSpreadHorizons] = useState<SpreadHorizon[]>([]);
   const [threats, setThreats] = useState<Threat[]>([]);
+  const [liveWind, setLiveWind] = useState<{
+    lat: number;
+    lon: number;
+    wind_speed_kmh: number;
+    downwind_bearing_deg: number;
+  } | null>(null);
+  const [offlineQueue, setOfflineQueue] = useState<OfflineQueueItem[]>([]);
+  const [isOnline, setIsOnline] = useState(true);
 
   const [basemap, setBasemap] = useState<"dark" | "satellite">("dark");
   const [reqIncidentId, setReqIncidentId] = useState<string>("");
@@ -92,6 +107,17 @@ export default function TeamDashboardPage() {
       setSnapshots(snaps);
       setSpreadHorizons(sp.horizons);
       setThreats(th.threats);
+      oewApi
+        .liveWind(inc.centroid_lat, inc.centroid_lon)
+        .then((w) =>
+          setLiveWind({
+            lat: inc.centroid_lat,
+            lon: inc.centroid_lon,
+            wind_speed_kmh: w.wind_speed_kmh,
+            downwind_bearing_deg: w.downwind_bearing_deg,
+          })
+        )
+        .catch(() => setLiveWind(null));
     } catch {
       // Optional context load
     }
@@ -140,11 +166,43 @@ export default function TeamDashboardPage() {
   };
 
   useEffect(() => {
+    setOfflineQueue(getOfflineQueue());
+    if (typeof window !== "undefined") {
+      setIsOnline(navigator.onLine);
+      const handleOnline = () => {
+        setIsOnline(true);
+        void flushOfflineQueue().then((res) => {
+          setOfflineQueue(res.remaining);
+          if (res.synced > 0) {
+            setFeedback(`Synced ${res.synced} queued field update(s).`);
+            void loadAll();
+          }
+        });
+      };
+      const handleOffline = () => setIsOnline(false);
+      window.addEventListener("online", handleOnline);
+      window.addEventListener("offline", handleOffline);
+      return () => {
+        window.removeEventListener("online", handleOnline);
+        window.removeEventListener("offline", handleOffline);
+      };
+    }
+    return undefined;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
     if (authorized) {
       void loadAll();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authorized]);
+
+  useRealtimeStream(authorized, (evt) => {
+    if (evt.type === "INTERVENTION_ASSIGNED" || evt.type === "INTERVENTION_STATUS") {
+      void loadAll();
+    }
+  });
 
   const canAdvanceStatus =
     Boolean(membership?.is_leader) || user?.role === "ADMIN";
@@ -153,16 +211,38 @@ export default function TeamDashboardPage() {
     setBusy(true);
     setError(null);
     setFeedback(null);
-    try {
-      await oewApi.updateInterventionStatus(
-        item.id,
-        nextStatus,
-        `Status advanced to ${nextStatus} by field team`
+    const comment = `Status advanced to ${nextStatus} by field team`;
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setOfflineQueue(
+        enqueueOfflineItem({
+          kind: "UPDATE_STATUS",
+          intervention_id: item.id,
+          status: nextStatus,
+          comment,
+        })
       );
+      setFeedback(`Offline mode: queued ${nextStatus} update for auto-sync.`);
+      setBusy(false);
+      return;
+    }
+    try {
+      await oewApi.updateInterventionStatus(item.id, nextStatus, comment);
       setFeedback(`Intervention #${item.id} updated to ${nextStatus}.`);
       await loadAll();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Status update failed.");
+      if (err instanceof TypeError) {
+        setOfflineQueue(
+          enqueueOfflineItem({
+            kind: "UPDATE_STATUS",
+            intervention_id: item.id,
+            status: nextStatus,
+            comment,
+          })
+        );
+        setFeedback(`Connection interrupted: queued ${nextStatus} update for sync.`);
+      } else {
+        setError(err instanceof Error ? err.message : "Status update failed.");
+      }
     } finally {
       setBusy(false);
     }
@@ -174,6 +254,22 @@ export default function TeamDashboardPage() {
     setBusy(true);
     setError(null);
     setFeedback(null);
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setOfflineQueue(
+        enqueueOfflineItem({
+          kind: "SUBMIT_FIELD_REPORT",
+          intervention_id: Number(reportInterventionId),
+          category: reportCategory,
+          description: reportDescription,
+          notes: reportNotes || undefined,
+        })
+      );
+      setReportDescription("");
+      setReportNotes("");
+      setFeedback("Offline mode: field observation queued for sync.");
+      setBusy(false);
+      return;
+    }
     try {
       await oewApi.submitFieldReport(Number(reportInterventionId), {
         category: reportCategory,
@@ -185,7 +281,22 @@ export default function TeamDashboardPage() {
       setFeedback("Field observation report submitted for Admin review.");
       await loadAll();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to submit field report.");
+      if (err instanceof TypeError) {
+        setOfflineQueue(
+          enqueueOfflineItem({
+            kind: "SUBMIT_FIELD_REPORT",
+            intervention_id: Number(reportInterventionId),
+            category: reportCategory,
+            description: reportDescription,
+            notes: reportNotes || undefined,
+          })
+        );
+        setReportDescription("");
+        setReportNotes("");
+        setFeedback("Connection interrupted: field report queued locally.");
+      } else {
+        setError(err instanceof Error ? err.message : "Failed to submit field report.");
+      }
     } finally {
       setBusy(false);
     }
@@ -260,6 +371,32 @@ export default function TeamDashboardPage() {
           </div>
         </div>
 
+        {(!isOnline || offlineQueue.length > 0) && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/40 bg-amber-950/30 px-4 py-2.5 text-xs text-amber-200">
+            <span>
+              {!isOnline ? "Offline field mode active" : "Pending queued actions"}:{" "}
+              {offlineQueue.length} item(s) saved locally for sync.
+            </span>
+            {offlineQueue.length > 0 && isOnline && (
+              <button
+                type="button"
+                onClick={() =>
+                  void flushOfflineQueue().then((res) => {
+                    setOfflineQueue(res.remaining);
+                    if (res.synced > 0) {
+                      setFeedback(`Synced ${res.synced} queued item(s).`);
+                      void loadAll();
+                    }
+                  })
+                }
+                className="rounded bg-amber-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-amber-500"
+              >
+                Sync Now
+              </button>
+            )}
+          </div>
+        )}
+
         {feedback && (
           <div className="rounded-lg border border-emerald-500/40 bg-emerald-950/40 px-4 py-2.5 text-xs text-emerald-200">
             {feedback}
@@ -298,6 +435,7 @@ export default function TeamDashboardPage() {
                 depots={[]}
                 teams={teams}
                 activeMission={null}
+                liveWind={liveWind}
                 plannedWaypoints={[]}
                 hideUav={true}
                 layers={{

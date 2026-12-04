@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { oewApi } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { triggerBrowserNotification, useRealtimeStream } from "@/lib/realtime";
 import type { NotificationItem, UserRole } from "@/types/oew";
 
 interface NavItem {
@@ -84,6 +85,21 @@ export default function AppShell({
       .catch(() => {});
   }, [user, pathname]);
 
+  useRealtimeStream(Boolean(user), (evt) => {
+    oewApi
+      .notifications()
+      .then(setNotifications)
+      .catch(() => {});
+    if (evt.type === "PUBLIC_WARNING_PUBLISHED") {
+      const title = String(evt.payload.title || "Wildfire Public Warning");
+      const area = String(evt.payload.area_summary || "Active Warning Area");
+      triggerBrowserNotification(`OEW Alert: ${title}`, area);
+    } else if (evt.type === "INTERVENTION_ASSIGNED") {
+      const code = String(evt.payload.incident_code || "");
+      triggerBrowserNotification("New Emergency Dispatch", `Assigned to ${code}`);
+    }
+  });
+
   const unreadCount = notifications.filter((n) => !n.is_read).length;
   const items = navForRole(user?.role);
 
@@ -122,6 +138,15 @@ export default function AppShell({
         </div>
 
         <div className="flex items-center gap-3">
+          {user && (
+            <span
+              title="Real-time SSE stream active"
+              className="hidden md:inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-950/40 px-2 py-0.5 text-[10px] font-semibold text-emerald-300"
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              LIVE
+            </span>
+          )}
           {user && (
             <span
               className={`text-[10px] px-2.5 py-0.5 rounded-full border font-semibold ${

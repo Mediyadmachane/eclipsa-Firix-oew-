@@ -3,6 +3,7 @@
 import {
   AlertTriangle,
   CheckCircle2,
+  Download,
   Flame,
   ShieldAlert,
   ThumbsDown,
@@ -22,6 +23,7 @@ interface IncidentSidebarProps {
   onSelectIncident: (inc: Incident) => void;
   onUpdateLifecycle: (incidentId: number, lifecycleState: string) => Promise<void>;
   onCitizenReport: (incidentId: number, confirmsFire: boolean) => Promise<void>;
+  onExportSituationReport?: (incidentId: number) => Promise<void>;
 }
 
 const SEVERITY_BADGE: Record<string, string> = {
@@ -41,6 +43,7 @@ export default function IncidentSidebar({
   onSelectIncident,
   onUpdateLifecycle,
   onCitizenReport,
+  onExportSituationReport,
 }: IncidentSidebarProps) {
   const latestSnap = snapshots.length > 0 ? snapshots[snapshots.length - 1] : null;
   const h1 = spread?.horizons.find((h) => h.horizon_hours === 1);
@@ -297,6 +300,18 @@ export default function IncidentSidebar({
                 </button>
               </div>
             </div>
+
+            {onExportSituationReport && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void onExportSituationReport(selectedIncident.id)}
+                className="w-full flex items-center justify-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-950/30 px-2.5 py-1.5 text-[11px] font-semibold text-cyan-200 hover:bg-cyan-900/40"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Export Situation Report (JSON)
+              </button>
+            )}
           </div>
 
           {/* Geofence Threats / ETI */}

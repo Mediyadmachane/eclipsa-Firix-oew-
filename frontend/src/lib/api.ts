@@ -170,6 +170,27 @@ export const oewApi = {
   dashboardSummary: () => request<DashboardSummary>("/dashboard/summary"),
   runDetectPipeline: () => request<Record<string, number>>("/pipelines/detect", { method: "POST" }),
 
+  detectionsByBbox: (bbox: string, limit = 1000) =>
+    request<{ total: number; items: ThermalDetection[] }>(
+      `/detections?bbox=${encodeURIComponent(bbox)}&limit=${limit}`
+    ),
+  geocode: (q: string) =>
+    request<Array<{ display_name: string; lat: number; lon: number }>>(
+      `/public/geocode?q=${encodeURIComponent(q)}`
+    ),
+  liveWind: (lat: number, lon: number) =>
+    request<{
+      source: string;
+      latitude: number;
+      longitude: number;
+      wind_speed_kmh: number;
+      wind_from_deg: number;
+      downwind_bearing_deg: number;
+      temperature_c: number | null;
+      observed_at: string;
+    }>(`/weather/live?lat=${lat}&lon=${lon}`),
+  situationReport: (incidentId: number) =>
+    request<Record<string, unknown>>(`/admin/incidents/${incidentId}/situation-report`),
   // Admin Only: Simulated UAV & Scenario Lab
   planUav: (incident_id: number, depot_id: string) =>
     request<MissionPlanPreview>("/uav/plan", {

@@ -2,12 +2,13 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertCircle, RefreshCw } from "lucide-react";
+import { AlertCircle, RefreshCw, Wind } from "lucide-react";
 import IncidentSidebar from "@/components/IncidentSidebar";
 import OperationsDrawer from "@/components/OperationsDrawer";
 import type { LayerVisibility } from "@/components/RadarMap";
 import TimePlaybackBar from "@/components/TimePlaybackBar";
 import { getStoredToken, oewApi, WS_BASE } from "@/lib/api";
+import { useRealtimeStream } from "@/lib/realtime";
 import type {
   AlertLog,
   AlertStats,
@@ -56,6 +57,13 @@ export default function AdminOperationsView() {
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [planPreview, setPlanPreview] = useState<MissionPlanPreview | null>(null);
   const [activeMission, setActiveMission] = useState<UavMission | null>(null);
+  const [allMissions, setAllMissions] = useState<UavMission[]>([]);
+  const [liveWind, setLiveWind] = useState<{
+    lat: number;
+    lon: number;
+    wind_speed_kmh: number;
+    downwind_bearing_deg: number;
+  } | null>(null);
   const [decisions, setDecisions] = useState<DecisionLog[]>([]);
 
   const [loading, setLoading] = useState(true);
@@ -86,6 +94,17 @@ export default function AdminOperationsView() {
     setSnapshots(snaps);
     setSpread(sp);
     setThreats(th.threats);
+    oewApi
+      .liveWind(inc.centroid_lat, inc.centroid_lon)
+      .then((w) =>
+        setLiveWind({
+          lat: inc.centroid_lat,
+          lon: inc.centroid_lon,
+          wind_speed_kmh: w.wind_speed_kmh,
+          downwind_bearing_deg: w.downwind_bearing_deg,
+        })
+      )
+      .catch(() => setLiveWind(null));
   }, []);
 
   const refreshAll = useCallback(async () => {
@@ -120,6 +139,7 @@ export default function AdminOperationsView() {
       setTeams(tms);
       setSummary(sum);
 
+      setAllMissions(msns);
       if (deps.length > 0 && !selectedDepotId) {
         setSelectedDepotId(deps[0].depot_id);
       }
@@ -142,6 +162,16 @@ export default function AdminOperationsView() {
   useEffect(() => {
     void refreshAll();
   }, [refreshAll]);
+
+  useRealtimeStream(true, (evt) => {
+    if (
+      evt.type === "INTERVENTION_STATUS" ||
+      evt.type === "CITIZEN_REPORT_SUBMITTED" ||
+      evt.type === "PUBLIC_WARNING_PUBLISHED"
+    ) {
+      void refreshAll();
+    }
+  });
 
   useEffect(() => {
     if (!activeMission || !["ACTIVE", "RETURNING"].includes(activeMission.status)) {
@@ -358,6 +388,40 @@ export default function AdminOperationsView() {
     }
   };
 
+  const handleViewportBounds = useCallback((bbox: string) => {
+    oewApi
+      .detectionsByBbox(bbox, 1500)
+      .then((res) => {
+        if (res.items.length > 0) setDetections(res.items);
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleExportSituationReport = useCallback(async (incidentId: number) => {
+    try {
+      const rep = await oewApi.situationReport(incidentId);
+      const blob = new Blob([JSON.stringify(rep, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `oew-incident-${incidentId}-sitrep.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed exporting situation report");
+    }
+  }, []);
+
+  const rtbAlertMission = useMemo(
+    () =>
+      allMissions.find(
+        (m) =>
+          (m.status === "ACTIVE" || m.status === "RETURNING") &&
+          m.current_battery_pct <= 28
+      ) ?? null,
+    [allMissions]
+  );
+
   return (
     <div className="relative w-full h-full select-none">
       <RadarMap
@@ -373,16 +437,19 @@ export default function AdminOperationsView() {
         depots={depots}
         teams={teams}
         activeMission={activeMission}
+        allMissions={allMissions}
+        liveWind={liveWind}
         plannedWaypoints={planPreview?.waypoints ?? []}
         layers={layers}
         basemap={basemap}
         playbackCutoffMs={cutoffTs}
+        onViewportBounds={handleViewportBounds}
         onSelectIncident={handleSelectIncident}
       />
 
       {/* Top HUD Bar */}
       <div className="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-        <div className="bg-gray-900/90 backdrop-blur border border-gray-800 rounded-xl px-3 py-1.5 text-[11px] flex items-center gap-2 pointer-events-auto">
+        <div className="bg-gray-900/90 backdrop-blur border border-gray-800 rounded-xl px-3 py-1.5 text-[11px] flex flex-wrap items-center gap-2 pointer-events-auto">
           {health && (
             <span className="text-emerald-300 font-medium">
               {health.counts.detections ?? 0} detections ({health.postgis_enabled ? "PostGIS" : health.database})
@@ -393,6 +460,17 @@ export default function AdminOperationsView() {
               Confirmed {summary.confirmed_incidents}/{summary.active_incidents} &bull; Zones{" "}
               {summary.threatened_zones} &bull; Teams {summary.deployed_teams} &bull; Unack{" "}
               {summary.unacknowledged_critical_alerts}
+            </span>
+          )}
+          {liveWind && (
+            <span className="text-cyan-300 border-l border-gray-700 pl-2 inline-flex items-center gap-1">
+              <Wind className="w-3 h-3" />
+              {liveWind.wind_speed_kmh.toFixed(1)} km/h → {liveWind.downwind_bearing_deg.toFixed(0)}°
+            </span>
+          )}
+          {rtbAlertMission && (
+            <span className="bg-amber-500/20 border border-amber-500/50 text-amber-200 px-2 py-0.5 rounded font-semibold">
+              UAV {rtbAlertMission.mission_code} Low Battery ({rtbAlertMission.current_battery_pct.toFixed(0)}%) — Relief Needed
             </span>
           )}
         </div>
@@ -427,6 +505,7 @@ export default function AdminOperationsView() {
           onSelectIncident={handleSelectIncident}
           onUpdateLifecycle={handleUpdateLifecycle}
           onCitizenReport={handleCitizenReport}
+          onExportSituationReport={handleExportSituationReport}
         />
 
         <OperationsDrawer

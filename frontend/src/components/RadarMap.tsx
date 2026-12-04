@@ -3,6 +3,7 @@
 import { useEffect, useMemo } from "react";
 import L from "leaflet";
 import {
+  Circle,
   CircleMarker,
   GeoJSON,
   MapContainer,
@@ -12,6 +13,7 @@ import {
   TileLayer,
   Tooltip,
   useMap,
+  useMapEvents,
 } from "react-leaflet";
 import type {
   EmergencyTeam,
@@ -53,6 +55,7 @@ interface RadarMapProps {
   depots: UavDepot[];
   teams: EmergencyTeam[];
   activeMission: UavMission | null;
+  allMissions?: UavMission[];
   plannedWaypoints: { lat: number; lon: number; phase: string }[];
   layers: LayerVisibility;
   basemap?: "dark" | "satellite";
@@ -60,7 +63,29 @@ interface RadarMapProps {
   hideUav?: boolean;
   publicMode?: boolean;
   publicZones?: PublicDangerZone[];
+  deviceCircle?: { lat: number; lon: number; radius_km: number } | null;
+  searchCircle?: { label: string; lat: number; lon: number; radius_km: number } | null;
+  liveWind?: {
+    lat: number;
+    lon: number;
+    wind_speed_kmh: number;
+    downwind_bearing_deg: number;
+  } | null;
+  onViewportBounds?: (bbox: string) => void;
   onSelectIncident: (inc: Incident) => void;
+}
+
+function MapBoundsController({ onBounds }: { onBounds?: (bbox: string) => void }) {
+  useMapEvents({
+    moveend: (e) => {
+      if (!onBounds) return;
+      const b = e.target.getBounds();
+      onBounds(
+        `${b.getWest().toFixed(4)},${b.getSouth().toFixed(4)},${b.getEast().toFixed(4)},${b.getNorth().toFixed(4)}`
+      );
+    },
+  });
+  return null;
 }
 
 function MapFlyController({ target }: { target: [number, number] | null }) {
@@ -116,6 +141,7 @@ export default function RadarMap({
   depots,
   teams,
   activeMission,
+  allMissions = [],
   plannedWaypoints,
   layers,
   basemap = "dark",
@@ -123,6 +149,10 @@ export default function RadarMap({
   hideUav = false,
   publicMode = false,
   publicZones = [],
+  deviceCircle = null,
+  searchCircle = null,
+  liveWind = null,
+  onViewportBounds,
   onSelectIncident,
 }: RadarMapProps) {
   const flyTarget: [number, number] | null = useMemo(() => {
@@ -162,18 +192,6 @@ export default function RadarMap({
     []
   );
 
-  const droneIcon = useMemo(() => {
-    const heading = activeMission?.current_heading_deg ?? 0;
-    return makeDivIcon(
-      `<div style="width:26px;height:26px;transform:rotate(${heading}deg);display:flex;align-items:center;justify-content:center;">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="#34d399" stroke="#022c22" stroke-width="1.5">
-          <path d="M12 2L19 20L12 16L5 20L12 2Z"/>
-        </svg>
-      </div>`,
-      [26, 26]
-    );
-  }, [activeMission?.current_heading_deg]);
-
   const teamIcon = useMemo(
     () =>
       makeDivIcon(
@@ -211,10 +229,35 @@ export default function RadarMap({
     return activeMission.trail.map((pt) => [pt[0], pt[1]]);
   }, [activeMission?.trail]);
 
+  const windVectorLatLngs = useMemo<[number, number][]>(() => {
+    if (!liveWind) return [];
+    const rad = (liveWind.downwind_bearing_deg * Math.PI) / 180;
+    const lenDeg = 0.14;
+    const dLat = Math.cos(rad) * lenDeg;
+    const dLon = (Math.sin(rad) * lenDeg) / Math.max(0.25, Math.cos((liveWind.lat * Math.PI) / 180));
+    return [
+      [liveWind.lat, liveWind.lon],
+      [liveWind.lat + dLat, liveWind.lon + dLon],
+    ];
+  }, [liveWind]);
+
+  const fleetMissions = useMemo(() => {
+    if (allMissions.length > 0) {
+      return allMissions.filter(
+        (m) =>
+          m.status === "ACTIVE" ||
+          m.status === "RETURNING" ||
+          m.id === activeMission?.id
+      );
+    }
+    return activeMission ? [activeMission] : [];
+  }, [allMissions, activeMission]);
+
   return (
     <MapContainer
       center={[35.5, 3.8]}
       zoom={6}
+      preferCanvas={true}
       className="w-full h-full z-0"
       zoomControl={false}
     >
@@ -233,6 +276,56 @@ export default function RadarMap({
         />
       )}
       <MapFlyController target={flyTarget} />
+      <MapBoundsController onBounds={onViewportBounds} />
+
+      {/* Public Device & Search Area Cookie Radius Circles */}
+      {publicMode && deviceCircle && (
+        <Circle
+          center={[deviceCircle.lat, deviceCircle.lon]}
+          radius={deviceCircle.radius_km * 1000}
+          pathOptions={{
+            color: "#38bdf8",
+            weight: 2,
+            dashArray: "6 4",
+            fillColor: "#38bdf8",
+            fillOpacity: 0.1,
+          }}
+        >
+          <Tooltip sticky>
+            Device Alert Zone ({deviceCircle.radius_km} km radius)
+          </Tooltip>
+        </Circle>
+      )}
+      {publicMode && searchCircle && (
+        <Circle
+          center={[searchCircle.lat, searchCircle.lon]}
+          radius={searchCircle.radius_km * 1000}
+          pathOptions={{
+            color: "#f59e0b",
+            weight: 2,
+            dashArray: "4 4",
+            fillColor: "#f59e0b",
+            fillOpacity: 0.1,
+          }}
+        >
+          <Tooltip sticky>
+            Watched Search Area: {searchCircle.label || "Custom"} ({searchCircle.radius_km} km)
+          </Tooltip>
+        </Circle>
+      )}
+
+      {/* Live Wind Flow Vector (Admin & Team Hazard Context) */}
+      {!publicMode && liveWind && windVectorLatLngs.length === 2 && (
+        <Polyline
+          positions={windVectorLatLngs}
+          pathOptions={{ color: "#22d3ee", weight: 3, dashArray: "6 3", opacity: 0.9 }}
+        >
+          <Tooltip sticky>
+            Live Wind (Open-Meteo): {liveWind.wind_speed_kmh.toFixed(1)} km/h →{" "}
+            {liveWind.downwind_bearing_deg.toFixed(0)}°
+          </Tooltip>
+        </Polyline>
+      )}
 
       {/* Public Approved Danger Zones (Citizen Safety View) */}
       {publicZones.map((pz) => (
@@ -528,19 +621,31 @@ export default function RadarMap({
           pathOptions={{ color: "#34d399", weight: 3, opacity: 0.95 }}
         />
       )}
-      {!publicMode && !hideUav && layers.uav && activeMission && (
-        <Marker
-          position={[activeMission.current_lat, activeMission.current_lon]}
-          icon={droneIcon}
-        >
-          <Tooltip permanent direction="top" offset={[0, -14]}>
-            <span className="text-[10px] font-bold">
-              {activeMission.mission_code} ({activeMission.current_phase}) •{" "}
-              {activeMission.current_battery_pct.toFixed(0)}%
-            </span>
-          </Tooltip>
-        </Marker>
-      )}
+      {!publicMode &&
+        !hideUav &&
+        layers.uav &&
+        fleetMissions.map((m) => {
+          const isPrimary = m.id === activeMission?.id;
+          const mIcon = makeDivIcon(
+            `<div style="width:26px;height:26px;transform:rotate(${m.current_heading_deg ?? 0}deg);display:flex;align-items:center;justify-content:center;">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="${
+                isPrimary ? "#34d399" : "#38bdf8"
+              }" stroke="#022c22" stroke-width="1.5">
+                <path d="M12 2L19 20L12 16L5 20L12 2Z"/>
+              </svg>
+            </div>`,
+            [26, 26]
+          );
+          return (
+            <Marker key={`uav-fleet-${m.id}`} position={[m.current_lat, m.current_lon]} icon={mIcon}>
+              <Tooltip permanent={isPrimary} direction="top" offset={[0, -14]}>
+                <span className="text-[10px] font-bold">
+                  {m.mission_code} ({m.current_phase}) • {m.current_battery_pct.toFixed(0)}%
+                </span>
+              </Tooltip>
+            </Marker>
+          );
+        })}
     </MapContainer>
   );
 }

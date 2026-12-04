@@ -271,3 +271,39 @@ def test_public_cookie_location_and_search_area_alerts(
     # Clearing cookies stops cookie-based matches
     clr = anon_client.delete("/api/v1/public/alert-cookies?scope=all", headers=c_hdr)
     assert clr.status_code == 200
+
+
+def test_situation_report_and_realtime_auth(
+    anon_client: TestClient, client: TestClient, db_session: Session
+) -> None:
+    inc = _seed_incident(db_session, code="INC-SITREP-1")
+    reg = anon_client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "sitrep_citizen@example.com",
+            "full_name": "Nadia Citizen",
+            "password": "Password123!",
+        },
+    )
+    c_hdr = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+
+    # SSE rejects invalid token
+    assert anon_client.get("/api/v1/events/stream?token=invalid").status_code == 401
+    # Citizen blocked from admin situation report and live operational wind endpoint
+    assert (
+        anon_client.get(
+            f"/api/v1/admin/incidents/{inc.id}/situation-report", headers=c_hdr
+        ).status_code
+        == 403
+    )
+    assert (
+        anon_client.get("/api/v1/weather/live?lat=36.7&lon=4.2", headers=c_hdr).status_code
+        == 403
+    )
+
+    # Admin gets structured situation report
+    rep = client.get(f"/api/v1/admin/incidents/{inc.id}/situation-report")
+    assert rep.status_code == 200
+    body = rep.json()
+    assert body["incident"]["incident_code"] == "INC-SITREP-1"
+    assert isinstance(body["spread_projections_estimated"], list)

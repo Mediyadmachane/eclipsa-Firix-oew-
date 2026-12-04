@@ -8,6 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.v1.auth import user_to_out
+from app.core.realtime import event_broker
 from app.core.security import hash_password, record_audit_log, require_roles
 from app.db.session import get_db
 from app.models import (
@@ -485,6 +486,17 @@ def publish_public_warning(
     )
     db.commit()
     db.refresh(w)
+    event_broker.publish(
+        "PUBLIC_WARNING_PUBLISHED",
+        {
+            "warning_id": w.id,
+            "title": w.title,
+            "area_summary": w.area_summary,
+            "severity": w.severity,
+            "danger_geometry": w.danger_geometry,
+        },
+        target_roles={"ADMIN", "EMERGENCY_TEAM", "CITIZEN"},
+    )
     return _warning_to_out(w)
 
 
@@ -511,6 +523,11 @@ def withdraw_public_warning(
     )
     db.commit()
     db.refresh(w)
+    event_broker.publish(
+        "PUBLIC_WARNING_WITHDRAWN",
+        {"warning_id": w.id},
+        target_roles={"ADMIN", "EMERGENCY_TEAM", "CITIZEN"},
+    )
     return _warning_to_out(w)
 
 

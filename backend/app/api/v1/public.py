@@ -10,6 +10,7 @@ from shapely.geometry import shape
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.realtime import event_broker
 from app.core.security import get_current_user, record_audit_log
 from app.db.session import get_db
 from app.models import CitizenReport, Notification, PublicWarning, User
@@ -180,6 +181,11 @@ def submit_public_citizen_report(
     )
     db.commit()
     db.refresh(rep)
+    event_broker.publish(
+        "CITIZEN_REPORT_SUBMITTED",
+        {"report_id": rep.id, "category": rep.category},
+        target_roles={"ADMIN"},
+    )
     return PublicCitizenReportOut(
         id=rep.id,
         category=rep.category,
