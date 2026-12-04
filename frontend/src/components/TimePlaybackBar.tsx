@@ -45,8 +45,8 @@ export default function TimePlaybackBar({
   return (
     <div className="oew-glass-card rounded-2xl px-3.5 py-2 pointer-events-auto flex flex-col gap-1.5">
       {/* Layer Toggles & Basemap Segmented Pill */}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-        <div className="flex items-center gap-1 flex-wrap">
+      <div className="flex flex-wrap items-center justify-center gap-2 text-[11px]">
+        <div className="flex items-center justify-center gap-1 flex-wrap">
           <span className="text-slate-500 dark:text-slate-400 flex items-center gap-1 mr-1">
             <Layers className="w-3.5 h-3.5" />
           </span>

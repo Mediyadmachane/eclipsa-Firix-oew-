@@ -1,11 +1,13 @@
 "use client";
 
 import {
+  Activity,
   AlertTriangle,
   CheckCircle2,
   Download,
+  EyeOff,
   Flame,
-  PanelLeftClose,
+  PanelRightClose,
   ShieldAlert,
   ThumbsDown,
   ThumbsUp,
@@ -57,74 +59,111 @@ export default function IncidentSidebar({
   const ev = selectedIncident?.evidence_breakdown;
 
   return (
-    <aside className="w-80 h-full oew-glass-card rounded-2xl flex flex-col overflow-hidden pointer-events-auto text-slate-900 dark:text-white">
-      <div className="px-4 py-3 border-b border-slate-200/80 dark:border-white/10 flex items-center justify-between">
+    <aside className="w-80 sm:w-96 h-full oew-glass-card rounded-2xl flex flex-col overflow-hidden pointer-events-auto text-slate-900 dark:text-white shadow-2xl">
+      <div className="px-4 py-3 border-b border-slate-200/80 dark:border-white/10 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Flame className="w-4 h-4 text-orange-500" />
-          <h2 className="text-xs font-bold tracking-wide uppercase">
-            Active Incidents ({incidents.length})
-          </h2>
+          <span className="p-1.5 rounded-lg bg-orange-500/15 text-orange-500">
+            <Flame className="w-4 h-4" />
+          </span>
+          <div>
+            <h2 className="text-xs font-bold tracking-wide uppercase">
+              Active Incidents ({incidents.length})
+            </h2>
+            <p className="text-[10px] text-slate-500 dark:text-slate-400">
+              Select an incident to inspect telemetry
+            </p>
+          </div>
         </div>
         {onCollapse && (
           <button
             type="button"
             onClick={onCollapse}
-            title="Hide left panel"
-            className="p-1 rounded-lg text-slate-500 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-white/10"
+            title="Hide right sidebar"
+            className="px-2.5 py-1 rounded-xl border border-slate-200 dark:border-white/15 bg-white/70 dark:bg-white/10 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-white/20 flex items-center gap-1 shrink-0 transition"
           >
-            <PanelLeftClose className="w-4 h-4" />
+            <EyeOff className="w-3.5 h-3.5" />
+            <span>Hide</span>
+            <PanelRightClose className="w-3.5 h-3.5 hidden sm:inline" />
           </button>
         )}
       </div>
 
-      {/* Incident selector list */}
-      <div className="max-h-44 overflow-y-auto oew-no-scrollbar divide-y divide-slate-200/70 dark:divide-white/10">
+      {/* Top Incident Selection Buttons: [INC1] [INC2] [INC3] */}
+      <div className="px-4 py-3 border-b border-slate-200/80 dark:border-white/10 space-y-2 shrink-0">
+        <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <span>Incident Selection</span>
+          {selectedIncident && (
+            <span className="text-orange-600 dark:text-orange-300 font-bold">
+              Active: {selectedIncident.incident_code}
+            </span>
+          )}
+        </div>
+
         {incidents.length === 0 ? (
-          <div className="p-4 text-xs text-slate-500 dark:text-slate-400">
+          <div className="py-1 text-xs text-slate-500 dark:text-slate-400">
             No active wildfire incidents. Ingest dataset or inject synthetic detections.
           </div>
         ) : (
-          incidents.map((inc) => {
-            const active = selectedIncident?.id === inc.id;
-            return (
-              <button
-                key={inc.id}
-                onClick={() => onSelectIncident(inc)}
-                className={`w-full text-left px-4 py-2.5 transition-colors ${
-                  active
-                    ? "bg-slate-900/10 border-l-2 border-slate-900 dark:bg-white/10 dark:border-white"
-                    : "hover:bg-slate-100/80 dark:hover:bg-white/5"
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold">{inc.incident_code}</span>
+          <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto oew-no-scrollbar">
+            {incidents.map((inc) => {
+              const active = selectedIncident?.id === inc.id;
+              const sevDot =
+                inc.severity === "CRITICAL"
+                  ? "bg-red-500"
+                  : inc.severity === "HIGH"
+                    ? "bg-orange-500"
+                    : inc.severity === "MEDIUM"
+                      ? "bg-amber-400"
+                      : "bg-slate-400";
+              return (
+                <button
+                  key={inc.id}
+                  type="button"
+                  onClick={() => onSelectIncident(inc)}
+                  title={`${inc.incident_code} — ${inc.name} (${inc.total_frp_mw.toFixed(0)} MW)`}
+                  className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold border flex items-center gap-1.5 transition-all ${
+                    active
+                      ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white border-orange-400 shadow-md ring-2 ring-orange-500/30 scale-[1.02]"
+                      : "oew-glass-sub text-slate-700 dark:text-slate-200 hover:border-orange-400/60 hover:bg-orange-500/10"
+                  }`}
+                >
                   <span
-                    className={`text-[10px] px-1.5 py-0.5 rounded-full border font-semibold ${
-                      SEVERITY_BADGE[inc.severity] || SEVERITY_BADGE.LOW
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      active ? "bg-white animate-pulse" : sevDot
                     }`}
-                  >
-                    {inc.severity}
-                  </span>
-                </div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                  {inc.name}
-                </div>
-                <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-                  <span>{inc.area_km2.toFixed(2)} km² (est.)</span>
-                  <span>{inc.lifecycle_state || "DETECTED"}</span>
-                  <span className="font-semibold text-slate-700 dark:text-slate-200">
-                    {inc.total_frp_mw.toFixed(0)} MW
-                  </span>
-                </div>
-              </button>
-            );
-          })
+                  />
+                  <span>{inc.incident_code}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {selectedIncident && (
+          <div className="oew-glass-sub rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-[11px]">
+            <div className="min-w-0">
+              <div className="font-semibold truncate text-slate-900 dark:text-white">
+                {selectedIncident.name}
+              </div>
+              <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                {selectedIncident.area_km2.toFixed(2)} km² •{" "}
+                {selectedIncident.total_frp_mw.toFixed(0)} MW total
+              </div>
+            </div>
+            <span
+              className={`text-[10px] px-2 py-0.5 rounded-full border font-semibold shrink-0 ${
+                SEVERITY_BADGE[selectedIncident.severity] || SEVERITY_BADGE.LOW
+              }`}
+            >
+              {selectedIncident.severity}
+            </span>
+          </div>
         )}
       </div>
 
       {/* Selected Incident Detail */}
       {selectedIncident && (
-        <div className="flex-1 overflow-y-auto oew-no-scrollbar p-4 space-y-3.5 border-t border-slate-200/80 dark:border-white/10">
+        <div className="flex-1 overflow-y-auto oew-no-scrollbar p-4 space-y-3.5">
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-bold">{selectedIncident.incident_code}</span>
@@ -262,37 +301,212 @@ export default function IncidentSidebar({
               </div>
             )}
 
-            {/* FRP Trend Sparkline */}
-            {snapshots.length >= 2 && (() => {
-              const vals = snapshots.map((s) => s.total_frp_mw);
-              const maxV = Math.max(...vals, 1);
-              const pts = vals
-                .map((v, idx) => {
-                  const x = (idx / Math.max(1, vals.length - 1)) * 220;
-                  const y = 36 - (v / maxV) * 30;
-                  return `${x.toFixed(1)},${y.toFixed(1)}`;
-                })
-                .join(" ");
-              return (
-                <div className="oew-glass-sub rounded-xl p-2 space-y-1">
-                  <div className="flex justify-between text-[10px] text-slate-500 dark:text-slate-400">
-                    <span>FRP Evolution ({snapshots.length} windows)</span>
-                    <span className="font-semibold px-1.5 py-0.2 rounded bg-slate-900 text-white dark:bg-white dark:text-slate-950">
-                      Peak {maxV.toFixed(0)} MW
-                    </span>
-                  </div>
-                  <svg viewBox="0 0 220 40" className="w-full h-10 overflow-visible">
-                    <polyline
-                      fill="none"
-                      stroke="currentColor"
-                      className="text-slate-900 dark:text-white"
-                      strokeWidth="2"
-                      points={pts}
-                    />
-                  </svg>
+            {/* Redesigned Modern FRP Evolution Chart */}
+            <div className="oew-glass-sub rounded-2xl p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <Activity className="w-3.5 h-3.5 text-orange-500" />
+                  <span className="text-xs font-semibold text-slate-900 dark:text-white">
+                    Fire Radiative Power (FRP)
+                  </span>
                 </div>
-              );
-            })()}
+                <span className="rounded-full bg-orange-500/15 border border-orange-500/30 px-2 py-0.5 text-[10px] font-bold text-orange-700 dark:text-orange-300">
+                  Peak {Math.max(...snapshots.map((s) => s.total_frp_mw), selectedIncident.total_frp_mw, 0).toFixed(0)} MW
+                </span>
+              </div>
+
+              {snapshots.length >= 2 ? (
+                (() => {
+                  const vals = snapshots.map((s) => s.total_frp_mw);
+                  const maxV = Math.max(...vals, 1);
+                  const minV = Math.min(...vals, 0);
+                  const span = Math.max(maxV - minV, 1);
+                  const latestV = vals[vals.length - 1];
+                  const prevV = vals[vals.length - 2];
+                  const deltaPct = prevV > 0 ? ((latestV - prevV) / prevV) * 100 : 0;
+                  const peakIdx = vals.indexOf(maxV);
+
+                  const W = 280;
+                  const H = 110;
+                  const padL = 32;
+                  const padR = 10;
+                  const padT = 12;
+                  const padB = 20;
+                  const plotW = W - padL - padR;
+                  const plotH = H - padT - padB;
+
+                  const coords = snapshots.map((s, idx) => {
+                    const x = padL + (idx / Math.max(1, snapshots.length - 1)) * plotW;
+                    const y = padT + plotH - ((s.total_frp_mw - minV) / span) * plotH;
+                    return { x, y, val: s.total_frp_mw, snap: s };
+                  });
+
+                  const linePts = coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
+                  const areaPath = `M ${coords[0].x.toFixed(1)},${(padT + plotH).toFixed(1)} ` +
+                    coords.map((c) => `L ${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ") +
+                    ` L ${coords[coords.length - 1].x.toFixed(1)},${(padT + plotH).toFixed(1)} Z`;
+
+                  const midVal = minV + span / 2;
+                  const formatAxisLabel = (iso: string) => {
+                    const d = new Date(iso);
+                    return Number.isNaN(d.getTime())
+                      ? iso.slice(11, 16)
+                      : d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+                  };
+
+                  return (
+                    <>
+                      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-32 overflow-visible">
+                        <defs>
+                          <linearGradient id="oewFrpArea" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="#f97316" stopOpacity="0.42" />
+                            <stop offset="100%" stopColor="#f97316" stopOpacity="0.02" />
+                          </linearGradient>
+                        </defs>
+
+                        {/* Y-axis horizontal gridlines & labels */}
+                        {[
+                          { y: padT, label: maxV.toFixed(0) },
+                          { y: padT + plotH / 2, label: midVal.toFixed(0) },
+                          { y: padT + plotH, label: minV.toFixed(0) },
+                        ].map((tick, i) => (
+                          <g key={i}>
+                            <line
+                              x1={padL}
+                              y1={tick.y}
+                              x2={W - padR}
+                              y2={tick.y}
+                              stroke="currentColor"
+                              className="text-slate-300/70 dark:text-white/10"
+                              strokeDasharray="3 3"
+                              strokeWidth="1"
+                            />
+                            <text
+                              x={padL - 5}
+                              y={tick.y + 3}
+                              textAnchor="end"
+                              className="fill-slate-500 dark:fill-slate-400 text-[8.5px] font-mono"
+                            >
+                              {tick.label}
+                            </text>
+                          </g>
+                        ))}
+
+                        {/* Shaded Gradient Area */}
+                        <path d={areaPath} fill="url(#oewFrpArea)" />
+
+                        {/* FRP Curve */}
+                        <polyline
+                          fill="none"
+                          stroke="#f97316"
+                          strokeWidth="2.2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          points={linePts}
+                        />
+
+                        {/* Data Points */}
+                        {coords.map((c, idx) => {
+                          const isPeak = idx === peakIdx;
+                          return (
+                            <g key={c.snap.id ?? idx}>
+                              {isPeak && (
+                                <circle
+                                  cx={c.x}
+                                  cy={c.y}
+                                  r="5.5"
+                                  className="fill-orange-500/20"
+                                />
+                              )}
+                              <circle
+                                cx={c.x}
+                                cy={c.y}
+                                r={isPeak ? 3.2 : 2.2}
+                                className={
+                                  isPeak
+                                    ? "fill-orange-500 stroke-white dark:stroke-slate-900"
+                                    : "fill-amber-400 stroke-orange-600"
+                                }
+                                strokeWidth="1.2"
+                              >
+                                <title>{`${formatAxisLabel(c.snap.window_end)}: ${c.val.toFixed(1)} MW (${c.snap.detection_count} detections)`}</title>
+                              </circle>
+                            </g>
+                          );
+                        })}
+
+                        {/* X-axis start / mid / end labels */}
+                        <text
+                          x={padL}
+                          y={H - 3}
+                          textAnchor="start"
+                          className="fill-slate-500 dark:fill-slate-400 text-[8.5px]"
+                        >
+                          {formatAxisLabel(snapshots[0].window_end)}
+                        </text>
+                        {snapshots.length >= 3 && (
+                          <text
+                            x={padL + plotW / 2}
+                            y={H - 3}
+                            textAnchor="middle"
+                            className="fill-slate-500 dark:fill-slate-400 text-[8.5px]"
+                          >
+                            {formatAxisLabel(snapshots[Math.floor(snapshots.length / 2)].window_end)}
+                          </text>
+                        )}
+                        <text
+                          x={W - padR}
+                          y={H - 3}
+                          textAnchor="end"
+                          className="fill-slate-500 dark:fill-slate-400 text-[8.5px]"
+                        >
+                          {formatAxisLabel(snapshots[snapshots.length - 1].window_end)}
+                        </text>
+                      </svg>
+
+                      <div className="grid grid-cols-3 gap-1.5 pt-1 border-t border-slate-200/70 dark:border-white/10 text-[10px]">
+                        <div>
+                          <div className="text-slate-500 dark:text-slate-400">Latest</div>
+                          <div className="font-bold text-slate-900 dark:text-white">
+                            {latestV.toFixed(0)} MW
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-slate-500 dark:text-slate-400">Windows</div>
+                          <div className="font-bold text-slate-900 dark:text-white">
+                            {snapshots.length}
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <div className="text-slate-500 dark:text-slate-400">Step Delta</div>
+                          <div
+                            className={`font-bold ${
+                              deltaPct > 0
+                                ? "text-orange-600 dark:text-orange-400"
+                                : deltaPct < 0
+                                  ? "text-emerald-600 dark:text-emerald-400"
+                                  : "text-slate-600 dark:text-slate-300"
+                            }`}
+                          >
+                            {deltaPct > 0 ? "+" : ""}
+                            {deltaPct.toFixed(1)}%
+                          </div>
+                        </div>
+                      </div>
+                    </>
+                  );
+                })()
+              ) : (
+                <div className="rounded-xl bg-white/50 dark:bg-white/5 px-3 py-2.5 flex items-center justify-between text-[11px]">
+                  <span className="text-slate-500 dark:text-slate-400">
+                    Current radiative output ({snapshots.length} window)
+                  </span>
+                  <span className="font-bold text-orange-600 dark:text-orange-300">
+                    {selectedIncident.total_frp_mw.toFixed(1)} MW
+                  </span>
+                </div>
+              )}
+            </div>
 
             {/* Citizen Verification Reports */}
             <div className="oew-glass-sub rounded-xl p-2.5 flex items-center justify-between gap-2 text-[11px]">

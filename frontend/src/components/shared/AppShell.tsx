@@ -269,28 +269,6 @@ export default function AppShell({
             </div>
           </header>
 
-          {/* Bottom-Left Floating Profile Badge */}
-          <div className="fixed bottom-3 left-3 z-40 flex items-center gap-2">
-            <Link
-              href="/profile"
-              className="oew-glass-card rounded-2xl px-3 py-2 flex items-center gap-2.5 hover:opacity-95 transition"
-            >
-              <div className="w-7 h-7 rounded-full bg-slate-900 text-white dark:bg-white dark:text-slate-950 flex items-center justify-center text-xs font-bold shrink-0">
-                {(user?.full_name || "A").slice(0, 1).toUpperCase()}
-              </div>
-              <div className="leading-tight hidden sm:block">
-                <div className="text-xs font-semibold text-slate-900 dark:text-white max-w-[130px] truncate">
-                  {user?.full_name || "Operator"}
-                </div>
-                <div className="text-[10px] text-slate-500 dark:text-slate-400">
-                  {user?.role === "EMERGENCY_TEAM"
-                    ? `Team ${user.team_code ?? ""}`
-                    : user?.role || "Admin"}
-                </div>
-              </div>
-            </Link>
-          </div>
-
           {/* Full-bleed Map Workspace */}
           <main className="relative h-full w-full">{children}</main>
         </div>

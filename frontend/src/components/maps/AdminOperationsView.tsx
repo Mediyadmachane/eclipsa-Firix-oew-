@@ -1,8 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertCircle, Download, Flame, RefreshCw, SlidersHorizontal, Wind } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { AlertCircle, Download, Flame, RefreshCw, Settings, Wind } from "lucide-react";
 import IncidentSidebar from "@/components/IncidentSidebar";
 import OperationsDrawer from "@/components/OperationsDrawer";
 import type { LayerVisibility } from "@/components/RadarMap";
@@ -59,8 +59,6 @@ export default function AdminOperationsView() {
   const barSlots = useFullBleedBarSlots();
   const [leftOpen, setLeftOpen] = useState(false);
   const [rightOpen, setRightOpen] = useState(false);
-  const leftWrapRef = useRef<HTMLDivElement | null>(null);
-  const rightWrapRef = useRef<HTMLDivElement | null>(null);
 
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [detections, setDetections] = useState<ThermalDetection[]>([]);
@@ -631,80 +629,39 @@ export default function AdminOperationsView() {
         </div>
       )}
 
-      {/* Left Collapsible Sidebar (hover edge reveals icon -> click opens -> collapse/mouseleave hides) */}
-      <div
-        ref={leftWrapRef}
-        onMouseLeave={() => {
-          const activeEl = document.activeElement;
-          if (
-            activeEl &&
-            leftWrapRef.current?.contains(activeEl) &&
-            ["SELECT", "INPUT", "TEXTAREA"].includes(activeEl.tagName)
-          ) {
-            return;
-          }
-          setLeftOpen(false);
-        }}
-        className="fixed top-16 bottom-20 left-3 z-20 flex items-center pointer-events-none"
-      >
-        {!leftOpen ? (
-          <div className="w-12 h-full group flex items-center justify-start pointer-events-auto">
-            <button
-              type="button"
-              onClick={() => setLeftOpen(true)}
-              aria-label="Open Incidents Sidebar"
-              title="Open Incidents Sidebar"
-              className="oew-glass-card p-3 rounded-2xl text-orange-500 opacity-0 group-hover:opacity-100 transition-opacity duration-200 hover:scale-105 shadow-lg"
-            >
-              <Flame className="w-5 h-5" />
-            </button>
-          </div>
-        ) : (
-          <IncidentSidebar
-            incidents={incidents}
-            selectedIncident={selectedIncident}
-            snapshots={snapshots}
-            spread={spread}
-            threats={threats}
-            busy={busy}
-            onSelectIncident={handleSelectIncident}
-            onUpdateLifecycle={handleUpdateLifecycle}
-            onCitizenReport={handleCitizenReport}
-            onExportSituationReport={handleExportSituationReport}
-            onCollapse={() => setLeftOpen(false)}
-          />
-        )}
+      {/* Fixed Right-Side Buttons (always visible & fixed whether sidebars are open, closed, or scrolled) */}
+      <div className="fixed right-3 top-1/2 -translate-y-1/2 z-30 flex flex-col gap-2.5 pointer-events-auto">
+        <button
+          type="button"
+          onClick={() => setRightOpen((prev) => !prev)}
+          aria-label="Toggle Incidents & FRP Sidebar"
+          title={rightOpen ? "Hide Incidents & FRP Sidebar" : "Open Incidents & FRP Sidebar"}
+          className={`p-3 rounded-2xl transition-all shadow-lg hover:scale-105 ${
+            rightOpen
+              ? "bg-gradient-to-br from-orange-500 to-amber-500 text-white ring-2 ring-orange-400/40"
+              : "oew-glass-card text-orange-500 hover:bg-orange-500/10"
+          }`}
+        >
+          <Flame className="w-5 h-5" />
+        </button>
+        <button
+          type="button"
+          onClick={() => setLeftOpen((prev) => !prev)}
+          aria-label="Toggle Operations Settings Sidebar"
+          title={leftOpen ? "Hide Operations Sidebar" : "Open Operations Sidebar"}
+          className={`p-3 rounded-2xl transition-all shadow-lg hover:scale-105 ${
+            leftOpen
+              ? "bg-slate-900 text-white dark:bg-white dark:text-slate-950 ring-2 ring-slate-400/40"
+              : "oew-glass-card text-slate-900 dark:text-white hover:bg-slate-200/70 dark:hover:bg-white/10"
+          }`}
+        >
+          <Settings className="w-5 h-5" />
+        </button>
       </div>
 
-      {/* Right Collapsible Sidebar (hover edge reveals icon -> click opens -> collapse/mouseleave hides) */}
-      <div
-        ref={rightWrapRef}
-        onMouseLeave={() => {
-          const activeEl = document.activeElement;
-          if (
-            activeEl &&
-            rightWrapRef.current?.contains(activeEl) &&
-            ["SELECT", "INPUT", "TEXTAREA"].includes(activeEl.tagName)
-          ) {
-            return;
-          }
-          setRightOpen(false);
-        }}
-        className="fixed top-16 bottom-20 right-3 z-20 flex items-center pointer-events-none"
-      >
-        {!rightOpen ? (
-          <div className="w-12 h-full group flex items-center justify-end pointer-events-auto">
-            <button
-              type="button"
-              onClick={() => setRightOpen(true)}
-              aria-label="Open Operations Drawer"
-              title="Open Operations Drawer"
-              className="oew-glass-card p-3 rounded-2xl text-slate-900 dark:text-white opacity-0 group-hover:opacity-100 transition-opacity duration-200 hover:scale-105 shadow-lg"
-            >
-              <SlidersHorizontal className="w-5 h-5" />
-            </button>
-          </div>
-        ) : (
+      {/* Left Sidebar: Operations Drawer (initially hidden; Hide button inside closes it) */}
+      {leftOpen && (
+        <div className="fixed top-16 bottom-24 left-3 z-20 flex items-stretch pointer-events-none">
           <OperationsDrawer
             selectedIncident={selectedIncident}
             incidents={incidents}
@@ -728,13 +685,32 @@ export default function AdminOperationsView() {
             onLocateIncident={handleLocateIncident}
             onDispatchTeam={handleDispatchTeam}
             onUpdateTeamStatus={handleUpdateTeamStatus}
+            onCollapse={() => setLeftOpen(false)}
+          />
+        </div>
+      )}
+
+      {/* Right Sidebar: Incident Selection, Telemetry & Redesigned FRP Graph (initially hidden; offset clear of fixed buttons) */}
+      {rightOpen && (
+        <div className="fixed top-16 bottom-24 right-16 z-20 flex items-stretch pointer-events-none">
+          <IncidentSidebar
+            incidents={incidents}
+            selectedIncident={selectedIncident}
+            snapshots={snapshots}
+            spread={spread}
+            threats={threats}
+            busy={busy}
+            onSelectIncident={handleSelectIncident}
+            onUpdateLifecycle={handleUpdateLifecycle}
+            onCitizenReport={handleCitizenReport}
+            onExportSituationReport={handleExportSituationReport}
             onCollapse={() => setRightOpen(false)}
           />
-        )}
-      </div>
+        </div>
+      )}
 
-      {/* Bottom Playback & Layer Pill (clears Bottom-Left Profile Pill) */}
-      <div className="absolute bottom-3 left-3 lg:left-[335px] right-3 z-20 pointer-events-none hidden sm:block">
+      {/* Centered Bottom Playback & Layer Pill */}
+      <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 w-[min(60rem,calc(100vw-1.5rem))] pointer-events-none hidden sm:block">
         <TimePlaybackBar
           minTs={minTs}
           maxTs={maxTs}
