@@ -58,10 +58,10 @@ export default function AuthEarthBackdrop() {
         }}
       />
 
-      {/* Centered Larger Low-Blue Earth Sphere + Clear Light-Gray Surrounding Circles */}
+      {/* Centered Compact Low-Blue Earth Sphere + Clear Light-Gray Surrounding Circles */}
       <svg
-        viewBox="0 0 1280 860"
-        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[1280px] max-w-none h-auto opacity-95"
+        viewBox="0 0 1200 800"
+        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[1040px] max-w-none h-auto opacity-95"
         aria-hidden="true"
       >
         <defs>
@@ -82,40 +82,40 @@ export default function AuthEarthBackdrop() {
             <stop offset="100%" stopColor="#ea580c" stopOpacity="0" />
           </radialGradient>
           <clipPath id="earthClip">
-            <circle cx="640" cy="430" r="305" />
+            <circle cx="600" cy="400" r="215" />
           </clipPath>
         </defs>
 
         {/* Outer soft rim */}
-        <circle cx="640" cy="430" r="332" fill="url(#earthRim)" />
+        <circle cx="600" cy="400" r="236" fill="url(#earthRim)" />
 
-        {/* Surrounding concentric & orbital circles — crisp light gray for high visibility */}
+        {/* Surrounding concentric & orbital circles — crisp light gray */}
         <circle
-          cx="640"
-          cy="430"
-          r="356"
+          cx="600"
+          cy="400"
+          r="268"
           fill="none"
           stroke="currentColor"
-          className="text-slate-400/75 dark:text-slate-300/45"
+          className="text-slate-400/80 dark:text-slate-300/50"
           strokeWidth="1.5"
         />
         <ellipse
-          cx="640"
-          cy="430"
-          rx="520"
-          ry="175"
-          transform="rotate(-14 640 430)"
+          cx="600"
+          cy="400"
+          rx="420"
+          ry="140"
+          transform="rotate(-14 600 400)"
           fill="none"
           stroke="currentColor"
           className="text-slate-400/90 dark:text-slate-300/60"
           strokeWidth="1.75"
         />
         <ellipse
-          cx="640"
-          cy="430"
-          rx="455"
-          ry="235"
-          transform="rotate(22 640 430)"
+          cx="600"
+          cy="400"
+          rx="365"
+          ry="190"
+          transform="rotate(22 600 400)"
           fill="none"
           stroke="currentColor"
           className="text-slate-400/80 dark:text-slate-300/50"
@@ -123,80 +123,80 @@ export default function AuthEarthBackdrop() {
           strokeDasharray="6 6"
         />
 
-        {/* Enlarged Main Globe Circle (r=305) */}
-        <circle cx="640" cy="430" r="305" fill="url(#earthSphere)" />
+        {/* Reduced Main Globe Circle (r=215) */}
+        <circle cx="600" cy="400" r="215" fill="url(#earthSphere)" />
 
-        {/* Continent silhouettes & graticule scaled inside enlarged globe */}
+        {/* Continent silhouettes & graticule scaled inside reduced globe */}
         <g clipPath="url(#earthClip)">
           <ellipse
-            cx="640"
-            cy="430"
-            rx="305"
-            ry="112"
+            cx="600"
+            cy="400"
+            rx="215"
+            ry="78"
             fill="none"
             stroke="#cbd5e1"
             strokeOpacity="0.28"
             strokeWidth="1.1"
           />
           <ellipse
-            cx="640"
-            cy="430"
-            rx="155"
-            ry="305"
+            cx="600"
+            cy="400"
+            rx="110"
+            ry="215"
             fill="none"
             stroke="#cbd5e1"
             strokeOpacity="0.25"
             strokeWidth="1.1"
           />
           <path
-            d="M446 262c35-22 85-20 110 5 18 18 5 45-22 57-20 9-44 3-58 18-15 16-1 45-28 56-22 10-52-10-57-35-5-30 22-77 55-101z"
+            d="M463 281c25-15 60-14 78 4 12 12 4 32-16 40-14 6-31 2-40 12-11 11-1 32-20 40-16 7-37-7-40-25-4-21 16-54 38-71z"
             fill="#525864"
             fillOpacity="0.58"
           />
           <path
-            d="M602 287c52-30 127-27 182 8 30 19 55 52 45 87-10 32-52 38-82 55-30 18-38 60-70 72-30 11-65-12-82-40-20-30-35-77-22-115 7-22 10-55 29-67z"
+            d="M573 299c37-21 90-19 128 5 21 13 39 37 32 62-7 23-37 26-58 39-21 12-26 42-49 51-21 8-46-9-58-28-14-21-25-54-16-81 5-16 7-39 21-48z"
             fill="#4b525e"
             fillOpacity="0.62"
           />
           <path
-            d="M584 449c45-18 102-8 132 30 28 35 20 95-5 132-22 32-67 47-102 32-32-15-48-57-52-97-5-35 0-86 27-97z"
+            d="M560 413c32-12 72-5 93 21 19 25 14 67-4 93-16 23-47 33-72 23-23-11-33-40-37-68-4-25 0-61 20-69z"
             fill="#565d6b"
             fillOpacity="0.55"
           />
           {/* Cloud wisps */}
           <path
-            d="M402 355c68-28 150 15 230-10 68-21 138 10 198 32"
+            d="M432 347c48-20 106 11 162-7 48-15 97 7 140 23"
             fill="none"
             stroke="#ffffff"
             strokeOpacity="0.34"
-            strokeWidth="26"
+            strokeWidth="19"
             strokeLinecap="round"
           />
           <path
-            d="M465 524c56-18 118 20 185 5 52-12 108 15 152 28"
+            d="M476 466c40-12 84 14 130 4 37-9 76 11 107 20"
             fill="none"
             stroke="#ffffff"
             strokeOpacity="0.26"
-            strokeWidth="22"
+            strokeWidth="16"
             strokeLinecap="round"
           />
           {/* Wildfire hotspot ember glows */}
-          <circle cx="428" cy="418" r="28" fill="url(#emberGlow)" />
-          <circle cx="428" cy="418" r="4.5" fill="#fed7aa" />
-          <circle cx="795" cy="386" r="32" fill="url(#emberGlow)" />
-          <circle cx="795" cy="386" r="5" fill="#fed7aa" />
-          <circle cx="728" cy="474" r="26" fill="url(#emberGlow)" />
-          <circle cx="728" cy="474" r="4" fill="#fed7aa" />
-          <circle cx="621" cy="349" r="22" fill="url(#emberGlow)" />
-          <circle cx="621" cy="349" r="3.6" fill="#fed7aa" />
+          <circle cx="451" cy="392" r="22" fill="url(#emberGlow)" />
+          <circle cx="451" cy="392" r="3.5" fill="#fed7aa" />
+          <circle cx="710" cy="369" r="25" fill="url(#emberGlow)" />
+          <circle cx="710" cy="369" r="4" fill="#fed7aa" />
+          <circle cx="662" cy="431" r="20" fill="url(#emberGlow)" />
+          <circle cx="662" cy="431" r="3.2" fill="#fed7aa" />
+          <circle cx="587" cy="343" r="16" fill="url(#emberGlow)" />
+          <circle cx="587" cy="343" r="2.8" fill="#fed7aa" />
         </g>
 
-        {/* Satellite icons on outer light-gray orbital rings */}
+        {/* Satellite icons on light-gray orbital rings */}
         <g
-          transform="translate(1015 245) rotate(32)"
+          transform="translate(888 242) rotate(32)"
           stroke="currentColor"
           className="text-slate-500 dark:text-slate-300"
-          strokeWidth="1.7"
+          strokeWidth="1.6"
           fill="none"
         >
           <rect x="-8" y="-10" width="16" height="20" rx="2" fill="currentColor" fillOpacity="0.25" />
@@ -206,10 +206,10 @@ export default function AuthEarthBackdrop() {
           <line x1="8" y1="0" x2="12" y2="0" />
         </g>
         <g
-          transform="translate(238 565) rotate(-24)"
+          transform="translate(275 495) rotate(-24)"
           stroke="currentColor"
           className="text-slate-500 dark:text-slate-300"
-          strokeWidth="1.6"
+          strokeWidth="1.5"
           fill="none"
         >
           <rect x="-7" y="-8" width="14" height="16" rx="2" fill="currentColor" fillOpacity="0.25" />
@@ -217,10 +217,10 @@ export default function AuthEarthBackdrop() {
           <rect x="11" y="-5" width="17" height="10" rx="1" />
         </g>
         <g
-          transform="translate(260 258) rotate(22)"
+          transform="translate(290 265) rotate(22)"
           stroke="currentColor"
           className="text-slate-500 dark:text-slate-300"
-          strokeWidth="1.5"
+          strokeWidth="1.4"
           fill="none"
         >
           <rect x="-6" y="-7" width="12" height="14" rx="2" fill="currentColor" fillOpacity="0.2" />
@@ -228,10 +228,10 @@ export default function AuthEarthBackdrop() {
           <rect x="9" y="-4" width="15" height="8" rx="1" />
         </g>
         <g
-          transform="translate(970 618) rotate(-32)"
+          transform="translate(865 550) rotate(-32)"
           stroke="currentColor"
           className="text-slate-500 dark:text-slate-300"
-          strokeWidth="1.5"
+          strokeWidth="1.4"
           fill="none"
         >
           <rect x="-6" y="-7" width="12" height="14" rx="2" fill="currentColor" fillOpacity="0.2" />
@@ -240,9 +240,9 @@ export default function AuthEarthBackdrop() {
         </g>
 
         {/* Light-gray orbital beacon nodes */}
-        <circle cx="675" cy="76" r="4" className="fill-slate-400 dark:fill-slate-300" />
-        <circle cx="1075" cy="415" r="4" className="fill-slate-400 dark:fill-slate-300" />
-        <circle cx="195" cy="405" r="4" className="fill-slate-400 dark:fill-slate-300" />
+        <circle cx="628" cy="132" r="3.5" className="fill-slate-400 dark:fill-slate-300" />
+        <circle cx="945" cy="390" r="3.5" className="fill-slate-400 dark:fill-slate-300" />
+        <circle cx="245" cy="378" r="3.5" className="fill-slate-400 dark:fill-slate-300" />
       </svg>
     </div>
   );
