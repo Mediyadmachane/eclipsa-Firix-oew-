@@ -6,7 +6,6 @@ import {
   Bell,
   Check,
   CheckCircle2,
-  Flame,
   LocateFixed,
   Navigation,
   PanelRightClose,
@@ -17,14 +16,11 @@ import {
   XCircle,
   Zap,
 } from "lucide-react";
-import FrpEvolutionChart from "@/components/shared/FrpEvolutionChart";
-import IncidentSelectorCards from "@/components/shared/IncidentSelectorCards";
 import type {
   AlertLog,
   AlertStats,
   EmergencyTeam,
   Incident,
-  IncidentSnapshot,
   MissionPlanPreview,
   UavDepot,
 } from "@/types/oew";
@@ -32,10 +28,8 @@ import type {
 interface OperationsDrawerProps {
   selectedIncident: Incident | null;
   incidents: Incident[];
-  snapshots: IncidentSnapshot[];
   depots: UavDepot[];
   selectedDepotId: string;
-  onSelectIncident: (inc: Incident) => void;
   onSelectDepotId: (id: string) => void;
   planPreview: MissionPlanPreview | null;
   alerts: AlertLog[];
@@ -65,10 +59,8 @@ function approxDistKm(lat1: number, lon1: number, lat2: number, lon2: number): n
 export default function OperationsDrawer({
   selectedIncident,
   incidents,
-  snapshots,
   depots,
   selectedDepotId,
-  onSelectIncident,
   onSelectDepotId,
   planPreview,
   alerts,
@@ -199,73 +191,6 @@ export default function OperationsDrawer({
       </div>
 
       <div className="flex-1 overflow-y-auto oew-no-scrollbar">
-        {/* Top Incident Selection Cards + Selected Incident Data + Redesigned FRP Graph */}
-        <div className="p-3.5 space-y-3 border-b border-slate-200/80 dark:border-white/10">
-          <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
-            <span className="flex items-center gap-1.5">
-              <Flame className="w-3.5 h-3.5 text-orange-500" />
-              Incident Selection ({incidents.length})
-            </span>
-            {selectedIncident && (
-              <span className="text-[10px] font-semibold text-orange-600 dark:text-orange-300">
-                {selectedIncident.incident_code}
-              </span>
-            )}
-          </div>
-
-          <IncidentSelectorCards
-            incidents={incidents}
-            selectedIncident={selectedIncident}
-            onSelectIncident={onSelectIncident}
-            maxHeightClass="max-h-32"
-          />
-
-          {selectedIncident && (
-            <div className="space-y-2.5">
-              <div className="oew-glass-sub rounded-xl p-2.5 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                      {selectedIncident.incident_code} · {selectedIncident.name}
-                    </div>
-                    <div className="text-[10px] text-slate-500 dark:text-slate-400">
-                      {selectedIncident.boundary_status === "verified"
-                        ? "Verified perimeter"
-                        : "Estimated footprint"}{" "}
-                      · {selectedIncident.lifecycle_state || "DETECTED"}
-                    </div>
-                  </div>
-                  <span className="px-2 py-0.5 rounded-full bg-slate-900 text-white dark:bg-white dark:text-slate-950 text-[10px] font-semibold shrink-0">
-                    {selectedIncident.severity}
-                  </span>
-                </div>
-                <div className="grid grid-cols-3 gap-1.5 text-[10px]">
-                  <div className="rounded-lg bg-white/70 dark:bg-white/5 px-2 py-1">
-                    <div className="text-slate-500 dark:text-slate-400">Area</div>
-                    <div className="font-semibold">{selectedIncident.area_km2.toFixed(2)} km²</div>
-                  </div>
-                  <div className="rounded-lg bg-white/70 dark:bg-white/5 px-2 py-1">
-                    <div className="text-slate-500 dark:text-slate-400">Total / Max FRP</div>
-                    <div className="font-semibold text-orange-600 dark:text-orange-300">
-                      {selectedIncident.total_frp_mw.toFixed(0)} /{" "}
-                      {selectedIncident.max_frp_mw.toFixed(0)} MW
-                    </div>
-                  </div>
-                  <div className="rounded-lg bg-white/70 dark:bg-white/5 px-2 py-1">
-                    <div className="text-slate-500 dark:text-slate-400">Detections</div>
-                    <div className="font-semibold">{selectedIncident.detection_count}</div>
-                  </div>
-                </div>
-              </div>
-
-              <FrpEvolutionChart
-                snapshots={snapshots}
-                incidentCode={selectedIncident.incident_code}
-              />
-            </div>
-          )}
-        </div>
-
         {/* Tab 1: UAV Flight Possibility Only */}
         {tab === "uav" && (
           <div className="p-4 space-y-3 text-xs">

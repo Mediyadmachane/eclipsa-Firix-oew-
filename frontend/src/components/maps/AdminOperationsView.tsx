@@ -646,10 +646,8 @@ export default function AdminOperationsView() {
           <OperationsDrawer
             selectedIncident={selectedIncident}
             incidents={incidents}
-            snapshots={snapshots}
             depots={depots}
             selectedDepotId={selectedDepotId}
-            onSelectIncident={handleSelectIncident}
             onSelectDepotId={handleSelectDepotId}
             planPreview={planPreview}
             alerts={alerts}
