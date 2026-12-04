@@ -78,8 +78,7 @@ def start_mission(db: Session, mission: UavMission) -> UavMission:
             incident_id=mission.incident_id,
             decision="LAUNCH",
             reason=(
-                f"Simulated UAV mission {mission.mission_code} launched "
-                f"from {mission.depot_code}."
+                f"Simulated UAV mission {mission.mission_code} launched from {mission.depot_code}."
             ),
             details={"battery_pct": mission.current_battery_pct},
         )
