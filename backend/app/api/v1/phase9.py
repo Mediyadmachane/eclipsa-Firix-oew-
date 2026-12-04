@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.api.v1.phase2 import _incident_to_out
 from app.core.geo import haversine_km
+from app.core.security import get_current_user, require_roles
 from app.db.session import get_db
 from app.engines.alerts import emit_operational_alert
 from app.models import (
@@ -31,6 +32,8 @@ from app.schemas.phase9 import (
 )
 
 router = APIRouter(tags=["phase9-operations"])
+_require_admin = require_roles("ADMIN")
+_require_ops = require_roles("ADMIN", "EMERGENCY_TEAM")
 
 _DEFAULT_TEAMS = [
     ("TEAM-TIZI-01", "Tizi Ouzou Civil Protection Unit 1", 36.7169, 4.0497),
@@ -82,7 +85,11 @@ def _team_to_out(db: Session, team: EmergencyTeam) -> EmergencyTeamOut:
     )
 
 
-@router.post("/incidents/{incident_id}/lifecycle", response_model=IncidentOut)
+@router.post(
+    "/incidents/{incident_id}/lifecycle",
+    response_model=IncidentOut,
+    dependencies=[Depends(_require_admin)],
+)
 def update_incident_lifecycle(
     incident_id: int, req: LifecycleUpdateRequest, db: Session = Depends(get_db)
 ) -> IncidentOut:
@@ -100,7 +107,11 @@ def update_incident_lifecycle(
     return _incident_to_out(inc)
 
 
-@router.post("/incidents/{incident_id}/citizen-report", response_model=CitizenReportOut)
+@router.post(
+    "/incidents/{incident_id}/citizen-report",
+    response_model=CitizenReportOut,
+    dependencies=[Depends(get_current_user)],
+)
 def submit_citizen_report(
     incident_id: int, req: CitizenReportRequest, db: Session = Depends(get_db)
 ) -> CitizenReportOut:
@@ -144,14 +155,22 @@ def submit_citizen_report(
     )
 
 
-@router.get("/teams", response_model=list[EmergencyTeamOut])
+@router.get(
+    "/teams",
+    response_model=list[EmergencyTeamOut],
+    dependencies=[Depends(_require_ops)],
+)
 def list_teams(db: Session = Depends(get_db)) -> list[EmergencyTeamOut]:
     _ensure_default_teams(db)
     rows = db.execute(select(EmergencyTeam).order_by(EmergencyTeam.id.asc())).scalars().all()
     return [_team_to_out(db, row) for row in rows]
 
 
-@router.post("/teams/{team_id}/dispatch", response_model=EmergencyTeamOut)
+@router.post(
+    "/teams/{team_id}/dispatch",
+    response_model=EmergencyTeamOut,
+    dependencies=[Depends(_require_admin)],
+)
 def dispatch_team(
     team_id: int, req: TeamDispatchRequest, db: Session = Depends(get_db)
 ) -> EmergencyTeamOut:
@@ -192,7 +211,11 @@ def dispatch_team(
     return _team_to_out(db, team)
 
 
-@router.post("/teams/{team_id}/status", response_model=EmergencyTeamOut)
+@router.post(
+    "/teams/{team_id}/status",
+    response_model=EmergencyTeamOut,
+    dependencies=[Depends(_require_ops)],
+)
 def update_team_status(
     team_id: int, req: TeamStatusRequest, db: Session = Depends(get_db)
 ) -> EmergencyTeamOut:
@@ -247,7 +270,11 @@ def update_team_status(
     return _team_to_out(db, team)
 
 
-@router.get("/dashboard/summary", response_model=DashboardSummaryOut)
+@router.get(
+    "/dashboard/summary",
+    response_model=DashboardSummaryOut,
+    dependencies=[Depends(_require_ops)],
+)
 def get_dashboard_summary(db: Session = Depends(get_db)) -> DashboardSummaryOut:
     _ensure_default_teams(db)
     incidents = db.execute(select(Incident)).scalars().all()

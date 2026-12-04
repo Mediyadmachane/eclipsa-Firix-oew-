@@ -1,0 +1,203 @@
+from __future__ import annotations
+
+from datetime import UTC, datetime
+
+from fastapi.testclient import TestClient
+from shapely.geometry import Polygon
+from sqlalchemy.orm import Session
+
+from app.models import Incident
+
+
+def _seed_incident(db: Session, code: str = "INC-RBAC-1") -> Incident:
+    poly = Polygon(
+        [(4.2, 36.64), (4.24, 36.64), (4.24, 36.68), (4.2, 36.68), (4.2, 36.64)]
+    )
+    now = datetime.now(UTC)
+    inc = Incident(
+        incident_code=code,
+        name="Kabylie Forest Fire",
+        status="ACTIVE",
+        severity="CRITICAL",
+        boundary_status="estimated",
+        centroid_lat=36.66,
+        centroid_lon=4.22,
+        footprint_geom=poly,
+        area_km2=3.4,
+        detection_count=8,
+        total_frp_mw=210.0,
+        max_frp_mw=80.0,
+        first_seen=now,
+        last_seen=now,
+        lifecycle_state="CONFIRMED",
+    )
+    db.add(inc)
+    db.commit()
+    db.refresh(inc)
+    return inc
+
+
+def test_public_registration_is_citizen_only_and_rbac_enforced(
+    anon_client: TestClient, client: TestClient, db_session: Session
+) -> None:
+    inc = _seed_incident(db_session)
+
+    # 1. Unauthenticated caller gets 401 on protected routes (except /health)
+    assert anon_client.get("/api/v1/health").status_code == 200
+    assert anon_client.get("/api/v1/incidents").status_code == 401
+    assert anon_client.get("/api/v1/uav/missions").status_code == 401
+    assert anon_client.get("/api/v1/public/warnings").status_code == 401
+
+    # 2. Citizen registration works and ignores/cannot elevate to ADMIN
+    reg = anon_client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "citizen1@example.com",
+            "full_name": "Yasmine Citizen",
+            "password": "Password123!",
+            "preferred_region": "Tizi Ouzou",
+        },
+    )
+    assert reg.status_code == 201
+    c_data = reg.json()
+    assert c_data["user"]["role"] == "CITIZEN"
+    c_headers = {"Authorization": f"Bearer {c_data['access_token']}"}
+
+    # 3. Citizen is strictly blocked (403) from raw detections, incidents, UAV, and admin endpoints
+    assert anon_client.get("/api/v1/detections", headers=c_headers).status_code == 403
+    assert anon_client.get(f"/api/v1/incidents/{inc.id}", headers=c_headers).status_code == 403
+    assert anon_client.get("/api/v1/uav/missions", headers=c_headers).status_code == 403
+    assert anon_client.get("/api/v1/admin/users", headers=c_headers).status_code == 403
+    assert anon_client.get("/api/v1/interventions/mine", headers=c_headers).status_code == 403
+
+    # 4. Admin creates an Emergency Team member assigned to TEAM-TIZI-01
+    teams = client.get("/api/v1/teams").json()
+    assert len(teams) >= 1
+    team_id = teams[0]["id"]
+
+    t_user = client.post(
+        "/api/v1/admin/users",
+        json={
+            "email": "ahmed@rescue.oew",
+            "full_name": "Ahmed Rescue",
+            "password": "Password123!",
+            "role": "EMERGENCY_TEAM",
+            "team_id": team_id,
+            "is_leader": True,
+        },
+    )
+    assert t_user.status_code == 201
+    assert t_user.json()["team_id"] == team_id
+    assert t_user.json()["is_leader"] is True
+
+    login_team = anon_client.post(
+        "/api/v1/auth/login",
+        json={"email": "ahmed@rescue.oew", "password": "Password123!"},
+    )
+    assert login_team.status_code == 200
+    t_headers = {"Authorization": f"Bearer {login_team.json()['access_token']}"}
+
+    # 5. Emergency Team sees hazard incidents + sanitized drone alerts, but is 403 on UAV/Admin
+    assert anon_client.get("/api/v1/incidents", headers=t_headers).status_code == 200
+    assert anon_client.get("/api/v1/team/drone-alerts", headers=t_headers).status_code == 200
+    assert anon_client.get("/api/v1/uav/missions", headers=t_headers).status_code == 403
+    assert anon_client.get("/api/v1/depots", headers=t_headers).status_code == 403
+    assert anon_client.get("/api/v1/admin/audit-logs", headers=t_headers).status_code == 403
+
+
+def test_interventions_requests_and_public_warnings_workflow(
+    anon_client: TestClient, client: TestClient, db_session: Session
+) -> None:
+    inc = _seed_incident(db_session, "INC-RBAC-2")
+    teams = client.get("/api/v1/teams").json()
+    team_id = teams[0]["id"]
+
+    client.post(
+        "/api/v1/admin/users",
+        json={
+            "email": "sarah@rescue.oew",
+            "full_name": "Sarah Leader",
+            "password": "Password123!",
+            "role": "EMERGENCY_TEAM",
+            "team_id": team_id,
+            "is_leader": True,
+        },
+    )
+    t_tok = anon_client.post(
+        "/api/v1/auth/login", json={"email": "sarah@rescue.oew", "password": "Password123!"}
+    ).json()["access_token"]
+    t_hdr = {"Authorization": f"Bearer {t_tok}"}
+
+    c_tok = anon_client.post(
+        "/api/v1/auth/register",
+        json={"email": "cit2@example.com", "full_name": "Karim", "password": "Password123!"},
+    ).json()["access_token"]
+    c_hdr = {"Authorization": f"Bearer {c_tok}"}
+
+    # Voluntary request -> Admin approve -> Team updates status -> Field report
+    req = anon_client.post(
+        "/api/v1/intervention-requests",
+        json={"incident_id": inc.id, "message": "Ready to deploy unit 1"},
+        headers=t_hdr,
+    )
+    assert req.status_code == 201
+    req_id = req.json()["id"]
+
+    app_res = client.patch(
+        f"/api/v1/intervention-requests/{req_id}/approve",
+        json={"review_note": "Approved by command"},
+    )
+    assert app_res.status_code == 200
+    assert app_res.json()["status"] == "APPROVED"
+
+    mine = anon_client.get("/api/v1/interventions/mine", headers=t_hdr).json()
+    assert len(mine) == 1
+    iv_id = mine[0]["id"]
+
+    upd = anon_client.patch(
+        f"/api/v1/interventions/{iv_id}/status",
+        json={"status": "EN_ROUTE", "comment": "Departed station"},
+        headers=t_hdr,
+    )
+    assert upd.status_code == 200
+    assert upd.json()["status"] == "EN_ROUTE"
+
+    rep = anon_client.post(
+        f"/api/v1/interventions/{iv_id}/reports",
+        json={"category": "SMOKE_PLUME", "description": "Dense smoke advancing NE"},
+        headers=t_hdr,
+    )
+    assert rep.status_code == 201
+
+    # Draft public warning stays hidden until Admin publishes
+    w = client.post(
+        "/api/v1/admin/public-warnings",
+        json={
+            "incident_id": inc.id,
+            "title": "Wildfire Warning — Kabylie Ridge",
+            "area_summary": "Ait Bouaddou Sector",
+            "severity": "HIGH",
+            "public_message": "Active fire detected in nearby forest ridge.",
+            "safety_instructions": "Follow civil protection guidance and avoid forest roads.",
+        },
+    ).json()
+    assert anon_client.get("/api/v1/public/warnings", headers=c_hdr).json() == []
+
+    client.post(f"/api/v1/admin/public-warnings/{w['id']}/publish")
+    pub_list = anon_client.get("/api/v1/public/warnings", headers=c_hdr).json()
+    assert len(pub_list) == 1
+    assert pub_list[0]["title"] == "Wildfire Warning — Kabylie Ridge"
+    assert len(anon_client.get("/api/v1/public/danger-zones", headers=c_hdr).json()) == 1
+
+    # Citizen submits observation -> visible under citizen's own reports only
+    cre = anon_client.post(
+        "/api/v1/public/reports",
+        json={"category": "SMOKE", "note": "Smoke visible from main road"},
+        headers=c_hdr,
+    )
+    assert cre.status_code == 201
+    assert len(anon_client.get("/api/v1/public/reports/mine", headers=c_hdr).json()) == 1
+
+    # Admin sees stats & audit logs
+    assert client.get("/api/v1/admin/stats").json()["published_warnings"] == 1
+    assert len(client.get("/api/v1/admin/audit-logs").json()) >= 5

@@ -20,6 +20,7 @@ import type {
   HeatSource,
   Incident,
   IncidentSnapshot,
+  PublicDangerZone,
   SpreadHorizon,
   ThermalDetection,
   Threat,
@@ -56,6 +57,9 @@ interface RadarMapProps {
   layers: LayerVisibility;
   basemap?: "dark" | "satellite";
   playbackCutoffMs: number | null;
+  hideUav?: boolean;
+  publicMode?: boolean;
+  publicZones?: PublicDangerZone[];
   onSelectIncident: (inc: Incident) => void;
 }
 
@@ -116,6 +120,9 @@ export default function RadarMap({
   layers,
   basemap = "dark",
   playbackCutoffMs,
+  hideUav = false,
+  publicMode = false,
+  publicZones = [],
   onSelectIncident,
 }: RadarMapProps) {
   const flyTarget: [number, number] | null = useMemo(() => {
@@ -227,8 +234,31 @@ export default function RadarMap({
       )}
       <MapFlyController target={flyTarget} />
 
+      {/* Public Approved Danger Zones (Citizen Safety View) */}
+      {publicZones.map((pz) => (
+        <GeoJSON
+          key={`pub-${pz.warning_id}-${pz.severity}`}
+          data={pz.geometry as unknown as GeoJSON.GeoJsonObject}
+          style={{
+            color: pz.severity === "CRITICAL" ? "#ef4444" : "#f97316",
+            weight: 2.5,
+            fillColor: pz.severity === "CRITICAL" ? "#ef4444" : "#f97316",
+            fillOpacity: 0.28,
+          }}
+        >
+          <Tooltip sticky>
+            <div className="text-xs">
+              <div className="font-bold">{pz.title}</div>
+              <div>Area: {pz.area_summary}</div>
+              <div>Severity: {pz.severity}</div>
+            </div>
+          </Tooltip>
+        </GeoJSON>
+      ))}
+
       {/* Geofences colored by risk */}
-      {layers.geofences &&
+      {!publicMode &&
+        layers.geofences &&
         geofences.map((gf) => {
           const color = geofenceRiskColor(gf.zone_id, threats);
           const threat = threats.find((t) => t.zone_id === gf.zone_id);
@@ -265,7 +295,8 @@ export default function RadarMap({
         })}
 
       {/* 6h -> 3h -> 1h spread cones (simplified estimates) */}
-      {layers.spread &&
+      {!publicMode &&
+        layers.spread &&
         [...spreadHorizons]
           .sort((a, b) => b.horizon_hours - a.horizon_hours)
           .map((sp) => {
@@ -302,7 +333,8 @@ export default function RadarMap({
           })}
 
       {/* Verified EONET wildfire polygons (solid green/emerald double border) */}
-      {layers.eonetVerified &&
+      {!publicMode &&
+        layers.eonetVerified &&
         verifiedEonetPolys.map((ev) => (
           <GeoJSON
             key={`eonet-${ev.id}`}
@@ -325,7 +357,8 @@ export default function RadarMap({
         ))}
 
       {/* Incident estimated operational footprints (dashed amber/red) */}
-      {layers.incidents &&
+      {!publicMode &&
+        layers.incidents &&
         incidents.map((inc) => {
           const isSelected = selectedIncident?.id === inc.id;
           const geomToShow =
@@ -364,7 +397,8 @@ export default function RadarMap({
         })}
 
       {/* Thermal detections (Noise hidden unless `layers.noise` is enabled) */}
-      {layers.detections &&
+      {!publicMode &&
+        layers.detections &&
         visibleDetections
           .filter((det) => layers.noise || det.classification !== "NOISE")
           .map((det) => (
@@ -396,7 +430,8 @@ export default function RadarMap({
         ))}
 
       {/* Stationary Heat Sources */}
-      {layers.heatSources &&
+      {!publicMode &&
+        layers.heatSources &&
         heatSources.map((hs) => (
           <Marker
             key={`hs-${hs.id}`}
@@ -421,8 +456,10 @@ export default function RadarMap({
           </Marker>
         ))}
 
-      {/* UAV Depots */}
-      {layers.depots &&
+      {/* UAV Depots (Hidden from Team & Citizen roles) */}
+      {!publicMode &&
+        !hideUav &&
+        layers.depots &&
         depots.map((dep) => (
           <Marker
             key={`dep-${dep.id}`}
@@ -448,7 +485,8 @@ export default function RadarMap({
         ))}
 
       {/* Ground Emergency Teams + Solid Dispatched Route Lines */}
-      {teams.map((tm) => {
+      {!publicMode &&
+        teams.map((tm) => {
         const assignedInc = incidents.find((i) => i.id === tm.assigned_incident_id);
         return (
           <span key={`tm-${tm.id}`}>
@@ -478,19 +516,19 @@ export default function RadarMap({
       })}
 
       {/* UAV Remaining Planned Route (dashed), Completed Trail (solid), and Live Marker */}
-      {layers.uav && remainingRouteLatLngs.length >= 2 && (
+      {!publicMode && !hideUav && layers.uav && remainingRouteLatLngs.length >= 2 && (
         <Polyline
           positions={remainingRouteLatLngs}
           pathOptions={{ color: "#38bdf8", weight: 2, dashArray: "5 5", opacity: 0.85 }}
         />
       )}
-      {layers.uav && trailLatLngs.length >= 2 && (
+      {!publicMode && !hideUav && layers.uav && trailLatLngs.length >= 2 && (
         <Polyline
           positions={trailLatLngs}
           pathOptions={{ color: "#34d399", weight: 3, opacity: 0.95 }}
         />
       )}
-      {layers.uav && activeMission && (
+      {!publicMode && !hideUav && layers.uav && activeMission && (
         <Marker
           position={[activeMission.current_lat, activeMission.current_lon]}
           icon={droneIcon}

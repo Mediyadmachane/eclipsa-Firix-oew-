@@ -1,3 +1,4 @@
+import secrets
 from functools import lru_cache
 from typing import Literal
 
@@ -98,6 +99,10 @@ class Settings(BaseSettings):
     UAV_DEFAULT_BATTERY_CONSUMPTION_PER_MIN_PCT: float = 1.818  # ~100% / 55 min
     UAV_SIM_TICK_SECONDS: float = 2.0
     UAV_SIM_TIME_MULTIPLIER: float = 60.0  # 1 real sec = 60 sim sec by default for demos
+
+    # Phase 10: Authentication & Role-Based Access Control
+    JWT_SECRET_KEY: str = Field(default_factory=lambda: secrets.token_urlsafe(32))
+    JWT_EXPIRE_MINUTES: int = 720
 
 
 @lru_cache

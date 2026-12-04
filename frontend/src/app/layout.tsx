@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "leaflet/dist/leaflet.css";
 import "./globals.css";
+import { AuthProvider } from "@/lib/auth";
 
 export const metadata: Metadata = {
   title: "Orbital Earth-Watch (OEW) — Wildfire Radar & Simulated UAV Command",
@@ -15,7 +16,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="antialiased bg-obsidian text-gray-100">{children}</body>
+      <body className="antialiased bg-obsidian text-gray-100">
+        <AuthProvider>{children}</AuthProvider>
+      </body>
     </html>
   );
 }

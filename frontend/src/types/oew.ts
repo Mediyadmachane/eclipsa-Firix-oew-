@@ -299,6 +299,192 @@ export interface DashboardSummary {
   total_suppressed_duplicates: number;
 }
 
+export type UserRole = "ADMIN" | "EMERGENCY_TEAM" | "CITIZEN";
+
+export interface UserProfile {
+  id: number;
+  email: string;
+  full_name: string;
+  role: UserRole | string;
+  is_active: boolean;
+  assigned_region: string | null;
+  preferred_region: string | null;
+  phone: string | null;
+  team_id: number | null;
+  team_code: string | null;
+  team_name: string | null;
+  is_leader: boolean;
+  created_at: string;
+  last_login_at: string | null;
+}
+
+export interface TokenResponse {
+  access_token: string;
+  token_type: string;
+  user: UserProfile;
+}
+
+export interface AdminStats {
+  total_detections: number;
+  active_incidents: number;
+  confirmed_incidents: number;
+  critical_incidents: number;
+  threatened_zones: number;
+  total_alerts: number;
+  unacknowledged_alerts: number;
+  available_teams: number;
+  active_interventions: number;
+  pending_requests: number;
+  active_uav_missions: number;
+  published_warnings: number;
+  pending_field_reports: number;
+  pending_citizen_reports: number;
+  total_users: number;
+  latest_detection_at: string | null;
+}
+
+export interface InterventionItem {
+  id: number;
+  incident_id: number;
+  incident_code: string;
+  incident_name: string;
+  incident_severity: string;
+  team_id: number;
+  team_code: string;
+  team_name: string;
+  status: string;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface InterventionRequestItem {
+  id: number;
+  incident_id: number;
+  incident_code: string;
+  team_id: number;
+  team_code: string;
+  team_name: string;
+  requested_by_email: string | null;
+  status: string;
+  message: string | null;
+  review_note: string | null;
+  created_at: string;
+  reviewed_at: string | null;
+}
+
+export interface FieldReportItem {
+  id: number;
+  incident_id: number;
+  incident_code: string | null;
+  intervention_id: number | null;
+  team_id: number | null;
+  team_code: string | null;
+  author_email: string | null;
+  category: string;
+  description: string;
+  observed_at: string;
+  notes: string | null;
+  review_status: string;
+  admin_feedback: string | null;
+  created_at: string;
+}
+
+export interface AdminCitizenReportItem {
+  id: number;
+  incident_id: number | null;
+  incident_code: string | null;
+  user_email: string | null;
+  category: string;
+  confirms_fire: boolean;
+  note: string | null;
+  reporter_lat: number | null;
+  reporter_lon: number | null;
+  review_status: string;
+  admin_feedback: string | null;
+  created_at: string;
+}
+
+export interface PublicWarningItem {
+  id: number;
+  incident_id: number | null;
+  title: string;
+  area_summary: string;
+  severity: string;
+  public_message: string;
+  safety_instructions: string;
+  danger_geometry: GeoJsonGeometry | null;
+  status: string;
+  published_at: string | null;
+  expires_at: string | null;
+  updated_at: string;
+}
+
+export interface PublicDangerZone {
+  warning_id: number;
+  title: string;
+  area_summary: string;
+  severity: string;
+  geometry: GeoJsonGeometry;
+}
+
+export interface PublicCitizenReportItem {
+  id: number;
+  category: string;
+  note: string | null;
+  reporter_lat: number | null;
+  reporter_lon: number | null;
+  review_status: string;
+  admin_feedback: string | null;
+  created_at: string;
+}
+
+export interface NotificationItem {
+  id: number;
+  target_role: string;
+  incident_id: number | null;
+  category: string;
+  title: string;
+  message: string;
+  severity: string;
+  is_read: boolean;
+  created_at: string;
+}
+
+export interface TeamDroneAlertItem {
+  id: number;
+  incident_id: number;
+  incident_code: string;
+  severity: string;
+  message: string;
+  created_at: string;
+  acknowledged: boolean;
+  simulated: boolean;
+}
+
+export interface TeamMembershipInfo {
+  team_id: number;
+  team_code: string;
+  team_name: string;
+  status: string;
+  is_leader: boolean;
+  assigned_incident_id: number | null;
+  eta_min: number | null;
+}
+
+export interface AuditLogItem {
+  id: number;
+  user_email: string;
+  action: string;
+  resource_type: string;
+  resource_id: string | null;
+  previous_state: Record<string, unknown> | null;
+  new_state: Record<string, unknown> | null;
+  result: string;
+  details: Record<string, unknown>;
+  created_at: string;
+}
+
 export interface HealthResponse {
   status: string;
   database: string;

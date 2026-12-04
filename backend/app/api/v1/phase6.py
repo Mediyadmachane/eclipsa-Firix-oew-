@@ -3,12 +3,13 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.core.security import require_roles
 from app.db.session import get_db
 from app.engines.uav.adaptation import process_injected_event
 from app.schemas.phase5 import DecisionLogOut
 from app.schemas.phase6 import EventInjectionRequest, EventInjectionResponse
 
-router = APIRouter(tags=["phase6-adaptation"])
+router = APIRouter(tags=["phase6-adaptation"], dependencies=[Depends(require_roles("ADMIN"))])
 
 
 @router.post("/events/inject", response_model=EventInjectionResponse)

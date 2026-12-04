@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.core.security import authenticate_ws_token, require_roles
 from app.db.session import SessionLocal, get_db
 from app.engines.alerts import emit_operational_alert
 from app.engines.uav import (
@@ -29,7 +30,7 @@ from app.schemas.phase5 import (
     UavMissionOut,
 )
 
-router = APIRouter(tags=["phase5-uav"])
+router = APIRouter(tags=["phase5-uav"], dependencies=[Depends(require_roles("ADMIN"))])
 
 
 def _resolve_depot(db: Session, depot_ref: str | int) -> UavDepot:
@@ -254,6 +255,11 @@ async def stream_uav_telemetry_sse(mission_id: int) -> StreamingResponse:
 
 @router.websocket("/uav/missions/{mission_id}/ws")
 async def uav_telemetry_ws(websocket: WebSocket, mission_id: int) -> None:
+    with SessionLocal() as db:
+        auth_user = authenticate_ws_token(websocket, db, ("ADMIN",))
+    if auth_user is None:
+        await websocket.close(code=1008)
+        return
     await websocket.accept()
     cfg = get_settings()
     try:

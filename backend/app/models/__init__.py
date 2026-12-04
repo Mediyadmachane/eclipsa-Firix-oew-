@@ -1,4 +1,15 @@
 from app.models.alerts import AlertLog, AlertState
+from app.models.auth_ops import (
+    AuditLog,
+    FieldReport,
+    Intervention,
+    InterventionHistory,
+    InterventionRequest,
+    Notification,
+    PublicWarning,
+    TeamMember,
+    User,
+)
 from app.models.fire import HeatSource, Incident, IncidentSnapshot
 from app.models.ingestion import (
     EonetEvent,
@@ -32,4 +43,13 @@ __all__ = [
     "DecisionLog",
     "EmergencyTeam",
     "CitizenReport",
+    "User",
+    "TeamMember",
+    "Intervention",
+    "InterventionHistory",
+    "InterventionRequest",
+    "FieldReport",
+    "PublicWarning",
+    "Notification",
+    "AuditLog",
 ]

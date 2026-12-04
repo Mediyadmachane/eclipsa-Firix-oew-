@@ -6,12 +6,15 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.security import require_roles
 from app.db.session import get_db
 from app.engines.alerts import evaluate_alerts
 from app.models import AlertLog
 from app.schemas.phase4 import AlertLogOut, AlertStatsResponse
 
 router = APIRouter(tags=["phase4-alerts"])
+_require_admin = require_roles("ADMIN")
+_require_ops = require_roles("ADMIN", "EMERGENCY_TEAM")
 
 
 def _to_out(a: AlertLog) -> AlertLogOut:
@@ -35,7 +38,11 @@ def _to_out(a: AlertLog) -> AlertLogOut:
     )
 
 
-@router.post("/alerts/evaluate", response_model=list[AlertLogOut])
+@router.post(
+    "/alerts/evaluate",
+    response_model=list[AlertLogOut],
+    dependencies=[Depends(_require_admin)],
+)
 def trigger_alert_evaluation(
     incident_id: int | None = Query(default=None),
     now: datetime | None = Query(default=None),
@@ -45,7 +52,11 @@ def trigger_alert_evaluation(
     return [_to_out(a) for a in logs]
 
 
-@router.get("/alerts", response_model=list[AlertLogOut])
+@router.get(
+    "/alerts",
+    response_model=list[AlertLogOut],
+    dependencies=[Depends(_require_ops)],
+)
 def list_alerts(
     incident_id: int | None = Query(default=None),
     status: str | None = Query(default=None),
@@ -74,7 +85,11 @@ def list_alerts(
     return [_to_out(a) for a in rows]
 
 
-@router.get("/alerts/stats", response_model=AlertStatsResponse)
+@router.get(
+    "/alerts/stats",
+    response_model=AlertStatsResponse,
+    dependencies=[Depends(_require_ops)],
+)
 def get_alert_stats(db: Session = Depends(get_db)) -> AlertStatsResponse:
     rows = db.execute(select(AlertLog)).scalars().all()
     total = len(rows)
@@ -106,7 +121,11 @@ def get_alert_stats(db: Session = Depends(get_db)) -> AlertStatsResponse:
     )
 
 
-@router.post("/alerts/{alert_id}/acknowledge", response_model=AlertLogOut)
+@router.post(
+    "/alerts/{alert_id}/acknowledge",
+    response_model=AlertLogOut,
+    dependencies=[Depends(_require_ops)],
+)
 def acknowledge_alert(alert_id: int, db: Session = Depends(get_db)) -> AlertLogOut:
     row = db.get(AlertLog, alert_id)
     if row is None:
@@ -119,7 +138,11 @@ def acknowledge_alert(alert_id: int, db: Session = Depends(get_db)) -> AlertLogO
     return _to_out(row)
 
 
-@router.post("/alerts/{alert_id}/resolve", response_model=AlertLogOut)
+@router.post(
+    "/alerts/{alert_id}/resolve",
+    response_model=AlertLogOut,
+    dependencies=[Depends(_require_ops)],
+)
 def resolve_alert(alert_id: int, db: Session = Depends(get_db)) -> AlertLogOut:
     row = db.get(AlertLog, alert_id)
     if row is None:

@@ -1,21 +1,35 @@
 import type {
+  AdminCitizenReportItem,
+  AdminStats,
   AlertLog,
   AlertStats,
+  AuditLogItem,
   DashboardSummary,
   DecisionLog,
   EmergencyTeam,
   EonetEvent,
+  FieldReportItem,
   Geofence,
   HealthResponse,
   HeatSource,
   Incident,
   IncidentSnapshot,
+  InterventionItem,
+  InterventionRequestItem,
   MissionPlanPreview,
+  NotificationItem,
+  PublicCitizenReportItem,
+  PublicDangerZone,
+  PublicWarningItem,
   SpreadResponse,
+  TeamDroneAlertItem,
+  TeamMembershipInfo,
   ThermalDetection,
   Threat,
+  TokenResponse,
   UavDepot,
   UavMission,
+  UserProfile,
 } from "@/types/oew";
 
 export const API_BASE =
@@ -24,24 +38,83 @@ export const API_BASE =
 export const WS_BASE =
   process.env.NEXT_PUBLIC_WS_URL || "ws://localhost:8000/api/v1";
 
+const TOKEN_KEY = "oew_access_token";
+
+export function getStoredToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY);
+}
+
+export function setStoredToken(token: string | null, remember = true): void {
+  if (typeof window === "undefined") return;
+  localStorage.removeItem(TOKEN_KEY);
+  sessionStorage.removeItem(TOKEN_KEY);
+  if (token) {
+    (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, token);
+  }
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = getStoredToken();
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...((init?.headers as Record<string, string>) || {}),
+  };
+
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...(init?.headers || {}),
-    },
+    headers,
     cache: "no-store",
   });
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(`API ${res.status}: ${text}`);
+    let detail = text;
+    try {
+      const parsed = JSON.parse(text);
+      if (parsed?.detail) detail = String(parsed.detail);
+    } catch {
+      // Keep raw response text
+    }
+    throw new Error(`${res.status}: ${detail}`);
   }
   return (await res.json()) as T;
 }
 
 export const oewApi = {
   health: () => request<HealthResponse>("/health"),
+
+  // Phase 10: Auth
+  registerCitizen: (payload: {
+    email: string;
+    full_name: string;
+    password: string;
+    preferred_region?: string;
+    phone?: string;
+  }) =>
+    request<TokenResponse>("/auth/register", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  login: (email: string, password: string) =>
+    request<TokenResponse>("/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    }),
+  logout: () => request<{ status: string }>("/auth/logout", { method: "POST" }),
+  me: () => request<UserProfile>("/auth/me"),
+  updateMe: (payload: { full_name?: string; preferred_region?: string; phone?: string }) =>
+    request<UserProfile>("/auth/me", {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  changePassword: (current_password: string, new_password: string) =>
+    request<{ status: string }>("/auth/change-password", {
+      method: "POST",
+      body: JSON.stringify({ current_password, new_password }),
+    }),
+
+  // Operational Hazard & GIS
   detections: (limit = 1500) =>
     request<{ total: number; items: ThermalDetection[] }>(`/detections?limit=${limit}`),
   events: (category?: string) =>
@@ -94,6 +167,8 @@ export const oewApi = {
     }),
   dashboardSummary: () => request<DashboardSummary>("/dashboard/summary"),
   runDetectPipeline: () => request<Record<string, number>>("/pipelines/detect", { method: "POST" }),
+
+  // Admin Only: Simulated UAV & Scenario Lab
   planUav: (incident_id: number, depot_id: string) =>
     request<MissionPlanPreview>("/uav/plan", {
       method: "POST",
@@ -126,6 +201,134 @@ export const oewApi = {
       alerts_suppressed: number;
       decisions: DecisionLog[];
     }>("/events/inject", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  // Admin Management
+  adminStats: () => request<AdminStats>("/admin/stats"),
+  adminUsers: () => request<UserProfile[]>("/admin/users"),
+  adminCreateUser: (payload: {
+    email: string;
+    full_name: string;
+    password: string;
+    role: string;
+    assigned_region?: string;
+    team_id?: number | null;
+    is_leader?: boolean;
+  }) =>
+    request<UserProfile>("/admin/users", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  adminUpdateUser: (
+    id: number,
+    payload: {
+      role?: string;
+      is_active?: boolean;
+      team_id?: number | null;
+      is_leader?: boolean;
+    }
+  ) =>
+    request<UserProfile>(`/admin/users/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  adminAuditLogs: (action?: string) =>
+    request<AuditLogItem[]>(
+      `/admin/audit-logs${action ? `?action=${encodeURIComponent(action)}` : ""}`
+    ),
+  adminWarnings: () => request<PublicWarningItem[]>("/admin/public-warnings"),
+  adminCreateWarning: (payload: {
+    incident_id?: number | null;
+    title: string;
+    area_summary: string;
+    severity: string;
+    public_message: string;
+    safety_instructions: string;
+  }) =>
+    request<PublicWarningItem>("/admin/public-warnings", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  adminPublishWarning: (id: number) =>
+    request<PublicWarningItem>(`/admin/public-warnings/${id}/publish`, { method: "POST" }),
+  adminWithdrawWarning: (id: number) =>
+    request<PublicWarningItem>(`/admin/public-warnings/${id}/withdraw`, { method: "POST" }),
+  adminCitizenReports: () => request<AdminCitizenReportItem[]>("/admin/citizen-reports"),
+  adminReviewCitizenReport: (
+    id: number,
+    payload: { review_status: string; admin_feedback?: string; incident_id?: number }
+  ) =>
+    request<AdminCitizenReportItem>(`/admin/citizen-reports/${id}/review`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  adminFieldReports: () => request<FieldReportItem[]>("/admin/field-reports"),
+  adminReviewFieldReport: (
+    id: number,
+    payload: { review_status: string; admin_feedback?: string }
+  ) =>
+    request<FieldReportItem>(`/admin/field-reports/${id}/review`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+
+  // Interventions & Team Operations
+  myTeam: () => request<TeamMembershipInfo | null>("/teams/me"),
+  interventions: () => request<InterventionItem[]>("/interventions"),
+  createIntervention: (incident_id: number, team_id: number, notes?: string) =>
+    request<InterventionItem>("/interventions", {
+      method: "POST",
+      body: JSON.stringify({ incident_id, team_id, notes }),
+    }),
+  myInterventions: () => request<InterventionItem[]>("/interventions/mine"),
+  updateInterventionStatus: (id: number, status: string, comment?: string) =>
+    request<InterventionItem>(`/interventions/${id}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status, comment }),
+    }),
+  submitFieldReport: (
+    interventionId: number,
+    payload: { category: string; description: string; notes?: string }
+  ) =>
+    request<FieldReportItem>(`/interventions/${interventionId}/reports`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  myFieldReports: () => request<FieldReportItem[]>("/field-reports/mine"),
+  requestIntervention: (incident_id: number, message?: string) =>
+    request<InterventionRequestItem>("/intervention-requests", {
+      method: "POST",
+      body: JSON.stringify({ incident_id, message }),
+    }),
+  interventionRequests: () => request<InterventionRequestItem[]>("/intervention-requests"),
+  approveInterventionRequest: (id: number, review_note?: string) =>
+    request<InterventionRequestItem>(`/intervention-requests/${id}/approve`, {
+      method: "PATCH",
+      body: JSON.stringify({ review_note }),
+    }),
+  rejectInterventionRequest: (id: number, review_note?: string) =>
+    request<InterventionRequestItem>(`/intervention-requests/${id}/reject`, {
+      method: "PATCH",
+      body: JSON.stringify({ review_note }),
+    }),
+  notifications: () => request<NotificationItem[]>("/notifications"),
+  markNotificationRead: (id: number) =>
+    request<NotificationItem>(`/notifications/${id}/read`, { method: "PATCH" }),
+  teamDroneAlerts: () => request<TeamDroneAlertItem[]>("/team/drone-alerts"),
+
+  // Citizen Safe Public API
+  publicWarnings: () => request<PublicWarningItem[]>("/public/warnings"),
+  publicDangerZones: () => request<PublicDangerZone[]>("/public/danger-zones"),
+  myPublicReports: () => request<PublicCitizenReportItem[]>("/public/reports/mine"),
+  submitPublicReport: (payload: {
+    category: string;
+    note: string;
+    reporter_lat?: number;
+    reporter_lon?: number;
+  }) =>
+    request<PublicCitizenReportItem>("/public/reports", {
       method: "POST",
       body: JSON.stringify(payload),
     }),

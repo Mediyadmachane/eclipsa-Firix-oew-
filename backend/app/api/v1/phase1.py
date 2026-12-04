@@ -9,6 +9,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.core.security import require_roles
 from app.db.session import get_db
 from app.models import (
     EonetEvent,
@@ -35,6 +36,8 @@ from app.schemas.phase1 import (
 )
 
 router = APIRouter(tags=["phase1-data"])
+_require_admin = require_roles("ADMIN")
+_require_ops = require_roles("ADMIN", "EMERGENCY_TEAM")
 
 _CONF_RANK = {"low": 1, "nominal": 2, "high": 3}
 
@@ -85,7 +88,11 @@ def get_health(db: Session = Depends(get_db)) -> HealthResponse:
     )
 
 
-@router.get("/detections", response_model=ThermalDetectionListResponse)
+@router.get(
+    "/detections",
+    response_model=ThermalDetectionListResponse,
+    dependencies=[Depends(_require_ops)],
+)
 def list_detections(
     bbox: str | None = Query(default=None, description="min_lon,min_lat,max_lon,max_lat"),
     start_time: datetime | None = Query(default=None),
@@ -167,7 +174,11 @@ def list_detections(
     return ThermalDetectionListResponse(total=total, limit=limit, offset=offset, items=items)
 
 
-@router.get("/events", response_model=EonetEventListResponse)
+@router.get(
+    "/events",
+    response_model=EonetEventListResponse,
+    dependencies=[Depends(_require_ops)],
+)
 def list_events(
     category: str | None = Query(default=None),
     start_time: datetime | None = Query(default=None),
@@ -204,7 +215,11 @@ def list_events(
     return EonetEventListResponse(total=total, limit=limit, offset=offset, items=items)
 
 
-@router.get("/wind-grid", response_model=WindTerrainListResponse)
+@router.get(
+    "/wind-grid",
+    response_model=WindTerrainListResponse,
+    dependencies=[Depends(_require_ops)],
+)
 def list_wind_grid(
     grid_id: str | None = Query(default=None),
     start_time: datetime | None = Query(default=None),
@@ -249,7 +264,11 @@ def list_wind_grid(
     return WindTerrainListResponse(total=total, limit=limit, offset=offset, items=items)
 
 
-@router.get("/geofences", response_model=list[GeofenceOut])
+@router.get(
+    "/geofences",
+    response_model=list[GeofenceOut],
+    dependencies=[Depends(_require_ops)],
+)
 def list_geofences(db: Session = Depends(get_db)) -> list[GeofenceOut]:
     rows = (
         db.execute(select(Geofence).order_by(Geofence.priority_rank.asc(), Geofence.id.asc()))
@@ -270,7 +289,11 @@ def list_geofences(db: Session = Depends(get_db)) -> list[GeofenceOut]:
     ]
 
 
-@router.get("/depots", response_model=list[UavDepotOut])
+@router.get(
+    "/depots",
+    response_model=list[UavDepotOut],
+    dependencies=[Depends(_require_admin)],
+)
 def list_depots(db: Session = Depends(get_db)) -> list[UavDepotOut]:
     rows = db.execute(select(UavDepot).order_by(UavDepot.id.asc())).scalars().all()
     return [
@@ -291,7 +314,11 @@ def list_depots(db: Session = Depends(get_db)) -> list[UavDepotOut]:
     ]
 
 
-@router.get("/import-reports", response_model=ImportReportResponse)
+@router.get(
+    "/import-reports",
+    response_model=ImportReportResponse,
+    dependencies=[Depends(_require_admin)],
+)
 def list_import_reports(
     quarantine_limit: int = Query(default=100, ge=1, le=1000),
     db: Session = Depends(get_db),

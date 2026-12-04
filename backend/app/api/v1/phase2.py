@@ -5,6 +5,7 @@ from shapely.geometry import mapping
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.security import require_roles
 from app.db.session import get_db
 from app.engines.fire import classify_detections, cluster_and_build_incidents
 from app.models import HeatSource, Incident, IncidentSnapshot
@@ -16,6 +17,8 @@ from app.schemas.phase2 import (
 )
 
 router = APIRouter(tags=["phase2-fire"])
+_require_admin = require_roles("ADMIN")
+_require_ops = require_roles("ADMIN", "EMERGENCY_TEAM")
 
 
 def _incident_to_out(inc: Incident) -> IncidentOut:
@@ -45,7 +48,11 @@ def _incident_to_out(inc: Incident) -> IncidentOut:
     )
 
 
-@router.post("/pipelines/detect", response_model=DetectPipelineResult)
+@router.post(
+    "/pipelines/detect",
+    response_model=DetectPipelineResult,
+    dependencies=[Depends(_require_admin)],
+)
 def run_detection_pipeline(db: Session = Depends(get_db)) -> DetectPipelineResult:
     summary = classify_detections(db)
     incidents = cluster_and_build_incidents(db)
@@ -59,7 +66,11 @@ def run_detection_pipeline(db: Session = Depends(get_db)) -> DetectPipelineResul
     )
 
 
-@router.get("/incidents", response_model=list[IncidentOut])
+@router.get(
+    "/incidents",
+    response_model=list[IncidentOut],
+    dependencies=[Depends(_require_ops)],
+)
 def list_incidents(
     status: str | None = Query(default=None),
     severity: str | None = Query(default=None),
@@ -76,7 +87,11 @@ def list_incidents(
     return [_incident_to_out(r) for r in rows]
 
 
-@router.get("/incidents/{incident_id}", response_model=IncidentOut)
+@router.get(
+    "/incidents/{incident_id}",
+    response_model=IncidentOut,
+    dependencies=[Depends(_require_ops)],
+)
 def get_incident(incident_id: int, db: Session = Depends(get_db)) -> IncidentOut:
     inc = db.get(Incident, incident_id)
     if inc is None:
@@ -84,7 +99,11 @@ def get_incident(incident_id: int, db: Session = Depends(get_db)) -> IncidentOut
     return _incident_to_out(inc)
 
 
-@router.get("/incidents/{incident_id}/history", response_model=list[IncidentSnapshotOut])
+@router.get(
+    "/incidents/{incident_id}/history",
+    response_model=list[IncidentSnapshotOut],
+    dependencies=[Depends(_require_ops)],
+)
 def get_incident_history(
     incident_id: int, db: Session = Depends(get_db)
 ) -> list[IncidentSnapshotOut]:
@@ -121,7 +140,11 @@ def get_incident_history(
     ]
 
 
-@router.get("/heat-sources", response_model=list[HeatSourceOut])
+@router.get(
+    "/heat-sources",
+    response_model=list[HeatSourceOut],
+    dependencies=[Depends(_require_ops)],
+)
 def list_heat_sources(db: Session = Depends(get_db)) -> list[HeatSourceOut]:
     rows = db.execute(select(HeatSource).order_by(HeatSource.id.asc())).scalars().all()
     return [

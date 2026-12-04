@@ -7,12 +7,16 @@ from shapely.geometry import mapping
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.core.security import require_roles
 from app.db.session import get_db
 from app.engines.spread import compute_incident_spread_and_threats
 from app.models import Incident
 from app.schemas.phase3 import SpreadHorizonOut, SpreadResponse, ThreatOut, ThreatsResponse
 
-router = APIRouter(tags=["phase3-spread"])
+router = APIRouter(
+    tags=["phase3-spread"],
+    dependencies=[Depends(require_roles("ADMIN", "EMERGENCY_TEAM"))],
+)
 
 _SPREAD_DISCLAIMER = (
     "Simplified operational spread projection (non-validated elliptical model). "
