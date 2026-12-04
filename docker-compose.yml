@@ -1,0 +1,51 @@
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    container_name: oew-postgis
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-oew}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-oew_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-oew}
+    ports:
+      - "5432:5432"
+    volumes:
+      - oew_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-oew} -d ${POSTGRES_DB:-oew}"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: oew-backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-oew}:${POSTGRES_PASSWORD:-oew_dev_password}@db:5432/${POSTGRES_DB:-oew}
+      DATASET_ZIP_PATH: /app/data/raw/track2_earthwatch.zip
+      CORS_ORIGINS: '["http://localhost:3000","http://127.0.0.1:3000"]'
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data:ro
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000/api/v1}
+        NEXT_PUBLIC_WS_URL: ${NEXT_PUBLIC_WS_URL:-ws://localhost:8000/api/v1}
+    container_name: oew-frontend
+    depends_on:
+      - backend
+    ports:
+      - "3000:3000"
+
+volumes:
+  oew_pgdata:
