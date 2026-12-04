@@ -629,20 +629,19 @@ export default function AdminOperationsView() {
         </div>
       )}
 
-      {/* Fixed Left Fire Trigger Button */}
-      <button
-        type="button"
-        onClick={() => setLeftOpen((v) => !v)}
-        aria-label={leftOpen ? "Hide Incidents Sidebar" : "Open Incidents Sidebar"}
-        title={leftOpen ? "Hide Incidents Sidebar" : "Open Incidents Sidebar"}
-        className="fixed top-1/2 -translate-y-1/2 left-3 z-30 oew-glass-card p-3 rounded-2xl text-orange-500 transition-transform duration-200 hover:scale-105 shadow-lg pointer-events-auto"
-      >
-        <Flame className="w-5 h-5" />
-      </button>
-
-      {/* Left Collapsible Incidents Sidebar */}
-      {leftOpen && (
-        <div className="fixed top-16 bottom-24 left-[68px] z-20 flex items-stretch pointer-events-none">
+      {/* Fixed Left Fire Trigger Button (visible only while Left Sidebar is hidden) */}
+      {!leftOpen ? (
+        <button
+          type="button"
+          onClick={() => setLeftOpen(true)}
+          aria-label="Open Incidents Sidebar"
+          title="Open Incidents Sidebar"
+          className="fixed top-1/2 -translate-y-1/2 left-3 z-30 oew-glass-card p-3 rounded-2xl text-orange-500 transition-transform duration-200 hover:scale-105 shadow-lg pointer-events-auto"
+        >
+          <Flame className="w-5 h-5" />
+        </button>
+      ) : (
+        <div className="fixed top-16 bottom-24 left-3 z-20 flex items-stretch pointer-events-none">
           <IncidentSidebar
             incidents={incidents}
             selectedIncident={selectedIncident}
@@ -659,20 +658,19 @@ export default function AdminOperationsView() {
         </div>
       )}
 
-      {/* Fixed Right 3-Line Settings Trigger Button */}
-      <button
-        type="button"
-        onClick={() => setRightOpen((v) => !v)}
-        aria-label={rightOpen ? "Hide Operations Sidebar" : "Open Operations Sidebar"}
-        title={rightOpen ? "Hide Operations Sidebar" : "Open Operations Sidebar"}
-        className="fixed top-1/2 -translate-y-1/2 right-3 z-30 oew-glass-card p-3 rounded-2xl text-slate-900 dark:text-white transition-transform duration-200 hover:scale-105 shadow-lg pointer-events-auto"
-      >
-        <SlidersHorizontal className="w-5 h-5" />
-      </button>
-
-      {/* Right Collapsible Operations Sidebar */}
-      {rightOpen && (
-        <div className="fixed top-16 bottom-24 right-[68px] z-20 flex items-stretch pointer-events-none">
+      {/* Fixed Right 3-Line Settings Trigger Button (visible only while Right Sidebar is hidden) */}
+      {!rightOpen ? (
+        <button
+          type="button"
+          onClick={() => setRightOpen(true)}
+          aria-label="Open Operations Sidebar"
+          title="Open Operations Sidebar"
+          className="fixed top-1/2 -translate-y-1/2 right-3 z-30 oew-glass-card p-3 rounded-2xl text-slate-900 dark:text-white transition-transform duration-200 hover:scale-105 shadow-lg pointer-events-auto"
+        >
+          <SlidersHorizontal className="w-5 h-5" />
+        </button>
+      ) : (
+        <div className="fixed top-16 bottom-24 right-3 z-20 flex items-stretch pointer-events-none">
           <OperationsDrawer
             selectedIncident={selectedIncident}
             incidents={incidents}
