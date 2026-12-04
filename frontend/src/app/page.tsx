@@ -63,6 +63,7 @@ export default function CommandDashboardPage() {
   const [basemap, setBasemap] = useState<"dark" | "satellite">("dark");
   const [layers, setLayers] = useState<LayerVisibility>({
     detections: true,
+    noise: false,
     heatSources: true,
     incidents: true,
     eonetVerified: true,
@@ -89,7 +90,7 @@ export default function CommandDashboardPage() {
       const [h, detRes, hs, incs, evRes, gfs, deps, alr, stats, msns, decs] =
         await Promise.all([
           oewApi.health(),
-          oewApi.detections(2000),
+          oewApi.detections(5000),
           oewApi.heatSources(),
           oewApi.incidents(),
           oewApi.events(),

@@ -18,6 +18,7 @@ interface TimePlaybackBarProps {
 
 const LAYER_LABELS: { key: keyof LayerVisibility; label: string; dot: string }[] = [
   { key: "detections", label: "Detections", dot: "bg-orange-400" },
+  { key: "noise", label: "Filtered Noise", dot: "bg-slate-400" },
   { key: "heatSources", label: "Heat Sources", dot: "bg-purple-500" },
   { key: "incidents", label: "Est. Footprints", dot: "bg-amber-500" },
   { key: "eonetVerified", label: "EONET Verified", dot: "bg-emerald-500" },

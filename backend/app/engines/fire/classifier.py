@@ -183,18 +183,19 @@ def classify_detections(
                 <= time_sec
             )
 
-            low_or_missing_conf = det.confidence_level in ("low", None) or (
-                det.confidence_pct is not None and det.confidence_pct < cfg.CONFIDENCE_LOW_MAX_PCT
+            not_high_conf = det.confidence_level != "high" or (
+                det.confidence_pct is not None
+                and det.confidence_pct < cfg.CONFIDENCE_NOMINAL_MAX_PCT
             )
             is_isolated = st_neighbors < cfg.NOISE_MIN_NEIGHBORS
 
-            if is_isolated and low_or_missing_conf:
+            if is_isolated and not_high_conf:
                 noise_count += 1
                 det.classification = "NOISE"
                 det.classification_score = 0.15
                 det.classification_reasons = [
                     "isolated_no_spatiotemporal_neighbors",
-                    "low_or_missing_confidence",
+                    "non_high_or_missing_confidence",
                 ]
                 det.heat_source_id = None
                 det.incident_id = None

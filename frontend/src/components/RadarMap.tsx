@@ -28,6 +28,7 @@ import type {
 
 export interface LayerVisibility {
   detections: boolean;
+  noise: boolean;
   heatSources: boolean;
   incidents: boolean;
   eonetVerified: boolean;
@@ -340,9 +341,11 @@ export default function RadarMap({
           );
         })}
 
-      {/* Thermal detections */}
+      {/* Thermal detections (Noise hidden unless `layers.noise` is enabled) */}
       {layers.detections &&
-        visibleDetections.map((det) => (
+        visibleDetections
+          .filter((det) => layers.noise || det.classification !== "NOISE")
+          .map((det) => (
           <CircleMarker
             key={`det-${det.id}`}
             center={[det.latitude, det.longitude]}
