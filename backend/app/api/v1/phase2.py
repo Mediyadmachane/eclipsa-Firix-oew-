@@ -37,6 +37,10 @@ def _incident_to_out(inc: Incident) -> IncidentOut:
         eonet_event_id=inc.eonet_event_id,
         eonet_match_distance_km=inc.eonet_match_distance_km,
         eonet_boundary_status=inc.eonet_boundary_status,
+        lifecycle_state=getattr(inc, "lifecycle_state", "DETECTED") or "DETECTED",
+        evidence_breakdown=getattr(inc, "evidence_breakdown", None) or {},
+        citizen_yes_count=int(getattr(inc, "citizen_yes_count", 0) or 0),
+        citizen_no_count=int(getattr(inc, "citizen_no_count", 0) or 0),
         geometry=mapping(inc.footprint_geom),
     )
 

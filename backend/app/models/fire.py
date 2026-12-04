@@ -57,6 +57,14 @@ class Incident(Base):
     eonet_event_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
     eonet_match_distance_km: Mapped[float | None] = mapped_column(Float, nullable=True)
     eonet_boundary_status: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    lifecycle_state: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="DETECTED", index=True
+    )
+    evidence_breakdown: Mapped[dict] = mapped_column(
+        PortableJSONB, nullable=False, default=dict
+    )
+    citizen_yes_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    citizen_no_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False
     )

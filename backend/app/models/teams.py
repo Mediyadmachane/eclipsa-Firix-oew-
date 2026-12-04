@@ -1,0 +1,48 @@
+from datetime import UTC, datetime
+
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import Base
+
+
+def utcnow() -> datetime:
+    return datetime.now(UTC)
+
+
+class EmergencyTeam(Base):
+    __tablename__ = "emergency_teams"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    team_code: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    station_lat: Mapped[float] = mapped_column(Float, nullable=False)
+    station_lon: Mapped[float] = mapped_column(Float, nullable=False)
+    current_lat: Mapped[float] = mapped_column(Float, nullable=False)
+    current_lon: Mapped[float] = mapped_column(Float, nullable=False)
+    # AVAILABLE | ASSIGNED | EN_ROUTE | ON_SCENE | RETURNING | COMPLETED
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="AVAILABLE", index=True)
+    needs_support: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    assigned_incident_id: Mapped[int | None] = mapped_column(
+        ForeignKey("incidents.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    eta_min: Mapped[float | None] = mapped_column(Float, nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False
+    )
+
+
+class CitizenReport(Base):
+    __tablename__ = "citizen_reports"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    incident_id: Mapped[int] = mapped_column(
+        ForeignKey("incidents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    confirms_fire: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reporter_lat: Mapped[float | None] = mapped_column(Float, nullable=True)
+    reporter_lon: Mapped[float | None] = mapped_column(Float, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )

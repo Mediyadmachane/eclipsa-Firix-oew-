@@ -11,11 +11,13 @@ from app.core.config import Settings, get_settings
 from app.core.geo import build_estimated_footprint, haversine_km
 from app.engines.alerts import evaluate_alerts
 from app.engines.fire.clustering import compute_severity
+from app.engines.fire.evidence import compute_evidence_breakdown
 from app.engines.spread import compute_incident_spread_and_threats, sample_environment
 from app.engines.uav.planner import _evaluate_route, plan_uav_mission
 from app.engines.uav.simulator import abort_mission
 from app.models import (
     DecisionLog,
+    HeatSource,
     Incident,
     IncidentSnapshot,
     ThermalDetection,
@@ -120,6 +122,15 @@ def _ingest_synthetic_detections(
         inc.max_frp_mw = round(max_frp, 2)
         inc.last_seen = max(_ensure_utc(d.acq_time) for d in all_inc_dets)
         inc.severity = compute_severity(area_km2, total_frp, cfg)
+        heat_sources = db.execute(select(HeatSource)).scalars().all()
+        inc.evidence_breakdown = compute_evidence_breakdown(
+            centroid_lat=c_lat,
+            centroid_lon=c_lon,
+            detections=all_inc_dets,
+            heat_sources=heat_sources,
+            last_seen=inc.last_seen,
+            now=event_time,
+        )
 
         area_delta = round(((area_km2 - old_area) / old_area * 100.0) if old_area > 0 else 0.0, 2)
         frp_delta = round(((total_frp - old_frp) / old_frp * 100.0) if old_frp > 0 else 0.0, 2)
@@ -167,6 +178,15 @@ def _ingest_synthetic_detections(
             max_frp_mw=round(max_frp, 2),
             first_seen=min(d.acq_time for d in unmatched),
             last_seen=max(d.acq_time for d in unmatched),
+            lifecycle_state="CONFIRMED" if len(unmatched) >= 3 else "DETECTED",
+            evidence_breakdown=compute_evidence_breakdown(
+                centroid_lat=c_lat,
+                centroid_lon=c_lon,
+                detections=unmatched,
+                heat_sources=db.execute(select(HeatSource)).scalars().all(),
+                last_seen=max(d.acq_time for d in unmatched),
+                now=event_time,
+            ),
         )
         db.add(new_inc)
         db.flush()

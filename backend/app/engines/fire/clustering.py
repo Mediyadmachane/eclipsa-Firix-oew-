@@ -10,7 +10,8 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
 from app.core.geo import EARTH_RADIUS_KM, build_estimated_footprint, haversine_km
-from app.models import EonetEvent, Incident, IncidentSnapshot, ThermalDetection
+from app.engines.fire.evidence import compute_evidence_breakdown
+from app.models import EonetEvent, HeatSource, Incident, IncidentSnapshot, ThermalDetection
 
 
 def compute_severity(area_km2: float, total_frp_mw: float, cfg: Settings) -> str:
@@ -112,6 +113,7 @@ def cluster_and_build_incidents(
     wildfire_events = (
         db.execute(select(EonetEvent).where(EonetEvent.category == "wildfires")).scalars().all()
     )
+    heat_sources = db.execute(select(HeatSource)).scalars().all()
 
     min_t = candidates[0].acq_time
     max_t = candidates[-1].acq_time
@@ -215,6 +217,14 @@ def cluster_and_build_incidents(
         ev_id, ev_dist, ev_bstatus = _match_eonet_wildfire(
             cum_footprint, c_lat, c_lon, first_seen, last_seen, wildfire_events, cfg
         )
+        evidence = compute_evidence_breakdown(
+            centroid_lat=c_lat,
+            centroid_lon=c_lon,
+            detections=unique_dets,
+            heat_sources=heat_sources,
+            last_seen=last_seen,
+            now=last_seen,
+        )
 
         inc = Incident(
             incident_code=f"INC-{idx:03d}",
@@ -234,6 +244,8 @@ def cluster_and_build_incidents(
             eonet_event_id=ev_id,
             eonet_match_distance_km=ev_dist,
             eonet_boundary_status=ev_bstatus,
+            lifecycle_state="CONFIRMED" if len(unique_dets) >= 3 else "DETECTED",
+            evidence_breakdown=evidence,
             snapshots=rec["snapshots"],
         )
         db.add(inc)

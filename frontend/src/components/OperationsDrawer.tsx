@@ -1,11 +1,25 @@
 "use client";
 
 import { useState } from "react";
-import { Bell, Navigation, Plane, Play, RotateCcw, Sliders, Wind, Zap } from "lucide-react";
+import {
+  AlertTriangle,
+  Bell,
+  Check,
+  LocateFixed,
+  Navigation,
+  Plane,
+  Play,
+  RotateCcw,
+  Sliders,
+  Users,
+  Wind,
+  Zap,
+} from "lucide-react";
 import type {
   AlertLog,
   AlertStats,
   DecisionLog,
+  EmergencyTeam,
   Incident,
   MissionPlanPreview,
   UavDepot,
@@ -14,6 +28,7 @@ import type {
 
 interface OperationsDrawerProps {
   selectedIncident: Incident | null;
+  incidents: Incident[];
   depots: UavDepot[];
   selectedDepotId: string;
   onSelectDepotId: (id: string) => void;
@@ -22,16 +37,44 @@ interface OperationsDrawerProps {
   alerts: AlertLog[];
   alertStats: AlertStats | null;
   decisions: DecisionLog[];
+  teams: EmergencyTeam[];
   busy: boolean;
   onPreviewPlan: () => void;
   onLaunchMission: () => void;
   onTickMission: (seconds: number) => void;
   onAbortMission: () => void;
   onInjectEvent: (payload: Record<string, unknown>) => Promise<void>;
+  onAcknowledgeAlert: (alertId: number) => Promise<void>;
+  onResolveAlert: (alertId: number) => Promise<void>;
+  onLocateIncident: (incidentId: number) => Promise<void>;
+  onDispatchTeam: (teamId: number, incidentId: number) => Promise<void>;
+  onUpdateTeamStatus: (teamId: number, status: string, needsSupport?: boolean) => Promise<void>;
+}
+
+const UAV_MISSION_STEPS = [
+  "STANDBY",
+  "OUTBOUND",
+  "PERIMETER",
+  "SCAN_AREA",
+  "SURVEY",
+  "RETURNING",
+  "LANDED",
+] as const;
+
+function stepIndexForMission(m: UavMission): number {
+  const phase = (m.current_phase || "").toUpperCase();
+  if (m.status === "COMPLETED" || phase === "LANDED") return 6;
+  if (m.status === "RETURNING" || phase.includes("RTB") || phase.includes("RETURN")) return 5;
+  if (phase.includes("SURVEY")) return 4;
+  if (phase.includes("SCAN")) return 3;
+  if (phase.includes("PERIMETER") || phase.includes("ARRIV")) return 2;
+  if (m.status === "ACTIVE" || phase.includes("OUTBOUND")) return 1;
+  return 0;
 }
 
 export default function OperationsDrawer({
   selectedIncident,
+  incidents,
   depots,
   selectedDepotId,
   onSelectDepotId,
@@ -40,15 +83,24 @@ export default function OperationsDrawer({
   alerts,
   alertStats,
   decisions,
+  teams,
   busy,
   onPreviewPlan,
   onLaunchMission,
   onTickMission,
   onAbortMission,
   onInjectEvent,
+  onAcknowledgeAlert,
+  onResolveAlert,
+  onLocateIncident,
+  onDispatchTeam,
+  onUpdateTeamStatus,
 }: OperationsDrawerProps) {
-  const [tab, setTab] = useState<"uav" | "alerts" | "inject">("uav");
+  const [tab, setTab] = useState<"uav" | "alerts" | "teams" | "inject">("uav");
   const [showSuppressed, setShowSuppressed] = useState(false);
+
+  const activeDepot = depots.find((d) => d.depot_id === (activeMission?.depot_code || selectedDepotId));
+  const rtbReservePct = activeDepot?.mandatory_rtb_reserve_pct ?? 20;
 
   // Scenario injector form state
   const [windSpeed, setWindSpeed] = useState("28");
@@ -104,20 +156,20 @@ export default function OperationsDrawer({
   return (
     <aside className="w-96 bg-gray-900/90 backdrop-blur-md border border-gray-800 rounded-xl shadow-2xl flex flex-col overflow-hidden pointer-events-auto">
       {/* Tabs */}
-      <div className="grid grid-cols-3 border-b border-gray-800 text-xs font-semibold">
+      <div className="grid grid-cols-4 border-b border-gray-800 text-[11px] font-semibold">
         <button
           onClick={() => setTab("uav")}
-          className={`py-2.5 flex items-center justify-center gap-1.5 border-b-2 transition-colors ${
+          className={`py-2.5 flex items-center justify-center gap-1 border-b-2 transition-colors ${
             tab === "uav"
               ? "border-sky-400 text-sky-300 bg-sky-500/10"
               : "border-transparent text-gray-400 hover:text-gray-200"
           }`}
         >
-          <Plane className="w-3.5 h-3.5" /> UAV Sim
+          <Plane className="w-3.5 h-3.5" /> UAV
         </button>
         <button
           onClick={() => setTab("alerts")}
-          className={`py-2.5 flex items-center justify-center gap-1.5 border-b-2 transition-colors ${
+          className={`py-2.5 flex items-center justify-center gap-1 border-b-2 transition-colors ${
             tab === "alerts"
               ? "border-amber-400 text-amber-300 bg-amber-500/10"
               : "border-transparent text-gray-400 hover:text-gray-200"
@@ -126,14 +178,24 @@ export default function OperationsDrawer({
           <Bell className="w-3.5 h-3.5" /> Alerts ({alertStats?.sent ?? 0})
         </button>
         <button
+          onClick={() => setTab("teams")}
+          className={`py-2.5 flex items-center justify-center gap-1 border-b-2 transition-colors ${
+            tab === "teams"
+              ? "border-orange-400 text-orange-300 bg-orange-500/10"
+              : "border-transparent text-gray-400 hover:text-gray-200"
+          }`}
+        >
+          <Users className="w-3.5 h-3.5" /> Teams ({teams.length})
+        </button>
+        <button
           onClick={() => setTab("inject")}
-          className={`py-2.5 flex items-center justify-center gap-1.5 border-b-2 transition-colors ${
+          className={`py-2.5 flex items-center justify-center gap-1 border-b-2 transition-colors ${
             tab === "inject"
               ? "border-emerald-400 text-emerald-300 bg-emerald-500/10"
               : "border-transparent text-gray-400 hover:text-gray-200"
           }`}
         >
-          <Zap className="w-3.5 h-3.5" /> Scenario
+          <Zap className="w-3.5 h-3.5" /> Inject
         </button>
       </div>
 
@@ -210,24 +272,56 @@ export default function OperationsDrawer({
                 </span>
               </div>
 
-              {/* Battery gauge */}
+              {/* 7-step mission lifecycle progress */}
+              <div>
+                <div className="flex justify-between text-[10px] text-gray-400 mb-1">
+                  <span>Mission Phase</span>
+                  <span>
+                    WP {activeMission.current_waypoint_idx}/{activeMission.waypoints?.length ?? 0}
+                  </span>
+                </div>
+                <div className="grid grid-cols-7 gap-1">
+                  {UAV_MISSION_STEPS.map((st, idx) => {
+                    const activeIdx = stepIndexForMission(activeMission);
+                    const done = idx <= activeIdx;
+                    return (
+                      <div
+                        key={st}
+                        title={st}
+                        className={`h-1.5 rounded-full ${
+                          done ? "bg-sky-400" : "bg-gray-900"
+                        }`}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Battery gauge with RTB Reserve marker */}
               <div>
                 <div className="flex justify-between text-[11px] mb-1">
-                  <span className="text-gray-400">Battery</span>
+                  <span className="text-gray-400">
+                    Battery (RTB Reserve {rtbReservePct}%)
+                  </span>
                   <span className="font-semibold text-emerald-300">
                     {activeMission.current_battery_pct.toFixed(1)}%
                   </span>
                 </div>
-                <div className="w-full h-2 bg-gray-900 rounded-full overflow-hidden">
+                <div className="relative w-full h-2 bg-gray-900 rounded-full overflow-hidden">
                   <div
                     className={`h-full transition-all ${
-                      activeMission.current_battery_pct < 25
+                      activeMission.current_battery_pct <= rtbReservePct + 5
                         ? "bg-red-500"
                         : activeMission.current_battery_pct < 50
                           ? "bg-amber-400"
                           : "bg-emerald-400"
                     }`}
                     style={{ width: `${Math.max(0, Math.min(100, activeMission.current_battery_pct))}%` }}
+                  />
+                  <div
+                    title={`Mandatory RTB Reserve (${rtbReservePct}%)`}
+                    className="absolute top-0 bottom-0 w-0.5 bg-red-400"
+                    style={{ left: `${Math.min(95, Math.max(5, rtbReservePct))}%` }}
                   />
                 </div>
               </div>
@@ -270,7 +364,7 @@ export default function OperationsDrawer({
                   onClick={onAbortMission}
                   className="px-2.5 py-1.5 rounded bg-red-600/80 hover:bg-red-500 disabled:opacity-40 font-semibold text-white flex items-center justify-center gap-1"
                 >
-                  <RotateCcw className="w-3 h-3" /> Abort & RTB
+                  <RotateCcw className="w-3 h-3" /> Return Now
                 </button>
               </div>
             </div>
@@ -351,45 +445,218 @@ export default function OperationsDrawer({
             {visibleAlerts.length === 0 ? (
               <div className="text-gray-500">No alerts recorded.</div>
             ) : (
-              visibleAlerts.map((a) => (
-                <div
-                  key={a.id}
-                  className={`p-2.5 rounded-lg border text-[11px] space-y-1 ${
-                    a.status === "SUPPRESSED"
-                      ? "bg-gray-800/40 border-gray-700/50 text-gray-400"
-                      : a.alert_type === "GEOFENCE_THREAT"
-                        ? "bg-red-950/30 border-red-500/40 text-gray-100"
-                        : "bg-amber-950/30 border-amber-500/40 text-gray-100"
-                  }`}
-                >
-                  <div className="flex items-center justify-between font-bold">
-                    <span>
-                      {a.alert_type} • {a.incident_code}
-                    </span>
-                    <span
-                      className={`px-1.5 py-0.5 rounded text-[9px] ${
-                        a.status === "SENT"
-                          ? "bg-amber-500/20 text-amber-300"
-                          : "bg-gray-700 text-gray-300"
-                      }`}
-                    >
-                      {a.status}
-                    </span>
-                  </div>
-                  <div>{a.message}</div>
-                  {a.suppression_reason && (
-                    <div className="text-[10px] text-sky-400">
-                      Suppressed: {a.suppression_reason}
+              visibleAlerts.map((a) => {
+                const availTeam = teams.find((t) => t.status === "AVAILABLE");
+                return (
+                  <div
+                    key={a.id}
+                    className={`p-2.5 rounded-lg border text-[11px] space-y-1.5 ${
+                      a.resolved
+                        ? "bg-gray-900/50 border-gray-800 text-gray-500"
+                        : a.status === "SUPPRESSED"
+                          ? "bg-gray-800/40 border-gray-700/50 text-gray-400"
+                          : a.alert_type === "GEOFENCE_THREAT" || a.alert_type === "SUPPORT_REQUEST"
+                            ? "bg-red-950/30 border-red-500/40 text-gray-100"
+                            : "bg-amber-950/30 border-amber-500/40 text-gray-100"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between font-bold gap-1">
+                      <span>
+                        {a.alert_type} • {a.incident_code}
+                      </span>
+                      <div className="flex items-center gap-1">
+                        {a.status === "SENT" && a.suppressed_count > 0 && (
+                          <span className="px-1.5 py-0.5 rounded text-[9px] bg-sky-500/20 text-sky-300">
+                            {a.suppressed_count} dup suppressed
+                          </span>
+                        )}
+                        <span
+                          className={`px-1.5 py-0.5 rounded text-[9px] ${
+                            a.resolved
+                              ? "bg-emerald-500/20 text-emerald-300"
+                              : a.acknowledged
+                                ? "bg-sky-500/20 text-sky-300"
+                                : a.status === "SENT"
+                                  ? "bg-amber-500/20 text-amber-300"
+                                  : "bg-gray-700 text-gray-300"
+                          }`}
+                        >
+                          {a.resolved ? "RESOLVED" : a.acknowledged ? "ACK" : a.status}
+                        </span>
+                      </div>
                     </div>
-                  )}
-                </div>
-              ))
+                    <div>{a.message}</div>
+                    {a.suppression_reason && (
+                      <div className="text-[10px] text-sky-400">
+                        Suppressed: {a.suppression_reason}
+                      </div>
+                    )}
+                    {a.status === "SENT" && (
+                      <div className="flex flex-wrap gap-1 pt-1">
+                        <button
+                          disabled={busy}
+                          onClick={() => void onLocateIncident(a.incident_id)}
+                          className="px-2 py-0.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-200 text-[10px] flex items-center gap-1"
+                        >
+                          <LocateFixed className="w-3 h-3 text-sky-400" /> Locate
+                        </button>
+                        {!a.acknowledged && (
+                          <button
+                            disabled={busy}
+                            onClick={() => void onAcknowledgeAlert(a.id)}
+                            className="px-2 py-0.5 rounded bg-sky-700/70 hover:bg-sky-600 text-white text-[10px] flex items-center gap-1"
+                          >
+                            <Check className="w-3 h-3" /> Acknowledge
+                          </button>
+                        )}
+                        {!a.resolved && (
+                          <button
+                            disabled={busy}
+                            onClick={() => void onResolveAlert(a.id)}
+                            className="px-2 py-0.5 rounded bg-emerald-700/70 hover:bg-emerald-600 text-white text-[10px]"
+                          >
+                            Resolve
+                          </button>
+                        )}
+                        {availTeam && !a.resolved && (
+                          <button
+                            disabled={busy}
+                            onClick={() => void onDispatchTeam(availTeam.id, a.incident_id)}
+                            className="px-2 py-0.5 rounded bg-orange-600/80 hover:bg-orange-500 text-white text-[10px]"
+                          >
+                            Dispatch {availTeam.team_code}
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })
             )}
           </div>
         </div>
       )}
 
-      {/* Tab 3: Scenario Injector (Phase 6) */}
+      {/* Tab 3: Ground Emergency Teams (Independent from UAV) */}
+      {tab === "teams" && (
+        <div className="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
+          <div className="bg-orange-950/30 border border-orange-600/40 rounded-lg px-2.5 py-1.5 text-[11px] text-orange-200">
+            Ground Emergency Teams operate independently of UAV missions. Dispatch shows solid amber
+            route lines on the tactical map.
+          </div>
+
+          {teams.length === 0 ? (
+            <div className="text-gray-500">No emergency teams registered.</div>
+          ) : (
+            teams.map((tm) => {
+              const targetInc =
+                incidents.find((i) => i.id === tm.assigned_incident_id) ?? selectedIncident;
+              return (
+                <div
+                  key={tm.id}
+                  className={`p-3 rounded-lg border space-y-2 ${
+                    tm.needs_support
+                      ? "bg-red-950/40 border-red-500/50"
+                      : "bg-gray-800/70 border-gray-700"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <div className="font-bold text-white">{tm.team_code}</div>
+                      <div className="text-[11px] text-gray-400">{tm.name}</div>
+                    </div>
+                    <span
+                      className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
+                        tm.status === "AVAILABLE"
+                          ? "bg-emerald-500/20 text-emerald-300"
+                          : tm.status === "ON_SCENE"
+                            ? "bg-orange-500/20 text-orange-300"
+                            : "bg-sky-500/20 text-sky-300"
+                      }`}
+                    >
+                      {tm.status}
+                    </span>
+                  </div>
+
+                  {tm.assigned_incident_code && (
+                    <div className="text-[11px] text-amber-200 flex items-center justify-between">
+                      <span>Assigned: {tm.assigned_incident_code}</span>
+                      {tm.eta_min !== null && <span>ETA {tm.eta_min.toFixed(0)} min</span>}
+                    </div>
+                  )}
+
+                  {tm.needs_support && (
+                    <div className="text-[10px] font-semibold text-red-300 flex items-center gap-1">
+                      <AlertTriangle className="w-3 h-3" /> REINFORCEMENT REQUESTED
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {tm.status === "AVAILABLE" && selectedIncident && (
+                      <button
+                        disabled={busy}
+                        onClick={() => void onDispatchTeam(tm.id, selectedIncident.id)}
+                        className="px-2.5 py-1 rounded bg-orange-600 hover:bg-orange-500 text-white text-[11px] font-semibold"
+                      >
+                        Dispatch to {selectedIncident.incident_code}
+                      </button>
+                    )}
+                    {tm.status === "EN_ROUTE" && (
+                      <button
+                        disabled={busy}
+                        onClick={() => void onUpdateTeamStatus(tm.id, "ON_SCENE")}
+                        className="px-2.5 py-1 rounded bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-semibold"
+                      >
+                        Mark On Scene
+                      </button>
+                    )}
+                    {(tm.status === "EN_ROUTE" || tm.status === "ON_SCENE") && (
+                      <>
+                        <button
+                          disabled={busy}
+                          onClick={() => void onUpdateTeamStatus(tm.id, "CONTAINED")}
+                          className="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold"
+                        >
+                          Contained
+                        </button>
+                        <button
+                          disabled={busy || tm.needs_support}
+                          onClick={() =>
+                            void onUpdateTeamStatus(tm.id, tm.status, true)
+                          }
+                          className="px-2.5 py-1 rounded bg-red-600/80 hover:bg-red-500 disabled:opacity-40 text-white text-[11px] font-semibold"
+                        >
+                          Needs Support
+                        </button>
+                      </>
+                    )}
+                    {tm.status !== "AVAILABLE" && (
+                      <button
+                        disabled={busy}
+                        onClick={() => void onUpdateTeamStatus(tm.id, "AVAILABLE", false)}
+                        className="px-2.5 py-1 rounded bg-gray-700 hover:bg-gray-600 text-gray-200 text-[11px]"
+                      >
+                        Stand Down
+                      </button>
+                    )}
+                    {targetInc && (
+                      <button
+                        disabled={busy}
+                        onClick={() => void onLocateIncident(targetInc.id)}
+                        className="px-2 py-1 rounded bg-gray-800 hover:bg-gray-700 text-gray-300 text-[11px]"
+                      >
+                        Locate
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      )}
+
+      {/* Tab 4: Scenario Injector (Phase 6) */}
       {tab === "inject" && (
         <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
           <div className="bg-emerald-950/30 border border-emerald-700/40 rounded-lg p-2.5 text-[11px] text-emerald-200">

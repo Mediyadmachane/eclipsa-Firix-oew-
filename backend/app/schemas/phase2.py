@@ -57,6 +57,10 @@ class IncidentOut(BaseModel):
     eonet_event_id: str | None = None
     eonet_match_distance_km: float | None = None
     eonet_boundary_status: str | None = None
+    lifecycle_state: str = "DETECTED"
+    evidence_breakdown: dict[str, Any] = {}
+    citizen_yes_count: int = 0
+    citizen_no_count: int = 0
     geometry: dict[str, Any]
 
 

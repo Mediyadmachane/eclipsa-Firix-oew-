@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.db.session import SessionLocal, get_db
+from app.engines.alerts import emit_operational_alert
 from app.engines.uav import (
     abort_mission,
     create_mission_from_plan,
@@ -159,6 +160,27 @@ def start_uav_mission(mission_id: int, db: Session = Depends(get_db)) -> UavMiss
         updated = start_mission(db, m)
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
+    inc = db.get(Incident, updated.incident_id)
+    if inc is not None:
+        if (inc.lifecycle_state or "DETECTED") == "DETECTED":
+            inc.lifecycle_state = "UNDER_VERIFICATION"
+        emit_operational_alert(
+            db,
+            incident=inc,
+            alert_type="UAV_DISPATCH",
+            zone_key=updated.depot_code,
+            severity=inc.severity,
+            message=(
+                f"[SIMULATED] UAV {updated.mission_code} dispatched from {updated.depot_code} "
+                f"to inspect {inc.incident_code}."
+            ),
+            details={
+                "mission_id": updated.id,
+                "mission_code": updated.mission_code,
+                "simulated": True,
+            },
+        )
+        db.commit()
     return _mission_to_out(updated)
 
 

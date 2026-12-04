@@ -1,7 +1,9 @@
 import type {
   AlertLog,
   AlertStats,
+  DashboardSummary,
   DecisionLog,
+  EmergencyTeam,
   EonetEvent,
   Geofence,
   HealthResponse,
@@ -57,7 +59,40 @@ export const oewApi = {
   depots: () => request<UavDepot[]>("/depots"),
   alerts: (limit = 100) => request<AlertLog[]>(`/alerts?limit=${limit}`),
   alertStats: () => request<AlertStats>("/alerts/stats"),
+  acknowledgeAlert: (id: number) =>
+    request<AlertLog>(`/alerts/${id}/acknowledge`, { method: "POST" }),
+  resolveAlert: (id: number) =>
+    request<AlertLog>(`/alerts/${id}/resolve`, { method: "POST" }),
   evaluateAlerts: () => request<AlertLog[]>("/alerts/evaluate", { method: "POST" }),
+  updateLifecycle: (incidentId: number, lifecycle_state: string) =>
+    request<Incident>(`/incidents/${incidentId}/lifecycle`, {
+      method: "POST",
+      body: JSON.stringify({ lifecycle_state }),
+    }),
+  submitCitizenReport: (incidentId: number, confirms_fire: boolean, note?: string) =>
+    request<{
+      id: number;
+      incident_id: number;
+      confirms_fire: boolean;
+      citizen_yes_count: number;
+      citizen_no_count: number;
+      lifecycle_state: string;
+    }>(`/incidents/${incidentId}/citizen-report`, {
+      method: "POST",
+      body: JSON.stringify({ confirms_fire, note }),
+    }),
+  teams: () => request<EmergencyTeam[]>("/teams"),
+  dispatchTeam: (teamId: number, incident_id: number) =>
+    request<EmergencyTeam>(`/teams/${teamId}/dispatch`, {
+      method: "POST",
+      body: JSON.stringify({ incident_id }),
+    }),
+  updateTeamStatus: (teamId: number, status: string, needs_support?: boolean) =>
+    request<EmergencyTeam>(`/teams/${teamId}/status`, {
+      method: "POST",
+      body: JSON.stringify({ status, needs_support }),
+    }),
+  dashboardSummary: () => request<DashboardSummary>("/dashboard/summary"),
   runDetectPipeline: () => request<Record<string, number>>("/pipelines/detect", { method: "POST" }),
   planUav: (incident_id: number, depot_id: string) =>
     request<MissionPlanPreview>("/uav/plan", {

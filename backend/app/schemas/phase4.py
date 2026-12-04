@@ -15,6 +15,10 @@ class AlertLogOut(BaseModel):
     severity: str
     status: str
     suppression_reason: str | None = None
+    suppressed_count: int = 0
+    acknowledged: bool = False
+    acknowledged_at: datetime | None = None
+    resolved: bool = False
     fingerprint: str
     message: str
     details: dict[str, Any]
@@ -26,4 +30,5 @@ class AlertStatsResponse(BaseModel):
     sent: int
     suppressed: int
     suppression_rate_pct: float
+    unacknowledged_critical: int = 0
     by_type: dict[str, dict[str, int]]

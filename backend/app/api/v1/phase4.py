@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -24,6 +24,10 @@ def _to_out(a: AlertLog) -> AlertLogOut:
         severity=a.severity,
         status=a.status,
         suppression_reason=a.suppression_reason,
+        suppressed_count=int(getattr(a, "suppressed_count", 0) or 0),
+        acknowledged=bool(getattr(a, "acknowledged", False)),
+        acknowledged_at=getattr(a, "acknowledged_at", None),
+        resolved=bool(getattr(a, "resolved", False)),
         fingerprint=a.fingerprint,
         message=a.message,
         details=a.details,
@@ -84,10 +88,46 @@ def get_alert_stats(db: Session = Depends(get_db)) -> AlertStatsResponse:
         else:
             bucket["suppressed"] += 1
     rate = round((suppressed / total * 100.0) if total else 0.0, 2)
+    unack_crit = sum(
+        1
+        for r in rows
+        if r.status == "SENT"
+        and not bool(getattr(r, "acknowledged", False))
+        and not bool(getattr(r, "resolved", False))
+        and r.severity in {"CRITICAL", "HIGH"}
+    )
     return AlertStatsResponse(
         total=total,
         sent=sent,
         suppressed=suppressed,
         suppression_rate_pct=rate,
+        unacknowledged_critical=unack_crit,
         by_type=by_type,
     )
+
+
+@router.post("/alerts/{alert_id}/acknowledge", response_model=AlertLogOut)
+def acknowledge_alert(alert_id: int, db: Session = Depends(get_db)) -> AlertLogOut:
+    row = db.get(AlertLog, alert_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="Alert not found")
+    row.acknowledged = True
+    if row.acknowledged_at is None:
+        row.acknowledged_at = datetime.now(UTC)
+    db.commit()
+    db.refresh(row)
+    return _to_out(row)
+
+
+@router.post("/alerts/{alert_id}/resolve", response_model=AlertLogOut)
+def resolve_alert(alert_id: int, db: Session = Depends(get_db)) -> AlertLogOut:
+    row = db.get(AlertLog, alert_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="Alert not found")
+    row.acknowledged = True
+    if row.acknowledged_at is None:
+        row.acknowledged_at = datetime.now(UTC)
+    row.resolved = True
+    db.commit()
+    db.refresh(row)
+    return _to_out(row)

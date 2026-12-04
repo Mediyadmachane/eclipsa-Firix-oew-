@@ -10,6 +10,7 @@ from app.models.ingestion import (
     WindTerrainGrid,
 )
 from app.models.spread import SpreadProjection, ThreatAssessment
+from app.models.teams import CitizenReport, EmergencyTeam
 from app.models.uav import DecisionLog, UavMission
 
 __all__ = [
@@ -29,4 +30,6 @@ __all__ = [
     "AlertLog",
     "UavMission",
     "DecisionLog",
+    "EmergencyTeam",
+    "CitizenReport",
 ]

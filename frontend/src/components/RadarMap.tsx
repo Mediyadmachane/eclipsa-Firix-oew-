@@ -14,6 +14,7 @@ import {
   useMap,
 } from "react-leaflet";
 import type {
+  EmergencyTeam,
   EonetEvent,
   Geofence,
   HeatSource,
@@ -49,6 +50,7 @@ interface RadarMapProps {
   threats: Threat[];
   geofences: Geofence[];
   depots: UavDepot[];
+  teams: EmergencyTeam[];
   activeMission: UavMission | null;
   plannedWaypoints: { lat: number; lon: number; phase: string }[];
   layers: LayerVisibility;
@@ -108,6 +110,7 @@ export default function RadarMap({
   threats,
   geofences,
   depots,
+  teams,
   activeMission,
   plannedWaypoints,
   layers,
@@ -164,6 +167,15 @@ export default function RadarMap({
     );
   }, [activeMission?.current_heading_deg]);
 
+  const teamIcon = useMemo(
+    () =>
+      makeDivIcon(
+        `<div style="width:22px;height:22px;border-radius:9999px;background:#ea580c;border:2px solid #ffedd5;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:white;box-shadow:0 0 10px rgba(234,88,12,0.8)">T</div>`,
+        [22, 22]
+      ),
+    []
+  );
+
   const verifiedEonetPolys = useMemo(
     () =>
       eonetEvents.filter(
@@ -172,10 +184,20 @@ export default function RadarMap({
     [eonetEvents]
   );
 
-  const routeLatLngs = useMemo<[number, number][]>(() => {
-    const wps = activeMission?.waypoints?.length ? activeMission.waypoints : plannedWaypoints;
-    return wps.map((w) => [w.lat, w.lon]);
-  }, [activeMission?.waypoints, plannedWaypoints]);
+  const remainingRouteLatLngs = useMemo<[number, number][]>(() => {
+    if (activeMission?.waypoints?.length) {
+      const idx = Math.max(0, activeMission.current_waypoint_idx || 0);
+      const rest = activeMission.waypoints.slice(idx).map((w) => [w.lat, w.lon] as [number, number]);
+      return [[activeMission.current_lat, activeMission.current_lon], ...rest];
+    }
+    return plannedWaypoints.map((w) => [w.lat, w.lon]);
+  }, [
+    activeMission?.waypoints,
+    activeMission?.current_waypoint_idx,
+    activeMission?.current_lat,
+    activeMission?.current_lon,
+    plannedWaypoints,
+  ]);
 
   const trailLatLngs = useMemo<[number, number][]>(() => {
     if (!activeMission?.trail) return [];
@@ -425,10 +447,40 @@ export default function RadarMap({
           </Marker>
         ))}
 
-      {/* UAV Planned Route, Trail, and Live Marker */}
-      {layers.uav && routeLatLngs.length >= 2 && (
+      {/* Ground Emergency Teams + Solid Dispatched Route Lines */}
+      {teams.map((tm) => {
+        const assignedInc = incidents.find((i) => i.id === tm.assigned_incident_id);
+        return (
+          <span key={`tm-${tm.id}`}>
+            {assignedInc && tm.status !== "AVAILABLE" && (
+              <Polyline
+                positions={[
+                  [tm.station_lat, tm.station_lon],
+                  [assignedInc.centroid_lat, assignedInc.centroid_lon],
+                ]}
+                pathOptions={{ color: "#f59e0b", weight: 3, opacity: 0.9 }}
+              />
+            )}
+            <Marker position={[tm.current_lat, tm.current_lon]} icon={teamIcon}>
+              <Popup>
+                <div className="text-xs text-gray-900 space-y-0.5">
+                  <div className="font-bold text-orange-700">
+                    {tm.team_code} — {tm.status}
+                  </div>
+                  <div>{tm.name}</div>
+                  {tm.assigned_incident_code && <div>Incident: {tm.assigned_incident_code}</div>}
+                  {tm.eta_min !== null && <div>ETA: {tm.eta_min.toFixed(0)} min</div>}
+                </div>
+              </Popup>
+            </Marker>
+          </span>
+        );
+      })}
+
+      {/* UAV Remaining Planned Route (dashed), Completed Trail (solid), and Live Marker */}
+      {layers.uav && remainingRouteLatLngs.length >= 2 && (
         <Polyline
-          positions={routeLatLngs}
+          positions={remainingRouteLatLngs}
           pathOptions={{ color: "#38bdf8", weight: 2, dashArray: "5 5", opacity: 0.85 }}
         />
       )}

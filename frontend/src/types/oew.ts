@@ -39,6 +39,18 @@ export interface HeatSource {
   geometry: GeoJsonGeometry;
 }
 
+export interface EvidenceBreakdown {
+  distance?: number;
+  time?: number;
+  frp?: number;
+  confidence?: number;
+  history_penalty?: number;
+  composite_score?: number;
+  industrial_context?: string;
+  nearest_heat_source_km?: number | null;
+  detection_count?: number;
+}
+
 export interface Incident {
   id: number;
   incident_code: string;
@@ -57,6 +69,10 @@ export interface Incident {
   eonet_event_id: string | null;
   eonet_match_distance_km: number | null;
   eonet_boundary_status: string | null;
+  lifecycle_state: string;
+  evidence_breakdown?: EvidenceBreakdown;
+  citizen_yes_count: number;
+  citizen_no_count: number;
   geometry: GeoJsonGeometry;
 }
 
@@ -163,6 +179,11 @@ export interface AlertLog {
   severity: string;
   status: "SENT" | "SUPPRESSED" | string;
   suppression_reason: string | null;
+  suppressed_count: number;
+  acknowledged: boolean;
+  acknowledged_at: string | null;
+  resolved: boolean;
+  fingerprint: string;
   message: string;
   details: Record<string, unknown>;
   created_at: string;
@@ -173,6 +194,7 @@ export interface AlertStats {
   sent: number;
   suppressed: number;
   suppression_rate_pct: number;
+  unacknowledged_critical: number;
   by_type: Record<string, { sent: number; suppressed: number }>;
 }
 
@@ -246,6 +268,35 @@ export interface DecisionLog {
   reason: string;
   details: Record<string, unknown>;
   created_at: string;
+}
+
+export interface EmergencyTeam {
+  id: number;
+  team_code: string;
+  name: string;
+  station_lat: number;
+  station_lon: number;
+  current_lat: number;
+  current_lon: number;
+  status: string;
+  needs_support: boolean;
+  assigned_incident_id: number | null;
+  assigned_incident_code: string | null;
+  eta_min: number | null;
+  updated_at: string;
+}
+
+export interface DashboardSummary {
+  active_incidents: number;
+  confirmed_incidents: number;
+  false_alarm_incidents: number;
+  threatened_zones: number;
+  available_drones: number;
+  active_drones: number;
+  available_teams: number;
+  deployed_teams: number;
+  unacknowledged_critical_alerts: number;
+  total_suppressed_duplicates: number;
 }
 
 export interface HealthResponse {

@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -32,6 +32,7 @@ class AlertState(Base):
     last_severity: Mapped[str | None] = mapped_column(String(16), nullable=True)
     last_eti_hours: Mapped[float | None] = mapped_column(Float, nullable=True)
     last_eti_band: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    suppressed_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
 
 class AlertLog(Base):
@@ -47,6 +48,10 @@ class AlertLog(Base):
     severity: Mapped[str] = mapped_column(String(16), nullable=False)
     status: Mapped[str] = mapped_column(String(16), nullable=False, index=True)  # SENT | SUPPRESSED
     suppression_reason: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    suppressed_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    acknowledged: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    acknowledged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    resolved: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
     message: Mapped[str] = mapped_column(Text, nullable=False)
     details: Mapped[dict] = mapped_column(PortableJSONB, nullable=False, default=dict)

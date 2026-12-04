@@ -1,0 +1,308 @@
+from __future__ import annotations
+
+from datetime import UTC, datetime
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.api.v1.phase2 import _incident_to_out
+from app.core.geo import haversine_km
+from app.db.session import get_db
+from app.engines.alerts import emit_operational_alert
+from app.models import (
+    AlertLog,
+    CitizenReport,
+    EmergencyTeam,
+    Incident,
+    ThreatAssessment,
+    UavDepot,
+    UavMission,
+)
+from app.schemas.phase2 import IncidentOut
+from app.schemas.phase9 import (
+    CitizenReportOut,
+    CitizenReportRequest,
+    DashboardSummaryOut,
+    EmergencyTeamOut,
+    LifecycleUpdateRequest,
+    TeamDispatchRequest,
+    TeamStatusRequest,
+)
+
+router = APIRouter(tags=["phase9-operations"])
+
+_DEFAULT_TEAMS = [
+    ("TEAM-TIZI-01", "Tizi Ouzou Civil Protection Unit 1", 36.7169, 4.0497),
+    ("TEAM-TARF-02", "El Tarf Forestry Rapid Response", 36.7672, 8.3138),
+    ("TEAM-BEJAIA-03", "Bejaia Coastal Ground Brigade", 36.7509, 5.0567),
+]
+
+
+def _ensure_default_teams(db: Session) -> None:
+    existing = db.execute(select(func.count(EmergencyTeam.id))).scalar() or 0
+    if existing > 0:
+        return
+    for code, name, lat, lon in _DEFAULT_TEAMS:
+        db.add(
+            EmergencyTeam(
+                team_code=code,
+                name=name,
+                station_lat=lat,
+                station_lon=lon,
+                current_lat=lat,
+                current_lon=lon,
+                status="AVAILABLE",
+                needs_support=False,
+            )
+        )
+    db.commit()
+
+
+def _team_to_out(db: Session, team: EmergencyTeam) -> EmergencyTeamOut:
+    inc_code = None
+    if team.assigned_incident_id is not None:
+        inc = db.get(Incident, team.assigned_incident_id)
+        if inc is not None:
+            inc_code = inc.incident_code
+    return EmergencyTeamOut(
+        id=team.id,
+        team_code=team.team_code,
+        name=team.name,
+        station_lat=team.station_lat,
+        station_lon=team.station_lon,
+        current_lat=team.current_lat,
+        current_lon=team.current_lon,
+        status=team.status,
+        needs_support=bool(team.needs_support),
+        assigned_incident_id=team.assigned_incident_id,
+        assigned_incident_code=inc_code,
+        eta_min=team.eta_min,
+        updated_at=team.updated_at,
+    )
+
+
+@router.post("/incidents/{incident_id}/lifecycle", response_model=IncidentOut)
+def update_incident_lifecycle(
+    incident_id: int, req: LifecycleUpdateRequest, db: Session = Depends(get_db)
+) -> IncidentOut:
+    inc = db.get(Incident, incident_id)
+    if inc is None:
+        raise HTTPException(status_code=404, detail="Incident not found")
+
+    inc.lifecycle_state = req.lifecycle_state
+    if req.lifecycle_state in {"CLOSED", "FALSE_ALARM"}:
+        inc.status = req.lifecycle_state
+    else:
+        inc.status = "ACTIVE"
+    db.commit()
+    db.refresh(inc)
+    return _incident_to_out(inc)
+
+
+@router.post("/incidents/{incident_id}/citizen-report", response_model=CitizenReportOut)
+def submit_citizen_report(
+    incident_id: int, req: CitizenReportRequest, db: Session = Depends(get_db)
+) -> CitizenReportOut:
+    inc = db.get(Incident, incident_id)
+    if inc is None:
+        raise HTTPException(status_code=404, detail="Incident not found")
+
+    report = CitizenReport(
+        incident_id=inc.id,
+        confirms_fire=req.confirms_fire,
+        note=req.note,
+        reporter_lat=req.reporter_lat,
+        reporter_lon=req.reporter_lon,
+    )
+    db.add(report)
+    if req.confirms_fire:
+        inc.citizen_yes_count = int(inc.citizen_yes_count or 0) + 1
+        # Citizen reports support verification (>= 2 confirmations promote DETECTED)
+        if inc.citizen_yes_count >= 2 and (inc.lifecycle_state or "DETECTED") in {
+            "DETECTED",
+            "UNDER_VERIFICATION",
+        }:
+            inc.lifecycle_state = "CONFIRMED"
+        elif (inc.lifecycle_state or "DETECTED") == "DETECTED":
+            inc.lifecycle_state = "UNDER_VERIFICATION"
+    else:
+        inc.citizen_no_count = int(inc.citizen_no_count or 0) + 1
+
+    db.commit()
+    db.refresh(report)
+    db.refresh(inc)
+    return CitizenReportOut(
+        id=report.id,
+        incident_id=inc.id,
+        confirms_fire=report.confirms_fire,
+        note=report.note,
+        citizen_yes_count=inc.citizen_yes_count,
+        citizen_no_count=inc.citizen_no_count,
+        lifecycle_state=inc.lifecycle_state,
+        created_at=report.created_at,
+    )
+
+
+@router.get("/teams", response_model=list[EmergencyTeamOut])
+def list_teams(db: Session = Depends(get_db)) -> list[EmergencyTeamOut]:
+    _ensure_default_teams(db)
+    rows = db.execute(select(EmergencyTeam).order_by(EmergencyTeam.id.asc())).scalars().all()
+    return [_team_to_out(db, row) for row in rows]
+
+
+@router.post("/teams/{team_id}/dispatch", response_model=EmergencyTeamOut)
+def dispatch_team(
+    team_id: int, req: TeamDispatchRequest, db: Session = Depends(get_db)
+) -> EmergencyTeamOut:
+    _ensure_default_teams(db)
+    team = db.get(EmergencyTeam, team_id)
+    if team is None:
+        raise HTTPException(status_code=404, detail="Emergency team not found")
+    inc = db.get(Incident, req.incident_id)
+    if inc is None:
+        raise HTTPException(status_code=404, detail="Incident not found")
+
+    dist_km = haversine_km(team.current_lat, team.current_lon, inc.centroid_lat, inc.centroid_lon)
+    eta_min = round(max(4.0, (dist_km / 65.0) * 60.0), 1)
+    team.assigned_incident_id = inc.id
+    team.status = "EN_ROUTE"
+    team.needs_support = False
+    team.eta_min = eta_min
+    team.updated_at = datetime.now(UTC)
+
+    if (inc.lifecycle_state or "DETECTED") in {"DETECTED", "UNDER_VERIFICATION", "CONFIRMED"}:
+        inc.lifecycle_state = "TEAM_ASSIGNED"
+
+    # Independent operational alert channel (does NOT interfere with UAV_DISPATCH)
+    emit_operational_alert(
+        db,
+        incident=inc,
+        alert_type="TEAM_DISPATCH",
+        zone_key=team.team_code,
+        severity=inc.severity,
+        message=(
+            f"Ground team {team.team_code} ({team.name}) dispatched to {inc.incident_code} "
+            f"(ETA {eta_min:.0f} min, {dist_km:.1f} km)."
+        ),
+        details={"team_code": team.team_code, "eta_min": eta_min, "distance_km": round(dist_km, 2)},
+    )
+    db.commit()
+    db.refresh(team)
+    return _team_to_out(db, team)
+
+
+@router.post("/teams/{team_id}/status", response_model=EmergencyTeamOut)
+def update_team_status(
+    team_id: int, req: TeamStatusRequest, db: Session = Depends(get_db)
+) -> EmergencyTeamOut:
+    _ensure_default_teams(db)
+    team = db.get(EmergencyTeam, team_id)
+    if team is None:
+        raise HTTPException(status_code=404, detail="Emergency team not found")
+
+    team.status = req.status
+    if req.current_lat is not None:
+        team.current_lat = req.current_lat
+    if req.current_lon is not None:
+        team.current_lon = req.current_lon
+    if req.needs_support is not None:
+        team.needs_support = req.needs_support
+    team.updated_at = datetime.now(UTC)
+
+    inc = db.get(Incident, team.assigned_incident_id) if team.assigned_incident_id else None
+    if req.status == "AVAILABLE":
+        team.assigned_incident_id = None
+        team.eta_min = None
+        team.needs_support = False
+        team.current_lat = team.station_lat
+        team.current_lon = team.station_lon
+    elif inc is not None:
+        if req.status == "ON_SCENE":
+            team.current_lat = inc.centroid_lat
+            team.current_lon = inc.centroid_lon
+            team.eta_min = 0.0
+            inc.lifecycle_state = "ON_SCENE"
+        elif req.status == "CONTAINED":
+            inc.lifecycle_state = "CONTAINED"
+        elif req.status == "EN_ROUTE":
+            inc.lifecycle_state = "EN_ROUTE"
+
+        if req.needs_support:
+            emit_operational_alert(
+                db,
+                incident=inc,
+                alert_type="SUPPORT_REQUEST",
+                zone_key=team.team_code,
+                severity="CRITICAL",
+                message=(
+                    f"SUPPORT REQUEST from {team.team_code} on {inc.incident_code}: "
+                    f"additional crew/air support requested."
+                ),
+                details={"team_code": team.team_code, "status": team.status},
+            )
+
+    db.commit()
+    db.refresh(team)
+    return _team_to_out(db, team)
+
+
+@router.get("/dashboard/summary", response_model=DashboardSummaryOut)
+def get_dashboard_summary(db: Session = Depends(get_db)) -> DashboardSummaryOut:
+    _ensure_default_teams(db)
+    incidents = db.execute(select(Incident)).scalars().all()
+    active_incidents = sum(1 for i in incidents if i.status == "ACTIVE")
+    confirmed_incidents = sum(
+        1
+        for i in incidents
+        if (i.lifecycle_state or "")
+        in {"CONFIRMED", "TEAM_ASSIGNED", "EN_ROUTE", "ON_SCENE", "CONTAINED"}
+    )
+    false_alarms = sum(
+        1 for i in incidents if i.status == "FALSE_ALARM" or i.lifecycle_state == "FALSE_ALARM"
+    )
+
+    threats = db.execute(select(ThreatAssessment)).scalars().all()
+    threatened_zone_ids = {
+        t.zone_id for t in threats if t.intersects_now or t.intersects_6h or t.eti_hours is not None
+    }
+
+    depots = db.execute(select(UavDepot)).scalars().all()
+    missions = db.execute(select(UavMission)).scalars().all()
+    active_drones = sum(
+        1 for m in missions if m.status in {"ACTIVE", "RUNNING", "DISPATCHED", "RTB"}
+    )
+    total_depot_slots = sum(int(getattr(d, "available_uavs", 1) or 1) for d in depots) or len(
+        depots
+    )
+    available_drones = max(0, total_depot_slots - active_drones)
+
+    teams = db.execute(select(EmergencyTeam)).scalars().all()
+    available_teams = sum(1 for t in teams if t.status == "AVAILABLE")
+    deployed_teams = sum(1 for t in teams if t.status in {"EN_ROUTE", "ON_SCENE", "CONTAINED"})
+
+    alerts = db.execute(select(AlertLog)).scalars().all()
+    unack_crit = sum(
+        1
+        for a in alerts
+        if a.status == "SENT"
+        and not bool(getattr(a, "acknowledged", False))
+        and not bool(getattr(a, "resolved", False))
+        and a.severity in {"CRITICAL", "HIGH"}
+    )
+    suppressed_total = sum(
+        int(getattr(a, "suppressed_count", 0) or 0) for a in alerts if a.status == "SENT"
+    )
+
+    return DashboardSummaryOut(
+        active_incidents=active_incidents,
+        confirmed_incidents=confirmed_incidents,
+        false_alarm_incidents=false_alarms,
+        threatened_zones=len(threatened_zone_ids),
+        available_drones=available_drones,
+        active_drones=active_drones,
+        available_teams=available_teams,
+        deployed_teams=deployed_teams,
+        unacknowledged_critical_alerts=unack_crit,
+        total_suppressed_duplicates=suppressed_total,
+    )

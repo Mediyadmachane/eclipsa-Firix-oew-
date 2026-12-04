@@ -11,7 +11,9 @@ import { oewApi, WS_BASE } from "@/lib/api";
 import type {
   AlertLog,
   AlertStats,
+  DashboardSummary,
   DecisionLog,
+  EmergencyTeam,
   EonetEvent,
   Geofence,
   HealthResponse,
@@ -50,6 +52,8 @@ export default function CommandDashboardPage() {
   const [selectedDepotId, setSelectedDepotId] = useState<string>("");
   const [alerts, setAlerts] = useState<AlertLog[]>([]);
   const [alertStats, setAlertStats] = useState<AlertStats | null>(null);
+  const [teams, setTeams] = useState<EmergencyTeam[]>([]);
+  const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [planPreview, setPlanPreview] = useState<MissionPlanPreview | null>(null);
   const [activeMission, setActiveMission] = useState<UavMission | null>(null);
   const [decisions, setDecisions] = useState<DecisionLog[]>([]);
@@ -87,7 +91,7 @@ export default function CommandDashboardPage() {
   const refreshAll = useCallback(async () => {
     setErrorMsg(null);
     try {
-      const [h, detRes, hs, incs, evRes, gfs, deps, alr, stats, msns, decs] =
+      const [h, detRes, hs, incs, evRes, gfs, deps, alr, stats, msns, decs, tms, sum] =
         await Promise.all([
           oewApi.health(),
           oewApi.detections(5000),
@@ -100,6 +104,8 @@ export default function CommandDashboardPage() {
           oewApi.alertStats(),
           oewApi.missions(),
           oewApi.decisions(),
+          oewApi.teams(),
+          oewApi.dashboardSummary(),
         ]);
       setHealth(h);
       setDetections(detRes.items);
@@ -111,6 +117,8 @@ export default function CommandDashboardPage() {
       setAlerts(alr);
       setAlertStats(stats);
       setDecisions(decs);
+      setTeams(tms);
+      setSummary(sum);
 
       if (deps.length > 0 && !selectedDepotId) {
         setSelectedDepotId(deps[0].depot_id);
@@ -277,6 +285,85 @@ export default function CommandDashboardPage() {
     }
   };
 
+  const handleUpdateLifecycle = async (incidentId: number, lifecycleState: string) => {
+    setBusy(true);
+    try {
+      await oewApi.updateLifecycle(incidentId, lifecycleState);
+      await refreshAll();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed updating lifecycle");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleCitizenReport = async (incidentId: number, confirmsFire: boolean) => {
+    setBusy(true);
+    try {
+      await oewApi.submitCitizenReport(incidentId, confirmsFire);
+      await refreshAll();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed submitting citizen report");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleAcknowledgeAlert = async (alertId: number) => {
+    setBusy(true);
+    try {
+      await oewApi.acknowledgeAlert(alertId);
+      await refreshAll();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleResolveAlert = async (alertId: number) => {
+    setBusy(true);
+    try {
+      await oewApi.resolveAlert(alertId);
+      await refreshAll();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleLocateIncident = async (incidentId: number) => {
+    const target = incidents.find((x) => x.id === incidentId);
+    if (target) {
+      await handleSelectIncident(target);
+    }
+  };
+
+  const handleDispatchTeam = async (teamId: number, incidentId: number) => {
+    setBusy(true);
+    try {
+      await oewApi.dispatchTeam(teamId, incidentId);
+      await refreshAll();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed dispatching ground team");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleUpdateTeamStatus = async (
+    teamId: number,
+    status: string,
+    needsSupport?: boolean
+  ) => {
+    setBusy(true);
+    try {
+      await oewApi.updateTeamStatus(teamId, status, needsSupport);
+      await refreshAll();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed updating team status");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <main className="relative w-screen h-screen overflow-hidden bg-obsidian select-none">
       {/* Full-screen Tactical Map */}
@@ -291,6 +378,7 @@ export default function CommandDashboardPage() {
         threats={threats}
         geofences={geofences}
         depots={depots}
+        teams={teams}
         activeMission={activeMission}
         plannedWaypoints={planPreview?.waypoints ?? []}
         layers={layers}
@@ -317,6 +405,13 @@ export default function CommandDashboardPage() {
             <span className="ml-2 text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
               {health.counts.detections ?? 0} detections &bull;{" "}
               {health.postgis_enabled ? "PostGIS" : health.database}
+            </span>
+          )}
+          {summary && (
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/30 text-sky-200">
+              Confirmed {summary.confirmed_incidents}/{summary.active_incidents} &bull; Zones{" "}
+              {summary.threatened_zones} &bull; Teams {summary.deployed_teams} &bull; Unack{" "}
+              {summary.unacknowledged_critical_alerts}
             </span>
           )}
         </div>
@@ -358,11 +453,15 @@ export default function CommandDashboardPage() {
           snapshots={snapshots}
           spread={spread}
           threats={threats}
+          busy={busy}
           onSelectIncident={handleSelectIncident}
+          onUpdateLifecycle={handleUpdateLifecycle}
+          onCitizenReport={handleCitizenReport}
         />
 
         <OperationsDrawer
           selectedIncident={selectedIncident}
+          incidents={incidents}
           depots={depots}
           selectedDepotId={selectedDepotId}
           onSelectDepotId={setSelectedDepotId}
@@ -371,12 +470,18 @@ export default function CommandDashboardPage() {
           alerts={alerts}
           alertStats={alertStats}
           decisions={decisions}
+          teams={teams}
           busy={busy}
           onPreviewPlan={handlePreviewPlan}
           onLaunchMission={handleLaunchMission}
           onTickMission={handleTickMission}
           onAbortMission={handleAbortMission}
           onInjectEvent={handleInjectEvent}
+          onAcknowledgeAlert={handleAcknowledgeAlert}
+          onResolveAlert={handleResolveAlert}
+          onLocateIncident={handleLocateIncident}
+          onDispatchTeam={handleDispatchTeam}
+          onUpdateTeamStatus={handleUpdateTeamStatus}
         />
       </div>
 

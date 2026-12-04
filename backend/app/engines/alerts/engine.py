@@ -41,6 +41,116 @@ def _get_state(db: Session, incident_id: int, alert_type: str, zone_key: str) ->
     ).scalar_one_or_none()
 
 
+def _record_suppressed(
+    db: Session,
+    *,
+    state: AlertState | None,
+    incident_id: int,
+    alert_type: str,
+    zone_id: str | None,
+) -> None:
+    """Increment suppression counters on AlertState and the latest matching SENT AlertLog."""
+    if state is not None:
+        state.suppressed_count = int(state.suppressed_count or 0) + 1
+    stmt = (
+        select(AlertLog)
+        .where(
+            AlertLog.incident_id == incident_id,
+            AlertLog.alert_type == alert_type,
+            AlertLog.status == "SENT",
+        )
+        .order_by(AlertLog.id.desc())
+        .limit(1)
+    )
+    if zone_id is not None:
+        stmt = stmt.where(AlertLog.zone_id == zone_id)
+    latest_sent = db.execute(stmt).scalar_one_or_none()
+    if latest_sent is not None:
+        latest_sent.suppressed_count = int(latest_sent.suppressed_count or 0) + 1
+
+
+def emit_operational_alert(
+    db: Session,
+    *,
+    incident: Incident,
+    alert_type: str,
+    zone_key: str,
+    severity: str,
+    message: str,
+    details: dict | None = None,
+    now: datetime | None = None,
+    settings: Settings | None = None,
+) -> AlertLog:
+    """Emit UAV or ground-team dispatch alerts with independent per-channel deduplication."""
+    cfg = settings or get_settings()
+    eval_time = _ensure_utc(now or datetime.now(UTC))
+    cooldown = timedelta(minutes=cfg.ALERT_COOLDOWN_MINUTES)
+    fp = _hash_fp(f"OP:{alert_type}:{incident.incident_code}:{zone_key}")
+    state = _get_state(db, incident.id, alert_type, zone_key)
+
+    if state is not None and state.last_fingerprint == fp:
+        within_cd = (eval_time - _ensure_utc(state.last_notified_at)) < cooldown
+        if within_cd:
+            _record_suppressed(
+                db,
+                state=state,
+                incident_id=incident.id,
+                alert_type=alert_type,
+                zone_id=zone_key if zone_key != "__INCIDENT__" else None,
+            )
+            log = AlertLog(
+                incident_id=incident.id,
+                incident_code=incident.incident_code,
+                alert_type=alert_type,
+                zone_id=zone_key if zone_key != "__INCIDENT__" else None,
+                severity=severity,
+                status="SUPPRESSED",
+                suppression_reason="duplicate_operational_dispatch_within_cooldown",
+                fingerprint=fp,
+                message=f"Suppressed duplicate {alert_type} for {incident.incident_code}.",
+                details=details or {},
+                created_at=eval_time,
+            )
+            db.add(log)
+            db.flush()
+            return log
+
+    if state is None:
+        state = AlertState(
+            incident_id=incident.id,
+            alert_type=alert_type,
+            zone_key=zone_key,
+            last_fingerprint=fp,
+            last_notified_at=eval_time,
+            last_severity=severity,
+            suppressed_count=0,
+        )
+        db.add(state)
+    else:
+        state.last_fingerprint = fp
+        state.last_notified_at = eval_time
+        state.last_severity = severity
+        state.suppressed_count = 0
+
+    log = AlertLog(
+        incident_id=incident.id,
+        incident_code=incident.incident_code,
+        alert_type=alert_type,
+        zone_id=zone_key if zone_key != "__INCIDENT__" else None,
+        severity=severity,
+        status="SENT",
+        suppression_reason=None,
+        suppressed_count=0,
+        fingerprint=fp,
+        message=message,
+        details=details or {},
+        created_at=eval_time,
+    )
+    db.add(log)
+    db.flush()
+    return log
+
+
 def evaluate_alerts(
     db: Session,
     now: datetime | None = None,
@@ -99,6 +209,13 @@ def evaluate_alerts(
             db.add(log)
             emitted.append(log)
         else:
+            _record_suppressed(
+                db,
+                state=new_state,
+                incident_id=inc.id,
+                alert_type="NEW_THREAT",
+                zone_id=None,
+            )
             log = AlertLog(
                 incident_id=inc.id,
                 incident_code=inc.incident_code,
@@ -153,6 +270,7 @@ def evaluate_alerts(
                     esc_state.last_area_km2 = inc.area_km2
                     esc_state.last_frp_mw = inc.total_frp_mw
                     esc_state.last_severity = inc.severity
+                    esc_state.suppressed_count = 0
 
                 triggers = []
                 if area_pct >= cfg.ALERT_ESCALATION_AREA_PCT:
@@ -185,6 +303,13 @@ def evaluate_alerts(
             elif esc_state is not None or new_state is not None:
                 # Only log suppression on repeat evaluations (not on brand-new t0 evaluation)
                 if new_state is not None:
+                    _record_suppressed(
+                        db,
+                        state=esc_state or baseline,
+                        incident_id=inc.id,
+                        alert_type="ESCALATION" if esc_state is not None else "NEW_THREAT",
+                        zone_id=None,
+                    )
                     within_cd = (eval_time - _ensure_utc(baseline.last_notified_at)) < cooldown
                     reason = (
                         "below_escalation_threshold_within_cooldown"
@@ -278,6 +403,7 @@ def evaluate_alerts(
                     gf_state.last_notified_at = eval_time
                     gf_state.last_eti_hours = th.eti_hours
                     gf_state.last_eti_band = band
+                    gf_state.suppressed_count = 0
                     log = AlertLog(
                         incident_id=inc.id,
                         incident_code=inc.incident_code,
@@ -302,6 +428,13 @@ def evaluate_alerts(
                     db.add(log)
                     emitted.append(log)
                 else:
+                    _record_suppressed(
+                        db,
+                        state=gf_state,
+                        incident_id=inc.id,
+                        alert_type="GEOFENCE_THREAT",
+                        zone_id=th.zone_id,
+                    )
                     reason = (
                         "unchanged_within_cooldown" if within_cd else "unchanged_geofence_threat"
                     )
