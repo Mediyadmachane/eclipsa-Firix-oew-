@@ -16,3 +16,7 @@ body {
   background: #0b1220 !important;
   font-family: inherit;
 }
+
+.oew-dark-tiles {
+  filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%) saturate(75%);
+}

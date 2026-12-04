@@ -60,6 +60,7 @@ export default function CommandDashboardPage() {
 
   const [cutoffTs, setCutoffTs] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
+  const [basemap, setBasemap] = useState<"dark" | "satellite">("dark");
   const [layers, setLayers] = useState<LayerVisibility>({
     detections: true,
     heatSources: true,
@@ -292,6 +293,7 @@ export default function CommandDashboardPage() {
         activeMission={activeMission}
         plannedWaypoints={planPreview?.waypoints ?? []}
         layers={layers}
+        basemap={basemap}
         playbackCutoffMs={cutoffTs}
         onSelectIncident={handleSelectIncident}
       />
@@ -388,6 +390,10 @@ export default function CommandDashboardPage() {
           onChangeCutoff={setCutoffTs}
           layers={layers}
           onToggleLayer={(key) => setLayers((prev) => ({ ...prev, [key]: !prev[key] }))}
+          basemap={basemap}
+          onToggleBasemap={() =>
+            setBasemap((b) => (b === "dark" ? "satellite" : "dark"))
+          }
         />
       </div>
     </main>

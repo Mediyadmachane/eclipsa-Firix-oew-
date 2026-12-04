@@ -12,6 +12,8 @@ interface TimePlaybackBarProps {
   onChangeCutoff: (ts: number | null) => void;
   layers: LayerVisibility;
   onToggleLayer: (key: keyof LayerVisibility) => void;
+  basemap: "dark" | "satellite";
+  onToggleBasemap: () => void;
 }
 
 const LAYER_LABELS: { key: keyof LayerVisibility; label: string; dot: string }[] = [
@@ -34,6 +36,8 @@ export default function TimePlaybackBar({
   onChangeCutoff,
   layers,
   onToggleLayer,
+  basemap,
+  onToggleBasemap,
 }: TimePlaybackBarProps) {
   const activeVal = cutoffTs ?? maxTs ?? 0;
 
@@ -63,8 +67,17 @@ export default function TimePlaybackBar({
             );
           })}
         </div>
-        <div className="text-[10px] text-gray-400">
-          Dashed = Estimated Footprint / Spread • Solid Green = Verified Perimeter
+        <div className="flex items-center gap-2">
+          <button
+            onClick={onToggleBasemap}
+            className="px-2 py-0.5 rounded-full border border-sky-500/40 bg-sky-950/50 text-sky-200 hover:bg-sky-900/60"
+            title="Switch free keyless basemap"
+          >
+            Map: {basemap === "dark" ? "OSM Dark" : "Satellite"}
+          </button>
+          <span className="text-[10px] text-gray-400">
+            Dashed = Estimated • Solid Green = Verified
+          </span>
         </div>
       </div>
 

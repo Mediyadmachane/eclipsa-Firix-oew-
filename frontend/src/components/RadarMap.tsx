@@ -51,6 +51,7 @@ interface RadarMapProps {
   activeMission: UavMission | null;
   plannedWaypoints: { lat: number; lon: number; phase: string }[];
   layers: LayerVisibility;
+  basemap?: "dark" | "satellite";
   playbackCutoffMs: number | null;
   onSelectIncident: (inc: Incident) => void;
 }
@@ -109,6 +110,7 @@ export default function RadarMap({
   activeMission,
   plannedWaypoints,
   layers,
+  basemap = "dark",
   playbackCutoffMs,
   onSelectIncident,
 }: RadarMapProps) {
@@ -186,10 +188,20 @@ export default function RadarMap({
       className="w-full h-full z-0"
       zoomControl={false}
     >
-      <TileLayer
-        attribution='&copy; <a href="https://carto.com/">CARTO</a> &copy; OpenStreetMap'
-        url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-      />
+      {basemap === "satellite" ? (
+        <TileLayer
+          key="esri-sat"
+          attribution="Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics"
+          url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+        />
+      ) : (
+        <TileLayer
+          key="osm-dark"
+          className="oew-dark-tiles"
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+        />
+      )}
       <MapFlyController target={flyTarget} />
 
       {/* Geofences colored by risk */}
