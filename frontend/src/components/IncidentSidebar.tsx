@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Download,
   Flame,
+  PanelLeftClose,
   ShieldAlert,
   ThumbsDown,
   ThumbsUp,
@@ -24,6 +25,7 @@ interface IncidentSidebarProps {
   onUpdateLifecycle: (incidentId: number, lifecycleState: string) => Promise<void>;
   onCitizenReport: (incidentId: number, confirmsFire: boolean) => Promise<void>;
   onExportSituationReport?: (incidentId: number) => Promise<void>;
+  onCollapse?: () => void;
 }
 
 const SEVERITY_BADGE: Record<string, string> = {
@@ -48,13 +50,14 @@ export default function IncidentSidebar({
   onUpdateLifecycle,
   onCitizenReport,
   onExportSituationReport,
+  onCollapse,
 }: IncidentSidebarProps) {
   const latestSnap = snapshots.length > 0 ? snapshots[snapshots.length - 1] : null;
   const h1 = spread?.horizons.find((h) => h.horizon_hours === 1);
   const ev = selectedIncident?.evidence_breakdown;
 
   return (
-    <aside className="w-80 oew-glass-card rounded-2xl flex flex-col overflow-hidden pointer-events-auto text-slate-900 dark:text-white">
+    <aside className="w-80 h-full oew-glass-card rounded-2xl flex flex-col overflow-hidden pointer-events-auto text-slate-900 dark:text-white">
       <div className="px-4 py-3 border-b border-slate-200/80 dark:border-white/10 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Flame className="w-4 h-4 text-orange-500" />
@@ -62,10 +65,20 @@ export default function IncidentSidebar({
             Active Incidents ({incidents.length})
           </h2>
         </div>
+        {onCollapse && (
+          <button
+            type="button"
+            onClick={onCollapse}
+            title="Hide left panel"
+            className="p-1 rounded-lg text-slate-500 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-white/10"
+          >
+            <PanelLeftClose className="w-4 h-4" />
+          </button>
+        )}
       </div>
 
       {/* Incident selector list */}
-      <div className="max-h-44 overflow-y-auto divide-y divide-slate-200/70 dark:divide-white/10">
+      <div className="max-h-44 overflow-y-auto oew-no-scrollbar divide-y divide-slate-200/70 dark:divide-white/10">
         {incidents.length === 0 ? (
           <div className="p-4 text-xs text-slate-500 dark:text-slate-400">
             No active wildfire incidents. Ingest dataset or inject synthetic detections.
@@ -111,7 +124,7 @@ export default function IncidentSidebar({
 
       {/* Selected Incident Detail */}
       {selectedIncident && (
-        <div className="flex-1 overflow-y-auto p-4 space-y-3.5 border-t border-slate-200/80 dark:border-white/10">
+        <div className="flex-1 overflow-y-auto oew-no-scrollbar p-4 space-y-3.5 border-t border-slate-200/80 dark:border-white/10">
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-bold">{selectedIncident.incident_code}</span>

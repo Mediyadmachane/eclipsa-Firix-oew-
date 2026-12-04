@@ -7,6 +7,7 @@ import {
   Check,
   LocateFixed,
   Navigation,
+  PanelRightClose,
   Plane,
   Play,
   RotateCcw,
@@ -49,6 +50,7 @@ interface OperationsDrawerProps {
   onLocateIncident: (incidentId: number) => Promise<void>;
   onDispatchTeam: (teamId: number, incidentId: number) => Promise<void>;
   onUpdateTeamStatus: (teamId: number, status: string, needsSupport?: boolean) => Promise<void>;
+  onCollapse?: () => void;
 }
 
 const UAV_MISSION_STEPS = [
@@ -101,6 +103,7 @@ export default function OperationsDrawer({
   onLocateIncident,
   onDispatchTeam,
   onUpdateTeamStatus,
+  onCollapse,
 }: OperationsDrawerProps) {
   const [tab, setTab] = useState<"uav" | "alerts" | "teams" | "inject">("uav");
   const [showSuppressed, setShowSuppressed] = useState(false);
@@ -161,10 +164,20 @@ export default function OperationsDrawer({
   };
 
   return (
-    <aside className="w-96 oew-glass-card rounded-2xl flex flex-col overflow-hidden pointer-events-auto text-slate-900 dark:text-white">
-      {/* Segmented Tab Bar (matching reference image pill tabs) */}
-      <div className="p-2 border-b border-slate-200/80 dark:border-white/10">
-        <div className="grid grid-cols-4 gap-1 rounded-xl bg-slate-100/80 dark:bg-white/5 p-1 text-[11px] font-semibold">
+    <aside className="w-96 h-full oew-glass-card rounded-2xl flex flex-col overflow-hidden pointer-events-auto text-slate-900 dark:text-white">
+      {/* Segmented Tab Bar + Collapse Button */}
+      <div className="p-2 border-b border-slate-200/80 dark:border-white/10 flex items-center gap-1.5">
+        {onCollapse && (
+          <button
+            type="button"
+            onClick={onCollapse}
+            title="Hide right panel"
+            className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-white/10 shrink-0"
+          >
+            <PanelRightClose className="w-4 h-4" />
+          </button>
+        )}
+        <div className="flex-1 grid grid-cols-4 gap-1 rounded-xl bg-slate-100/80 dark:bg-white/5 p-1 text-[11px] font-semibold">
           <button
             onClick={() => setTab("uav")}
             className={`py-1.5 rounded-lg flex items-center justify-center gap-1 transition ${
@@ -210,7 +223,7 @@ export default function OperationsDrawer({
 
       {/* Tab 1: UAV Control + Live Telemetry */}
       {tab === "uav" && (
-        <div className="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
+        <div className="flex-1 overflow-y-auto oew-no-scrollbar p-4 space-y-3 text-xs">
           <div className="oew-glass-sub rounded-xl px-3 py-2 text-[11px] text-slate-600 dark:text-slate-300">
             SIMULATED UAV OPERATIONS ONLY — Wind triangle &amp; RTB reserve checked at every
             waypoint.
@@ -434,7 +447,7 @@ export default function OperationsDrawer({
                 No UAV decisions logged yet.
               </div>
             ) : (
-              <div className="space-y-1.5 max-h-44 overflow-y-auto">
+              <div className="space-y-1.5 max-h-44 overflow-y-auto oew-no-scrollbar">
                 {decisions.slice(0, 10).map((d) => (
                   <div key={d.id} className="p-2 rounded-xl oew-glass-sub text-[11px]">
                     <div className="flex items-center justify-between font-bold">
@@ -466,7 +479,7 @@ export default function OperationsDrawer({
 
       {/* Tab 2: Smart Alerts */}
       {tab === "alerts" && (
-        <div className="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
+        <div className="flex-1 overflow-y-auto oew-no-scrollbar p-4 space-y-3 text-xs">
           {alertStats && (
             <div className="grid grid-cols-3 gap-2 text-center">
               <div className="oew-glass-sub rounded-xl p-2">
@@ -589,7 +602,7 @@ export default function OperationsDrawer({
 
       {/* Tab 3: Ground Emergency Teams */}
       {tab === "teams" && (
-        <div className="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
+        <div className="flex-1 overflow-y-auto oew-no-scrollbar p-4 space-y-3 text-xs">
           <div className="bg-orange-500/10 border border-orange-500/30 rounded-xl px-3 py-2 text-[11px] text-orange-800 dark:text-orange-200">
             Ground Emergency Teams operate independently of UAV missions. Dispatch draws solid
             amber route lines on the map.
@@ -702,7 +715,7 @@ export default function OperationsDrawer({
 
       {/* Tab 4: Scenario Injector */}
       {tab === "inject" && (
-        <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
+        <div className="flex-1 overflow-y-auto oew-no-scrollbar p-4 space-y-4 text-xs">
           <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-2.5 text-[11px] text-emerald-800 dark:text-emerald-200">
             Inject live events to trigger instant recomputation of footprints, spread cones,
             alerts, and UAV CONTINUE / REROUTE / ABORT / GROUND decisions.

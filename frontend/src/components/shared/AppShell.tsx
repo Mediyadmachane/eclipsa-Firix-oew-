@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import {
   Activity,
   AlertTriangle,
@@ -12,6 +12,7 @@ import {
   FileText,
   Flame,
   LayoutDashboard,
+  LogIn,
   LogOut,
   Map,
   Menu,
@@ -61,6 +62,17 @@ function navForRole(role: UserRole | string | undefined): NavItem[] {
   return CITIZEN_NAV;
 }
 
+interface FullBleedBarSlots {
+  setInfoSlot: (node: React.ReactNode) => void;
+  setActionsSlot: (node: React.ReactNode) => void;
+}
+
+const FullBleedBarContext = createContext<FullBleedBarSlots | null>(null);
+
+export function useFullBleedBarSlots() {
+  return useContext(FullBleedBarContext);
+}
+
 const ROLE_BADGE: Record<string, string> = {
   ADMIN:
     "bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-950 dark:border-white",
@@ -83,6 +95,9 @@ export default function AppShell({
   const [navOpen, setNavOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [infoSlot, setInfoSlot] = useState<React.ReactNode>(null);
+  const [actionsSlot, setActionsSlot] = useState<React.ReactNode>(null);
+  const barSlotsValue = useMemo(() => ({ setInfoSlot, setActionsSlot }), []);
 
   useEffect(() => {
     if (!user) return;
@@ -121,148 +136,165 @@ export default function AppShell({
 
   if (fullBleed) {
     return (
-      <div className="relative h-screen w-screen overflow-hidden oew-canvas-bg text-[var(--oew-ink)]">
-        {/* Top-Left Floating Icon Dock (matches reference UI) */}
-        <nav
-          aria-label="Primary navigation"
-          className="fixed top-3 left-3 z-40 oew-glass-card rounded-2xl px-2 py-1.5 flex items-center gap-1"
-        >
-          {items.map((item) => {
-            const Icon = item.icon;
-            const active = pathname === item.href;
-            return (
+      <FullBleedBarContext.Provider value={barSlotsValue}>
+        <div className="relative h-screen w-screen overflow-hidden oew-canvas-bg text-[var(--oew-ink)]">
+          {/* Top Navigation Bar divided into 3 equal-width, equal-height sections */}
+          <header className="fixed top-3 left-3 right-3 z-40 grid grid-cols-1 lg:grid-cols-3 gap-3 items-stretch pointer-events-none">
+            {/* Section 1 – Main Navigation (7 elements preserved) */}
+            <nav
+              aria-label="Primary navigation"
+              className="oew-glass-card rounded-2xl h-12 px-3 flex items-center justify-between gap-1 pointer-events-auto"
+            >
+              {items.map((item) => {
+                const Icon = item.icon;
+                const active = pathname === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    title={item.label}
+                    className={`p-2 rounded-xl transition-colors ${
+                      active
+                        ? "bg-slate-900 text-white dark:bg-white dark:text-slate-950 shadow-sm"
+                        : "text-slate-600 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-white/10"
+                    }`}
+                  >
+                    <Icon className="w-4 h-4" />
+                  </Link>
+                );
+              })}
               <Link
-                key={item.href}
-                href={item.href}
-                title={item.label}
+                href="/profile"
+                title="Profile & Password"
                 className={`p-2 rounded-xl transition-colors ${
-                  active
+                  pathname === "/profile"
                     ? "bg-slate-900 text-white dark:bg-white dark:text-slate-950 shadow-sm"
                     : "text-slate-600 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-white/10"
                 }`}
               >
-                <Icon className="w-4 h-4" />
+                <Activity className="w-4 h-4" />
               </Link>
-            );
-          })}
-          <Link
-            href="/profile"
-            title="Profile & Password"
-            className={`p-2 rounded-xl transition-colors ${
-              pathname === "/profile"
-                ? "bg-slate-900 text-white dark:bg-white dark:text-slate-950 shadow-sm"
-                : "text-slate-600 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-white/10"
-            }`}
-          >
-            <Activity className="w-4 h-4" />
-          </Link>
-        </nav>
+            </nav>
 
-        {/* Bottom-Left Floating Profile, Theme & Notifications Pill */}
-        <div className="fixed bottom-3 left-3 z-40 flex items-center gap-2">
-          <Link
-            href="/profile"
-            className="oew-glass-card rounded-2xl px-3 py-2 flex items-center gap-2.5 hover:opacity-95 transition"
-          >
-            <div className="w-7 h-7 rounded-full bg-slate-900 text-white dark:bg-white dark:text-slate-950 flex items-center justify-center text-xs font-bold shrink-0">
-              {(user?.full_name || "A").slice(0, 1).toUpperCase()}
+            {/* Section 2 – Existing Information Section (equal width & height) */}
+            <div className="hidden lg:flex oew-glass-card rounded-2xl h-12 px-3 items-center justify-center overflow-hidden pointer-events-auto">
+              {infoSlot}
             </div>
-            <div className="leading-tight hidden sm:block">
-              <div className="text-xs font-semibold text-slate-900 dark:text-white max-w-[130px] truncate">
-                {user?.full_name || "Operator"}
-              </div>
-              <div className="text-[10px] text-slate-500 dark:text-slate-400">
-                {user?.role === "EMERGENCY_TEAM"
-                  ? `Team ${user.team_code ?? ""}`
-                  : user?.role || "Admin"}
-              </div>
-            </div>
-          </Link>
 
-          <button
-            type="button"
-            onClick={toggleTheme}
-            title={
-              theme === "light"
-                ? "Switch to Dark Galaxy Mode"
-                : "Switch to Light White-Gray Mode"
-            }
-            className="oew-glass-card p-2.5 rounded-2xl text-slate-700 dark:text-white hover:bg-white dark:hover:bg-white/15 transition"
-          >
-            {theme === "light" ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-          </button>
+            {/* Section 3 – Action Buttons (Dark/Light, Notifications, Log In, Export, Refresh) */}
+            <div className="oew-glass-card rounded-2xl h-12 px-2.5 flex items-center justify-between gap-1.5 pointer-events-auto">
+              <button
+                type="button"
+                onClick={toggleTheme}
+                title={
+                  theme === "light"
+                    ? "Switch to Dark Galaxy Mode"
+                    : "Switch to Light White-Gray Mode"
+                }
+                className="p-2 rounded-xl text-slate-700 dark:text-white hover:bg-slate-200/70 dark:hover:bg-white/10 transition shrink-0"
+              >
+                {theme === "light" ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+              </button>
 
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setNotifOpen((v) => !v)}
-              className="relative oew-glass-card p-2.5 rounded-2xl text-slate-700 dark:text-white hover:bg-white dark:hover:bg-white/15 transition"
-              aria-label="Notifications"
-            >
-              <Bell className="w-4 h-4" />
-              {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-[10px] font-bold flex items-center justify-center text-white">
-                  {unreadCount}
-                </span>
-              )}
-            </button>
+              <div className="relative shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setNotifOpen((v) => !v)}
+                  className="relative p-2 rounded-xl text-slate-700 dark:text-white hover:bg-slate-200/70 dark:hover:bg-white/10 transition"
+                  aria-label="Notifications"
+                  title="Notifications"
+                >
+                  <Bell className="w-4 h-4" />
+                  {unreadCount > 0 && (
+                    <span className="absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded-full bg-red-500 text-[9px] font-bold flex items-center justify-center text-white">
+                      {unreadCount}
+                    </span>
+                  )}
+                </button>
 
-            {notifOpen && (
-              <div className="absolute left-0 bottom-12 w-80 oew-glass-card rounded-2xl p-3 space-y-2 z-50 max-h-96 overflow-y-auto">
-                <div className="flex items-center justify-between text-xs font-bold border-b border-slate-200 dark:border-white/10 pb-2">
-                  <span>Notifications ({unreadCount} unread)</span>
-                  <button
-                    onClick={() => setNotifOpen(false)}
-                    className="text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                  >
-                    ✕
-                  </button>
-                </div>
-                {notifications.length === 0 ? (
-                  <div className="text-xs text-slate-500 dark:text-slate-400 py-3">
-                    No notifications yet.
-                  </div>
-                ) : (
-                  notifications.map((n) => (
-                    <div
-                      key={n.id}
-                      onClick={() => !n.is_read && void handleMarkRead(n.id)}
-                      className={`p-2 rounded-xl border text-[11px] cursor-pointer ${
-                        n.is_read
-                          ? "bg-slate-50/70 border-slate-200 text-slate-500 dark:bg-white/5 dark:border-white/10 dark:text-slate-400"
-                          : "bg-amber-50 border-amber-300 text-slate-900 dark:bg-amber-500/15 dark:border-amber-400/40 dark:text-white"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between font-semibold">
-                        <span className="flex items-center gap-1">
-                          <AlertTriangle className="w-3 h-3 text-amber-500" />
-                          {n.title}
-                        </span>
-                        <span className="text-[9px] opacity-70">
-                          {new Date(n.created_at).toLocaleTimeString()}
-                        </span>
-                      </div>
-                      <div className="mt-1">{n.message}</div>
+                {notifOpen && (
+                  <div className="absolute right-0 top-12 w-80 oew-glass-card rounded-2xl p-3 space-y-2 z-50 max-h-96 overflow-y-auto">
+                    <div className="flex items-center justify-between text-xs font-bold border-b border-slate-200 dark:border-white/10 pb-2">
+                      <span>Notifications ({unreadCount} unread)</span>
+                      <button
+                        onClick={() => setNotifOpen(false)}
+                        className="text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                      >
+                        ✕
+                      </button>
                     </div>
-                  ))
+                    {notifications.length === 0 ? (
+                      <div className="text-xs text-slate-500 dark:text-slate-400 py-3">
+                        No notifications yet.
+                      </div>
+                    ) : (
+                      notifications.map((n) => (
+                        <div
+                          key={n.id}
+                          onClick={() => !n.is_read && void handleMarkRead(n.id)}
+                          className={`p-2 rounded-xl border text-[11px] cursor-pointer ${
+                            n.is_read
+                              ? "bg-slate-50/70 border-slate-200 text-slate-500 dark:bg-white/5 dark:border-white/10 dark:text-slate-400"
+                              : "bg-amber-50 border-amber-300 text-slate-900 dark:bg-amber-500/15 dark:border-amber-400/40 dark:text-white"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between font-semibold">
+                            <span className="flex items-center gap-1">
+                              <AlertTriangle className="w-3 h-3 text-amber-500" />
+                              {n.title}
+                            </span>
+                            <span className="text-[9px] opacity-70">
+                              {new Date(n.created_at).toLocaleTimeString()}
+                            </span>
+                          </div>
+                          <div className="mt-1">{n.message}</div>
+                        </div>
+                      ))
+                    )}
+                  </div>
                 )}
               </div>
-            )}
+
+              <button
+                type="button"
+                onClick={() => void logout()}
+                title="Log In / Switch Account"
+                className="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-white hover:bg-slate-200/70 dark:hover:bg-white/10 flex items-center gap-1 transition shrink-0"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                <span className="hidden xl:inline">Log In</span>
+              </button>
+
+              {actionsSlot}
+            </div>
+          </header>
+
+          {/* Bottom-Left Floating Profile Badge */}
+          <div className="fixed bottom-3 left-3 z-40 flex items-center gap-2">
+            <Link
+              href="/profile"
+              className="oew-glass-card rounded-2xl px-3 py-2 flex items-center gap-2.5 hover:opacity-95 transition"
+            >
+              <div className="w-7 h-7 rounded-full bg-slate-900 text-white dark:bg-white dark:text-slate-950 flex items-center justify-center text-xs font-bold shrink-0">
+                {(user?.full_name || "A").slice(0, 1).toUpperCase()}
+              </div>
+              <div className="leading-tight hidden sm:block">
+                <div className="text-xs font-semibold text-slate-900 dark:text-white max-w-[130px] truncate">
+                  {user?.full_name || "Operator"}
+                </div>
+                <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                  {user?.role === "EMERGENCY_TEAM"
+                    ? `Team ${user.team_code ?? ""}`
+                    : user?.role || "Admin"}
+                </div>
+              </div>
+            </Link>
           </div>
 
-          <button
-            type="button"
-            onClick={() => void logout()}
-            title="Logout"
-            className="oew-glass-card p-2.5 rounded-2xl text-slate-700 dark:text-white hover:text-red-600 dark:hover:text-red-400 transition"
-          >
-            <LogOut className="w-4 h-4" />
-          </button>
+          {/* Full-bleed Map Workspace */}
+          <main className="relative h-full w-full">{children}</main>
         </div>
-
-        {/* Full-bleed Map Workspace */}
-        <main className="relative h-full w-full">{children}</main>
-      </div>
+      </FullBleedBarContext.Provider>
     );
   }
 

@@ -77,3 +77,12 @@ body {
 .oew-dark-tiles {
   filter: invert(100%) hue-rotate(205deg) brightness(84%) contrast(98%) saturate(80%);
 }
+
+.oew-no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.oew-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

@@ -1,11 +1,12 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertCircle, Download, RefreshCw, Wind } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AlertCircle, Download, Flame, RefreshCw, SlidersHorizontal, Wind } from "lucide-react";
 import IncidentSidebar from "@/components/IncidentSidebar";
 import OperationsDrawer from "@/components/OperationsDrawer";
 import type { LayerVisibility } from "@/components/RadarMap";
+import { useFullBleedBarSlots } from "@/components/shared/AppShell";
 import TimePlaybackBar from "@/components/TimePlaybackBar";
 import { getStoredToken, oewApi, WS_BASE } from "@/lib/api";
 import { useRealtimeStream } from "@/lib/realtime";
@@ -55,6 +56,12 @@ function nearestDepotIdForIncident(inc: Incident | null, deps: UavDepot[]): stri
 }
 
 export default function AdminOperationsView() {
+  const barSlots = useFullBleedBarSlots();
+  const [leftOpen, setLeftOpen] = useState(false);
+  const [rightOpen, setRightOpen] = useState(false);
+  const leftWrapRef = useRef<HTMLDivElement | null>(null);
+  const rightWrapRef = useRef<HTMLDivElement | null>(null);
+
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [detections, setDetections] = useState<ThermalDetection[]>([]);
   const [heatSources, setHeatSources] = useState<HeatSource[]>([]);
@@ -514,6 +521,81 @@ export default function AdminOperationsView() {
     [allMissions]
   );
 
+  useEffect(() => {
+    if (!barSlots) return;
+    barSlots.setInfoSlot(
+      <div className="flex items-center gap-2 text-[11px] truncate">
+        {health && (
+          <span className="font-semibold text-slate-800 dark:text-white whitespace-nowrap">
+            {health.counts.detections ?? 0} detections ({health.postgis_enabled ? "PostGIS" : health.database})
+          </span>
+        )}
+        {summary && (
+          <span className="text-slate-600 dark:text-slate-300 border-l border-slate-300 dark:border-white/15 pl-2 truncate">
+            Confirmed {summary.confirmed_incidents}/{summary.active_incidents} &bull; Zones{" "}
+            {summary.threatened_zones} &bull; Teams {summary.deployed_teams} &bull; Unack{" "}
+            {summary.unacknowledged_critical_alerts}
+          </span>
+        )}
+        {liveWind && (
+          <span className="hidden xl:inline-flex items-center gap-1 text-sky-700 dark:text-sky-300 border-l border-slate-300 dark:border-white/15 pl-2 font-medium whitespace-nowrap">
+            <Wind className="w-3 h-3" />
+            {liveWind.wind_speed_kmh.toFixed(1)} km/h → {liveWind.downwind_bearing_deg.toFixed(0)}°
+          </span>
+        )}
+        {rtbAlertMission && (
+          <span className="bg-amber-500/20 border border-amber-500/40 text-amber-800 dark:text-amber-200 px-1.5 py-0.5 rounded-lg font-semibold whitespace-nowrap">
+            RTB {rtbAlertMission.current_battery_pct.toFixed(0)}%
+          </span>
+        )}
+      </div>
+    );
+    barSlots.setActionsSlot(
+      <div className="flex items-center gap-1.5 shrink-0">
+        {selectedIncident && (
+          <button
+            type="button"
+            onClick={() => void handleExportSituationReport(selectedIncident.id)}
+            title="Export Situation Report"
+            className="px-2.5 py-1.5 rounded-xl border border-slate-300/70 dark:border-white/15 bg-white/70 dark:bg-white/10 text-xs font-semibold text-slate-800 dark:text-white hover:opacity-90 flex items-center gap-1"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span className="hidden xl:inline">Export</span>
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => void refreshAll()}
+          disabled={loading || busy}
+          title="Refresh data"
+          className="px-2.5 py-1.5 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-950 text-xs font-semibold flex items-center gap-1 hover:opacity-90 disabled:opacity-50"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+          <span className="hidden xl:inline">Refresh</span>
+        </button>
+      </div>
+    );
+  }, [
+    barSlots,
+    health,
+    summary,
+    liveWind,
+    rtbAlertMission,
+    selectedIncident,
+    loading,
+    busy,
+    handleExportSituationReport,
+    refreshAll,
+  ]);
+
+  useEffect(() => {
+    if (!barSlots) return;
+    return () => {
+      barSlots.setInfoSlot(null);
+      barSlots.setActionsSlot(null);
+    };
+  }, [barSlots]);
+
   return (
     <div className="relative w-full h-full select-none">
       <RadarMap
@@ -539,54 +621,6 @@ export default function AdminOperationsView() {
         onSelectIncident={handleSelectIncident}
       />
 
-      {/* Top Floating HUD Bar (to the right of Top-Left Icon Dock) */}
-      <div className="absolute top-3 left-3 lg:left-[305px] right-3 z-20 flex flex-wrap items-center justify-end lg:justify-between gap-2 pointer-events-none">
-        <div className="hidden lg:flex oew-glass-card rounded-2xl px-3.5 py-2 text-[11px] flex-wrap items-center gap-2 pointer-events-auto">
-          {health && (
-            <span className="font-semibold text-slate-800 dark:text-white">
-              {health.counts.detections ?? 0} detections ({health.postgis_enabled ? "PostGIS" : health.database})
-            </span>
-          )}
-          {summary && (
-            <span className="text-slate-600 dark:text-slate-300 border-l border-slate-300 dark:border-white/15 pl-2">
-              Confirmed {summary.confirmed_incidents}/{summary.active_incidents} &bull; Zones{" "}
-              {summary.threatened_zones} &bull; Teams {summary.deployed_teams} &bull; Unack{" "}
-              {summary.unacknowledged_critical_alerts}
-            </span>
-          )}
-          {liveWind && (
-            <span className="text-sky-700 dark:text-sky-300 border-l border-slate-300 dark:border-white/15 pl-2 inline-flex items-center gap-1 font-medium">
-              <Wind className="w-3 h-3" />
-              {liveWind.wind_speed_kmh.toFixed(1)} km/h → {liveWind.downwind_bearing_deg.toFixed(0)}°
-            </span>
-          )}
-          {rtbAlertMission && (
-            <span className="bg-amber-500/20 border border-amber-500/40 text-amber-800 dark:text-amber-200 px-2 py-0.5 rounded-lg font-semibold">
-              UAV {rtbAlertMission.mission_code} Low Battery ({rtbAlertMission.current_battery_pct.toFixed(0)}%) — Relief Needed
-            </span>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2 pointer-events-auto">
-          {selectedIncident && (
-            <button
-              type="button"
-              onClick={() => void handleExportSituationReport(selectedIncident.id)}
-              className="oew-glass-card rounded-2xl px-3.5 py-2 text-xs font-semibold text-slate-800 dark:text-white hover:opacity-90 flex items-center gap-1.5"
-            >
-              <Download className="w-3.5 h-3.5" /> Export
-            </button>
-          )}
-          <button
-            onClick={() => void refreshAll()}
-            disabled={loading || busy}
-            className="rounded-2xl bg-slate-900 text-white dark:bg-white dark:text-slate-950 px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5 shadow-lg hover:opacity-90 disabled:opacity-50"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /> Refresh
-          </button>
-        </div>
-      </div>
-
       {errorMsg && (
         <div className="absolute top-16 left-1/2 -translate-x-1/2 z-30 bg-red-600/95 dark:bg-red-950/95 border border-red-400/60 text-white px-4 py-2 rounded-2xl text-xs flex items-center gap-2 shadow-2xl">
           <AlertCircle className="w-4 h-4 text-white" />
@@ -597,45 +631,106 @@ export default function AdminOperationsView() {
         </div>
       )}
 
-      {/* Left & Right Floating Cards (clearing Top-Left Icon Dock & Bottom Profile/Time Bars) */}
-      <div className="absolute top-16 bottom-20 left-3 right-3 z-10 flex justify-between gap-4 pointer-events-none">
-        <IncidentSidebar
-          incidents={incidents}
-          selectedIncident={selectedIncident}
-          snapshots={snapshots}
-          spread={spread}
-          threats={threats}
-          busy={busy}
-          onSelectIncident={handleSelectIncident}
-          onUpdateLifecycle={handleUpdateLifecycle}
-          onCitizenReport={handleCitizenReport}
-          onExportSituationReport={handleExportSituationReport}
-        />
+      {/* Left Collapsible Sidebar (hover edge reveals icon -> click opens -> collapse/mouseleave hides) */}
+      <div
+        ref={leftWrapRef}
+        onMouseLeave={() => {
+          const activeEl = document.activeElement;
+          if (
+            activeEl &&
+            leftWrapRef.current?.contains(activeEl) &&
+            ["SELECT", "INPUT", "TEXTAREA"].includes(activeEl.tagName)
+          ) {
+            return;
+          }
+          setLeftOpen(false);
+        }}
+        className="fixed top-16 bottom-20 left-3 z-20 flex items-center pointer-events-none"
+      >
+        {!leftOpen ? (
+          <div className="w-12 h-full group flex items-center justify-start pointer-events-auto">
+            <button
+              type="button"
+              onClick={() => setLeftOpen(true)}
+              aria-label="Open Incidents Sidebar"
+              title="Open Incidents Sidebar"
+              className="oew-glass-card p-3 rounded-2xl text-orange-500 opacity-0 group-hover:opacity-100 transition-opacity duration-200 hover:scale-105 shadow-lg"
+            >
+              <Flame className="w-5 h-5" />
+            </button>
+          </div>
+        ) : (
+          <IncidentSidebar
+            incidents={incidents}
+            selectedIncident={selectedIncident}
+            snapshots={snapshots}
+            spread={spread}
+            threats={threats}
+            busy={busy}
+            onSelectIncident={handleSelectIncident}
+            onUpdateLifecycle={handleUpdateLifecycle}
+            onCitizenReport={handleCitizenReport}
+            onExportSituationReport={handleExportSituationReport}
+            onCollapse={() => setLeftOpen(false)}
+          />
+        )}
+      </div>
 
-        <OperationsDrawer
-          selectedIncident={selectedIncident}
-          incidents={incidents}
-          depots={depots}
-          selectedDepotId={selectedDepotId}
-          onSelectDepotId={setSelectedDepotId}
-          planPreview={planPreview}
-          activeMission={activeMission}
-          alerts={alerts}
-          alertStats={alertStats}
-          decisions={decisions}
-          teams={teams}
-          busy={busy}
-          onPreviewPlan={handlePreviewPlan}
-          onLaunchMission={handleLaunchMission}
-          onTickMission={handleTickMission}
-          onAbortMission={handleAbortMission}
-          onInjectEvent={handleInjectEvent}
-          onAcknowledgeAlert={handleAcknowledgeAlert}
-          onResolveAlert={handleResolveAlert}
-          onLocateIncident={handleLocateIncident}
-          onDispatchTeam={handleDispatchTeam}
-          onUpdateTeamStatus={handleUpdateTeamStatus}
-        />
+      {/* Right Collapsible Sidebar (hover edge reveals icon -> click opens -> collapse/mouseleave hides) */}
+      <div
+        ref={rightWrapRef}
+        onMouseLeave={() => {
+          const activeEl = document.activeElement;
+          if (
+            activeEl &&
+            rightWrapRef.current?.contains(activeEl) &&
+            ["SELECT", "INPUT", "TEXTAREA"].includes(activeEl.tagName)
+          ) {
+            return;
+          }
+          setRightOpen(false);
+        }}
+        className="fixed top-16 bottom-20 right-3 z-20 flex items-center pointer-events-none"
+      >
+        {!rightOpen ? (
+          <div className="w-12 h-full group flex items-center justify-end pointer-events-auto">
+            <button
+              type="button"
+              onClick={() => setRightOpen(true)}
+              aria-label="Open Operations Drawer"
+              title="Open Operations Drawer"
+              className="oew-glass-card p-3 rounded-2xl text-slate-900 dark:text-white opacity-0 group-hover:opacity-100 transition-opacity duration-200 hover:scale-105 shadow-lg"
+            >
+              <SlidersHorizontal className="w-5 h-5" />
+            </button>
+          </div>
+        ) : (
+          <OperationsDrawer
+            selectedIncident={selectedIncident}
+            incidents={incidents}
+            depots={depots}
+            selectedDepotId={selectedDepotId}
+            onSelectDepotId={setSelectedDepotId}
+            planPreview={planPreview}
+            activeMission={activeMission}
+            alerts={alerts}
+            alertStats={alertStats}
+            decisions={decisions}
+            teams={teams}
+            busy={busy}
+            onPreviewPlan={handlePreviewPlan}
+            onLaunchMission={handleLaunchMission}
+            onTickMission={handleTickMission}
+            onAbortMission={handleAbortMission}
+            onInjectEvent={handleInjectEvent}
+            onAcknowledgeAlert={handleAcknowledgeAlert}
+            onResolveAlert={handleResolveAlert}
+            onLocateIncident={handleLocateIncident}
+            onDispatchTeam={handleDispatchTeam}
+            onUpdateTeamStatus={handleUpdateTeamStatus}
+            onCollapse={() => setRightOpen(false)}
+          />
+        )}
       </div>
 
       {/* Bottom Playback & Layer Pill (clears Bottom-Left Profile Pill) */}
