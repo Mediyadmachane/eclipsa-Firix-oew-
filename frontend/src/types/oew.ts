@@ -341,6 +341,11 @@ export interface AdminStats {
   pending_citizen_reports: number;
   total_users: number;
   latest_detection_at: string | null;
+  detections_by_date?: Array<{
+    date: string;
+    total: number;
+    wildfire: number;
+  }>;
 }
 
 export interface InterventionItem {

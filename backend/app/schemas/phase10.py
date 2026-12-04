@@ -85,6 +85,12 @@ class AdminUpdateUserRequest(BaseModel):
     is_leader: bool | None = None
 
 
+class DetectionDateBucketOut(BaseModel):
+    date: str
+    total: int
+    wildfire: int
+
+
 class AdminStatsOut(BaseModel):
     total_detections: int
     active_incidents: int
@@ -102,6 +108,7 @@ class AdminStatsOut(BaseModel):
     pending_citizen_reports: int
     total_users: int
     latest_detection_at: datetime | None = None
+    detections_by_date: list[DetectionDateBucketOut] = Field(default_factory=list)
 
 
 class AdminCreateTeamRequest(BaseModel):

@@ -38,6 +38,7 @@ from app.schemas.phase10 import (
     AssignTeamMemberRequest,
     AuditLogOut,
     CreatePublicWarningRequest,
+    DetectionDateBucketOut,
     FieldReportOut,
     PublicWarningOut,
     ReviewReportRequest,
@@ -83,8 +84,27 @@ def get_admin_stats(
     )
     latest_det = db.execute(select(func.max(ThermalDetection.acq_time))).scalar()
 
+    det_rows = db.execute(
+        select(ThermalDetection.acq_time, ThermalDetection.classification)
+    ).all()
+    date_buckets: dict[str, dict[str, int]] = {}
+    for acq_time, classification in det_rows:
+        day_key = acq_time.strftime("%Y-%m-%d") if acq_time is not None else "Unknown"
+        bucket = date_buckets.setdefault(day_key, {"total": 0, "wildfire": 0})
+        bucket["total"] += 1
+        if classification == "WILDFIRE_CANDIDATE":
+            bucket["wildfire"] += 1
+    detections_by_date = [
+        DetectionDateBucketOut(
+            date=day_key,
+            total=vals["total"],
+            wildfire=vals["wildfire"],
+        )
+        for day_key, vals in sorted(date_buckets.items())[-14:]
+    ]
+
     return AdminStatsOut(
-        total_detections=db.execute(select(func.count(ThermalDetection.id))).scalar() or 0,
+        total_detections=len(det_rows),
         active_incidents=sum(1 for i in incidents if i.status == "ACTIVE"),
         confirmed_incidents=sum(
             1
@@ -136,6 +156,7 @@ def get_admin_stats(
         or 0,
         total_users=db.execute(select(func.count(User.id))).scalar() or 0,
         latest_detection_at=latest_det,
+        detections_by_date=detections_by_date,
     )
 
 

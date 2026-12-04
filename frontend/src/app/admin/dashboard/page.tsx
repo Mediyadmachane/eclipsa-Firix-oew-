@@ -19,7 +19,7 @@ import {
 import AppShell from "@/components/shared/AppShell";
 import { useRequireRole } from "@/lib/auth";
 import { oewApi } from "@/lib/api";
-import type { AdminStats, AlertLog, Incident, ThermalDetection } from "@/types/oew";
+import type { AdminStats, AlertLog, Incident } from "@/types/oew";
 
 const REVIEW_COLORS: Record<string, string> = {
   DETECTED: "#64748b",
@@ -37,7 +37,7 @@ export default function AdminDashboardPage() {
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [alerts, setAlerts] = useState<AlertLog[]>([]);
-  const [detections, setDetections] = useState<ThermalDetection[]>([]);
+  const [hoveredDateIdx, setHoveredDateIdx] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -45,16 +45,14 @@ export default function AdminDashboardPage() {
     setRefreshing(true);
     setError(null);
     try {
-      const [s, inc, al, dets] = await Promise.all([
+      const [s, inc, al] = await Promise.all([
         oewApi.adminStats(),
         oewApi.incidents(),
         oewApi.alerts(),
-        oewApi.detections(5000),
       ]);
       setStats(s);
       setIncidents(inc);
       setAlerts(al);
-      setDetections(dets.items);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load admin overview.");
     } finally {
@@ -68,20 +66,15 @@ export default function AdminDashboardPage() {
     }
   }, [authorized]);
 
-  // Aggregate real DB thermal detections by UTC date (most recent up to 14 days)
-  const detectionsByDate = useMemo(() => {
-    const map = new Map<string, { date: string; total: number; wildfire: number }>();
-    for (const d of detections) {
-      const date = d.acq_time ? d.acq_time.slice(0, 10) : "Unknown";
-      const cur = map.get(date) ?? { date, total: 0, wildfire: 0 };
-      cur.total += 1;
-      if (d.classification === "WILDFIRE_CANDIDATE") cur.wildfire += 1;
-      map.set(date, cur);
-    }
-    return Array.from(map.values())
-      .sort((a, b) => a.date.localeCompare(b.date))
-      .slice(-14);
-  }, [detections]);
+  const detectionsByDate = useMemo(
+    () => stats?.detections_by_date ?? [],
+    [stats]
+  );
+
+  const activeDay =
+    hoveredDateIdx !== null && detectionsByDate[hoveredDateIdx]
+      ? detectionsByDate[hoveredDateIdx]
+      : null;
 
   // Aggregate real DB incident review / lifecycle statuses for Donut chart
   const incidentStatusSlices = useMemo(() => {
@@ -194,10 +187,23 @@ export default function AdminDashboardPage() {
                   Thermal Detections by Date
                 </h2>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Live database detections ({detections.length} loaded) grouped by acquisition date
+                  {activeDay ? (
+                    <span>
+                      <strong className="text-slate-900 dark:text-white">{activeDay.date}</strong>:{" "}
+                      {activeDay.total.toLocaleString()} total ·{" "}
+                      <span className="text-orange-600 dark:text-orange-400 font-semibold">
+                        {activeDay.wildfire.toLocaleString()} wildfire candidates
+                      </span>{" "}
+                      ({activeDay.total > 0 ? Math.round((activeDay.wildfire / activeDay.total) * 100) : 0}%)
+                    </span>
+                  ) : (
+                    <span>
+                      All {(stats?.total_detections ?? 0).toLocaleString()} live database detections grouped by acquisition date
+                    </span>
+                  )}
                 </p>
               </div>
-              <span className="rounded-full bg-slate-900 text-white dark:bg-white dark:text-slate-950 px-2.5 py-0.5 text-[10px] font-semibold">
+              <span className="rounded-full bg-slate-900 text-white dark:bg-white dark:text-slate-950 px-2.5 py-0.5 text-[10px] font-semibold shrink-0">
                 {detectionsByDate.length} days
               </span>
             </div>
@@ -209,45 +215,88 @@ export default function AdminDashboardPage() {
             ) : (
               (() => {
                 const maxVal = Math.max(...detectionsByDate.map((d) => d.total), 1);
+                const midVal = Math.round(maxVal / 2);
                 return (
                   <div className="space-y-3">
-                    <div className="flex items-end gap-2 h-44 pt-4 px-1">
-                      {detectionsByDate.map((d) => {
-                        const hPct = Math.max(8, Math.round((d.total / maxVal) * 100));
-                        const wfPct = d.total > 0 ? Math.round((d.wildfire / d.total) * 100) : 0;
-                        return (
-                          <div
-                            key={d.date}
-                            title={`${d.date}: ${d.total} total (${d.wildfire} wildfire candidates)`}
-                            className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end group"
-                          >
-                            <span className="text-[10px] font-semibold text-slate-600 dark:text-slate-300 opacity-75 group-hover:opacity-100">
-                              {d.total}
-                            </span>
-                            <div
-                              className="w-full max-w-[30px] rounded-t-lg bg-slate-300/80 dark:bg-white/20 overflow-hidden flex flex-col justify-end transition-all group-hover:opacity-90"
-                              style={{ height: `${hPct}%` }}
-                            >
+                    <div className="relative flex gap-3 pt-2">
+                      {/* Left Y-Axis Scale */}
+                      <div className="flex flex-col justify-between h-40 pb-6 text-[10px] font-mono text-slate-500 dark:text-slate-400 text-right min-w-[38px] shrink-0">
+                        <span>{maxVal.toLocaleString()}</span>
+                        <span>{midVal.toLocaleString()}</span>
+                        <span>0</span>
+                      </div>
+
+                      {/* Plot Area + Horizontal Grid Lines */}
+                      <div className="relative flex-1 min-w-0">
+                        <div className="pointer-events-none absolute inset-x-0 top-0 h-[136px] flex flex-col justify-between">
+                          <div className="border-t border-dashed border-slate-300/60 dark:border-white/10" />
+                          <div className="border-t border-dashed border-slate-300/60 dark:border-white/10" />
+                          <div className="border-t border-slate-300/80 dark:border-white/15" />
+                        </div>
+
+                        <div
+                          className="relative z-10 flex items-end justify-between gap-2.5"
+                          onMouseLeave={() => setHoveredDateIdx(null)}
+                        >
+                          {detectionsByDate.map((d, idx) => {
+                            const barPct = d.total > 0 ? Math.max(4, Math.round((d.total / maxVal) * 100)) : 0;
+                            const wfPct = d.total > 0 ? Math.round((d.wildfire / d.total) * 100) : 0;
+                            const isHovered = hoveredDateIdx === idx;
+                            return (
                               <div
-                                className="w-full bg-orange-500 dark:bg-orange-400"
-                                style={{ height: `${wfPct}%` }}
-                              />
-                            </div>
-                            <span className="text-[9px] text-slate-500 dark:text-slate-400 -rotate-45 origin-top-left whitespace-nowrap mt-1">
-                              {d.date.slice(5)}
-                            </span>
-                          </div>
-                        );
-                      })}
+                                key={d.date}
+                                onMouseEnter={() => setHoveredDateIdx(idx)}
+                                title={`${d.date}: ${d.total.toLocaleString()} total (${d.wildfire.toLocaleString()} wildfire candidates)`}
+                                className="flex-1 min-w-0 flex flex-col items-center cursor-pointer group"
+                              >
+                                <div className="h-[136px] w-full flex flex-col items-center justify-end gap-1">
+                                  <span
+                                    className={`text-[10px] font-mono font-semibold leading-none transition-colors ${
+                                      isHovered
+                                        ? "text-orange-600 dark:text-orange-300"
+                                        : "text-slate-700 dark:text-slate-200"
+                                    }`}
+                                  >
+                                    {d.total.toLocaleString()}
+                                  </span>
+                                  <div className="flex-1 w-full flex items-end justify-center">
+                                    <div
+                                      className={`w-full max-w-[38px] rounded-t-lg bg-slate-400/45 dark:bg-white/20 overflow-hidden flex flex-col justify-end transition-all duration-200 border border-b-0 border-white/40 dark:border-white/10 ${
+                                        isHovered ? "ring-2 ring-orange-400/60 scale-[1.03]" : ""
+                                      }`}
+                                      style={{ height: `${barPct}%` }}
+                                    >
+                                      <div
+                                        className="w-full bg-gradient-to-t from-orange-600 to-orange-400 dark:from-orange-500 dark:to-amber-400 transition-all"
+                                        style={{ height: `${wfPct}%` }}
+                                      />
+                                    </div>
+                                  </div>
+                                </div>
+                                <span
+                                  className={`mt-1.5 text-[10px] font-medium whitespace-nowrap transition-colors ${
+                                    isHovered
+                                      ? "text-slate-900 dark:text-white font-semibold"
+                                      : "text-slate-500 dark:text-slate-400"
+                                  }`}
+                                >
+                                  {d.date.slice(5)}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
                     </div>
-                    <div className="flex items-center justify-between pt-3 border-t border-slate-200/70 dark:border-white/10 text-[11px] text-slate-600 dark:text-slate-300">
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-200/70 dark:border-white/10 text-[11px] text-slate-600 dark:text-slate-300">
                       <span className="flex items-center gap-1.5">
                         <span className="w-2.5 h-2.5 rounded-sm bg-orange-500 inline-block" />
-                        Wildfire Candidates
+                        Wildfire Candidates ({detectionsByDate.reduce((acc, d) => acc + d.wildfire, 0).toLocaleString()})
                       </span>
                       <span className="flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-sm bg-slate-300 dark:bg-white/20 inline-block" />
-                        All Other Thermal Points
+                        <span className="w-2.5 h-2.5 rounded-sm bg-slate-400/60 dark:bg-white/25 inline-block" />
+                        Other Thermal Points ({detectionsByDate.reduce((acc, d) => acc + (d.total - d.wildfire), 0).toLocaleString()})
                       </span>
                     </div>
                   </div>
