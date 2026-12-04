@@ -1,0 +1,441 @@
+"use client";
+
+import { useEffect, useMemo } from "react";
+import L from "leaflet";
+import {
+  CircleMarker,
+  GeoJSON,
+  MapContainer,
+  Marker,
+  Polyline,
+  Popup,
+  TileLayer,
+  Tooltip,
+  useMap,
+} from "react-leaflet";
+import type {
+  EonetEvent,
+  Geofence,
+  HeatSource,
+  Incident,
+  IncidentSnapshot,
+  SpreadHorizon,
+  ThermalDetection,
+  Threat,
+  UavDepot,
+  UavMission,
+} from "@/types/oew";
+
+export interface LayerVisibility {
+  detections: boolean;
+  heatSources: boolean;
+  incidents: boolean;
+  eonetVerified: boolean;
+  spread: boolean;
+  geofences: boolean;
+  depots: boolean;
+  uav: boolean;
+}
+
+interface RadarMapProps {
+  detections: ThermalDetection[];
+  heatSources: HeatSource[];
+  incidents: Incident[];
+  selectedIncident: Incident | null;
+  snapshots: IncidentSnapshot[];
+  eonetEvents: EonetEvent[];
+  spreadHorizons: SpreadHorizon[];
+  threats: Threat[];
+  geofences: Geofence[];
+  depots: UavDepot[];
+  activeMission: UavMission | null;
+  plannedWaypoints: { lat: number; lon: number; phase: string }[];
+  layers: LayerVisibility;
+  playbackCutoffMs: number | null;
+  onSelectIncident: (inc: Incident) => void;
+}
+
+function MapFlyController({ target }: { target: [number, number] | null }) {
+  const map = useMap();
+  useEffect(() => {
+    if (target) {
+      map.flyTo(target, 10, { duration: 0.75 });
+    }
+  }, [map, target]);
+  return null;
+}
+
+function makeDivIcon(html: string, size: [number, number]) {
+  return L.divIcon({
+    html,
+    className: "",
+    iconSize: size,
+    iconAnchor: [size[0] / 2, size[1] / 2],
+  });
+}
+
+function detectionColor(det: ThermalDetection): string {
+  if (det.classification === "STATIONARY_HEAT_SOURCE") return "#a855f7";
+  if (det.classification === "NOISE") return "#64748b";
+  const frp = det.frp_mw ?? 0;
+  if (frp >= 100) return "#ef4444";
+  if (frp >= 40) return "#f97316";
+  return "#facc15";
+}
+
+function geofenceRiskColor(zoneId: string, threats: Threat[]): string {
+  const t = threats.find((x) => x.zone_id === zoneId);
+  if (!t || (!t.is_at_risk && t.eti_hours === null)) return "#2dd4bf";
+  if (t.intersects_now || t.intersects_1h || (t.eti_hours !== null && t.eti_hours <= 1.0)) {
+    return "#ef4444";
+  }
+  if (t.intersects_3h || (t.eti_hours !== null && t.eti_hours <= 3.0)) {
+    return "#f97316";
+  }
+  return "#eab308";
+}
+
+export default function RadarMap({
+  detections,
+  heatSources,
+  incidents,
+  selectedIncident,
+  snapshots,
+  eonetEvents,
+  spreadHorizons,
+  threats,
+  geofences,
+  depots,
+  activeMission,
+  plannedWaypoints,
+  layers,
+  playbackCutoffMs,
+  onSelectIncident,
+}: RadarMapProps) {
+  const flyTarget: [number, number] | null = useMemo(() => {
+    if (!selectedIncident) return null;
+    return [selectedIncident.centroid_lat, selectedIncident.centroid_lon];
+  }, [selectedIncident]);
+
+  const visibleDetections = useMemo(() => {
+    if (!playbackCutoffMs) return detections;
+    return detections.filter((d) => new Date(d.acq_time).getTime() <= playbackCutoffMs);
+  }, [detections, playbackCutoffMs]);
+
+  // If playback slider is active and snapshots exist for selected incident, pick latest <= cutoff
+  const playbackSnapshot = useMemo(() => {
+    if (!playbackCutoffMs || snapshots.length === 0) return null;
+    const eligible = snapshots.filter(
+      (s) => new Date(s.window_end).getTime() <= playbackCutoffMs
+    );
+    return eligible.length > 0 ? eligible[eligible.length - 1] : null;
+  }, [snapshots, playbackCutoffMs]);
+
+  const heatIcon = useMemo(
+    () =>
+      makeDivIcon(
+        `<div style="width:16px;height:16px;transform:rotate(45deg);background:#9333ea;border:2px solid #f3e8ff;box-shadow:0 0 8px rgba(147,51,234,0.8)"></div>`,
+        [16, 16]
+      ),
+    []
+  );
+
+  const depotIcon = useMemo(
+    () =>
+      makeDivIcon(
+        `<div style="width:22px;height:22px;border-radius:6px;background:#0284c7;border:2px solid #e0f2fe;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:white;box-shadow:0 0 10px rgba(2,132,199,0.8)">H</div>`,
+        [22, 22]
+      ),
+    []
+  );
+
+  const droneIcon = useMemo(() => {
+    const heading = activeMission?.current_heading_deg ?? 0;
+    return makeDivIcon(
+      `<div style="width:26px;height:26px;transform:rotate(${heading}deg);display:flex;align-items:center;justify-content:center;">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="#34d399" stroke="#022c22" stroke-width="1.5">
+          <path d="M12 2L19 20L12 16L5 20L12 2Z"/>
+        </svg>
+      </div>`,
+      [26, 26]
+    );
+  }, [activeMission?.current_heading_deg]);
+
+  const verifiedEonetPolys = useMemo(
+    () =>
+      eonetEvents.filter(
+        (ev) => ev.category === "wildfires" && ev.boundary_status === "verified"
+      ),
+    [eonetEvents]
+  );
+
+  const routeLatLngs = useMemo<[number, number][]>(() => {
+    const wps = activeMission?.waypoints?.length ? activeMission.waypoints : plannedWaypoints;
+    return wps.map((w) => [w.lat, w.lon]);
+  }, [activeMission?.waypoints, plannedWaypoints]);
+
+  const trailLatLngs = useMemo<[number, number][]>(() => {
+    if (!activeMission?.trail) return [];
+    return activeMission.trail.map((pt) => [pt[0], pt[1]]);
+  }, [activeMission?.trail]);
+
+  return (
+    <MapContainer
+      center={[35.5, 3.8]}
+      zoom={6}
+      className="w-full h-full z-0"
+      zoomControl={false}
+    >
+      <TileLayer
+        attribution='&copy; <a href="https://carto.com/">CARTO</a> &copy; OpenStreetMap'
+        url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+      />
+      <MapFlyController target={flyTarget} />
+
+      {/* Geofences colored by risk */}
+      {layers.geofences &&
+        geofences.map((gf) => {
+          const color = geofenceRiskColor(gf.zone_id, threats);
+          const threat = threats.find((t) => t.zone_id === gf.zone_id);
+          return (
+            <GeoJSON
+              key={`gf-${gf.id}-${color}`}
+              data={gf.geometry as unknown as GeoJSON.GeoJsonObject}
+              style={{
+                color,
+                weight: 2,
+                fillColor: color,
+                fillOpacity: 0.16,
+              }}
+            >
+              <Tooltip sticky>
+                <div className="text-xs">
+                  <div className="font-semibold">{gf.name}</div>
+                  <div>
+                    {gf.zone_id} • Priority: {gf.priority}
+                  </div>
+                  {threat && (
+                    <div>
+                      {threat.intersects_now
+                        ? "IMPACTING NOW"
+                        : threat.eti_hours !== null
+                          ? `ETI: ${threat.eti_hours.toFixed(2)} h (${threat.distance_km.toFixed(1)} km)`
+                          : `Distance: ${threat.distance_km.toFixed(1)} km (outside spread path)`}
+                    </div>
+                  )}
+                </div>
+              </Tooltip>
+            </GeoJSON>
+          );
+        })}
+
+      {/* 6h -> 3h -> 1h spread cones (simplified estimates) */}
+      {layers.spread &&
+        [...spreadHorizons]
+          .sort((a, b) => b.horizon_hours - a.horizon_hours)
+          .map((sp) => {
+            const color =
+              sp.horizon_hours <= 1
+                ? "#ef4444"
+                : sp.horizon_hours <= 3
+                  ? "#f97316"
+                  : "#eab308";
+            return (
+              <GeoJSON
+                key={`sp-${selectedIncident?.id}-${sp.horizon_hours}-${sp.area_km2}`}
+                data={sp.geometry as unknown as GeoJSON.GeoJsonObject}
+                style={{
+                  color,
+                  weight: 1.5,
+                  dashArray: "6 4",
+                  fillColor: color,
+                  fillOpacity: sp.horizon_hours <= 1 ? 0.25 : sp.horizon_hours <= 3 ? 0.15 : 0.09,
+                }}
+              >
+                <Tooltip sticky>
+                  <div className="text-xs">
+                    <strong>+{sp.horizon_hours}h Simplified Spread (Estimated)</strong>
+                    <div>Rate: {sp.spread_rate_kmh.toFixed(2)} km/h</div>
+                    <div>
+                      Wind: {sp.wind_speed_kmh.toFixed(1)} km/h → {sp.downwind_bearing_deg.toFixed(0)}°
+                    </div>
+                    <div>Area: {sp.area_km2.toFixed(2)} km²</div>
+                  </div>
+                </Tooltip>
+              </GeoJSON>
+            );
+          })}
+
+      {/* Verified EONET wildfire polygons (solid green/emerald double border) */}
+      {layers.eonetVerified &&
+        verifiedEonetPolys.map((ev) => (
+          <GeoJSON
+            key={`eonet-${ev.id}`}
+            data={ev.geometry as unknown as GeoJSON.GeoJsonObject}
+            style={{
+              color: "#10b981",
+              weight: 3,
+              fillColor: "#10b981",
+              fillOpacity: 0.12,
+            }}
+          >
+            <Tooltip sticky>
+              <div className="text-xs">
+                <span className="font-bold text-emerald-600">VERIFIED PERIMETER (EONET)</span>
+                <div>{ev.title}</div>
+                <div>{ev.event_id}</div>
+              </div>
+            </Tooltip>
+          </GeoJSON>
+        ))}
+
+      {/* Incident estimated operational footprints (dashed amber/red) */}
+      {layers.incidents &&
+        incidents.map((inc) => {
+          const isSelected = selectedIncident?.id === inc.id;
+          const geomToShow =
+            isSelected && playbackSnapshot ? playbackSnapshot.geometry : inc.geometry;
+          return (
+            <GeoJSON
+              key={`inc-${inc.id}-${inc.area_km2}-${playbackSnapshot?.id ?? "latest"}`}
+              data={geomToShow as unknown as GeoJSON.GeoJsonObject}
+              style={{
+                color: isSelected ? "#fb7185" : "#fb923c",
+                weight: isSelected ? 3 : 2,
+                dashArray: "4 4",
+                fillColor: "#f97316",
+                fillOpacity: isSelected ? 0.32 : 0.2,
+              }}
+              eventHandlers={{
+                click: () => onSelectIncident(inc),
+              }}
+            >
+              <Tooltip sticky>
+                <div className="text-xs">
+                  <div className="font-bold">
+                    {inc.incident_code} — {inc.severity}
+                  </div>
+                  <div className="text-amber-700 font-semibold">
+                    ESTIMATED OPERATIONAL FOOTPRINT
+                  </div>
+                  <div>
+                    Area: {(playbackSnapshot?.area_km2 ?? inc.area_km2).toFixed(2)} km² • FRP:{" "}
+                    {inc.total_frp_mw.toFixed(1)} MW
+                  </div>
+                </div>
+              </Tooltip>
+            </GeoJSON>
+          );
+        })}
+
+      {/* Thermal detections */}
+      {layers.detections &&
+        visibleDetections.map((det) => (
+          <CircleMarker
+            key={`det-${det.id}`}
+            center={[det.latitude, det.longitude]}
+            radius={det.classification === "WILDFIRE_CANDIDATE" ? 4.5 : 3}
+            pathOptions={{
+              color: detectionColor(det),
+              fillColor: detectionColor(det),
+              fillOpacity: det.classification === "NOISE" ? 0.35 : 0.8,
+              weight: 1,
+            }}
+          >
+            <Popup>
+              <div className="text-xs text-gray-900 space-y-0.5">
+                <div className="font-bold">{det.detection_id}</div>
+                <div>Class: {det.classification || "UNCLASSIFIED"}</div>
+                <div>FRP: {det.frp_mw !== null ? `${det.frp_mw} MW` : "N/A (null)"}</div>
+                <div>
+                  Confidence: {det.confidence_level || "N/A"}
+                  {det.confidence_pct !== null ? ` (${det.confidence_pct}%)` : ""}
+                </div>
+                <div>Sat: {det.satellite || "N/A"}</div>
+                <div>Time: {new Date(det.acq_time).toISOString()}</div>
+              </div>
+            </Popup>
+          </CircleMarker>
+        ))}
+
+      {/* Stationary Heat Sources */}
+      {layers.heatSources &&
+        heatSources.map((hs) => (
+          <Marker
+            key={`hs-${hs.id}`}
+            position={[hs.centroid_lat, hs.centroid_lon]}
+            icon={heatIcon}
+          >
+            <Popup>
+              <div className="text-xs text-gray-900 space-y-0.5">
+                <div className="font-bold text-purple-700">
+                  Stationary Heat Source ({hs.source_key})
+                </div>
+                <div>Detections: {hs.detection_count}</div>
+                <div>
+                  Days: {hs.distinct_days} • Passes: {hs.distinct_passes}
+                </div>
+                <div>
+                  Mean FRP: {hs.mean_frp_mw?.toFixed(1) ?? "N/A"} MW (CV:{" "}
+                  {hs.frp_cv?.toFixed(3) ?? "N/A"})
+                </div>
+              </div>
+            </Popup>
+          </Marker>
+        ))}
+
+      {/* UAV Depots */}
+      {layers.depots &&
+        depots.map((dep) => (
+          <Marker
+            key={`dep-${dep.id}`}
+            position={[dep.latitude, dep.longitude]}
+            icon={depotIcon}
+          >
+            <Popup>
+              <div className="text-xs text-gray-900 space-y-0.5">
+                <div className="font-bold text-sky-700">
+                  {dep.name} ({dep.depot_id})
+                </div>
+                <div>UAV: {dep.uav_model} (SIMULATED)</div>
+                <div>
+                  Battery: {dep.max_battery_min} min • Cruise: {dep.cruise_airspeed_kmh} km/h
+                </div>
+                <div>
+                  Max Wind: {dep.max_safe_wind_kmh} km/h • RTB Reserve:{" "}
+                  {dep.mandatory_rtb_reserve_pct}%
+                </div>
+              </div>
+            </Popup>
+          </Marker>
+        ))}
+
+      {/* UAV Planned Route, Trail, and Live Marker */}
+      {layers.uav && routeLatLngs.length >= 2 && (
+        <Polyline
+          positions={routeLatLngs}
+          pathOptions={{ color: "#38bdf8", weight: 2, dashArray: "5 5", opacity: 0.85 }}
+        />
+      )}
+      {layers.uav && trailLatLngs.length >= 2 && (
+        <Polyline
+          positions={trailLatLngs}
+          pathOptions={{ color: "#34d399", weight: 3, opacity: 0.95 }}
+        />
+      )}
+      {layers.uav && activeMission && (
+        <Marker
+          position={[activeMission.current_lat, activeMission.current_lon]}
+          icon={droneIcon}
+        >
+          <Tooltip permanent direction="top" offset={[0, -14]}>
+            <span className="text-[10px] font-bold">
+              {activeMission.mission_code} ({activeMission.current_phase}) •{" "}
+              {activeMission.current_battery_pct.toFixed(0)}%
+            </span>
+          </Tooltip>
+        </Marker>
+      )}
+    </MapContainer>
+  );
+}
