@@ -2,13 +2,13 @@
 
 Space-to-Ground Hazard & UAV Recon Radar
 
-Eclipsa Track 2 turns satellite and environmental records into a queryable PostGIS catalog. It groups nearby thermal observations into candidate clusters using their locations and acquisition times. These groups require review before anyone can identify a wildfire. The separate Next.js team can build against the versioned REST contract. No predictions, alerts, AI, aircraft control or frontend are included.
+Eclipsa Track 2 turns satellite and environmental records into a queryable PostGIS catalog. It groups nearby thermal observations into candidate clusters using their locations and acquisition times. A small live prototype can emit provisional and closed candidates with a transparent observation-support score and weak reference associations. A reviewer still needs to establish a candidate's cause. The separate Next.js team can build against the versioned REST contract. There is no trained hazard classifier or aircraft control.
 
 ## Start locally
 
 Install Docker with Linux containers and Compose v2. Run these commands from the project root. On Windows, Docker Desktop needs a working Linux engine. Check `docker info` before starting.
 
-1. On a fresh checkout copy `.env.example` to `.env`. Keep an existing local configuration. Set **POSTGRES_PASSWORD** to a unique random value. No NASA account or cloud service is needed. Leave **ADMIN_IMPORT_TOKEN** empty to disable HTTP imports.
+1. On a fresh checkout copy `.env.example` to `.env`. Keep an existing local configuration. Set **POSTGRES_PASSWORD** to a unique random value. Starting the backend needs no NASA account or cloud service. Leave **ADMIN_IMPORT_TOKEN** empty to disable HTTP imports.
 2. Obtain the mentor archive from the team and put it in [data/raw/mentor](data/raw/mentor/README.md). This checkout already has a private local copy if supplied during setup. Never overwrite an original. The ZIP takes precedence over extracted files.
 3. Start and import.
 
@@ -26,6 +26,35 @@ Startup waits for PostgreSQL and runs Alembic. Wait for Uvicorn to start before 
 ## Inspect candidate thermal clusters
 
 Open [candidate clusters](http://127.0.0.1:8000/api/v1/clusters) or [clustering runs](http://127.0.0.1:8000/api/v1/clustering/runs). The default run groups mentor observations using a 1,500 m radius, a 60-minute window and five observations per core neighborhood including the observation itself. These are provisional settings. See the [algorithm, validation report and tuning comparison](docs/clustering.md). Rerun the cluster command after imports. Unchanged input and parameters reuse the saved result.
+
+The [training-readiness audit](docs/ml-readiness.md) reports verified incidents per class, cluster quality and feature coverage for the mentor snapshot. Run `python -m app.cli ml-audit --run-id <stored-run-uuid>` inside the current backend image to export a versioned dataset under `data/reports/ml/`. The audit stops at dataset preparation.
+
+## Binary historical pilot and live prototype
+
+The historical pilot keeps northern Algeria and coastal California in August 2015 and August 2016. Its manifest is [backend/app/ml/history/manifest.json](backend/app/ml/history/manifest.json). Acquisition and exports stay under the ignored `data/reports/historical/pilot-v1/` directory. The available public files are four manifest-listed FIRMS country-year archives and two California FPA fire extracts. They produced 31 California candidate clusters, zero matched references, and zero independently verified wildfire-associated or non-fire incidents. No classifier was trained. The returned score is an observation-support prototype, not a validated probability.
+
+Run the manifest acquisition and build the historical match report from the project root.
+
+```sh
+docker compose run --rm --no-deps api python -m app.ml.history --root /data/reports/historical/pilot-v1 fetch
+docker compose run --rm --no-deps api python -m app.ml.history --root /data/reports/historical/pilot-v1 export
+```
+
+The acquisition command reports protected or provider-delivered assets as pending and exits nonzero while any manifest assets remain unavailable. NASA MCD64A1 files require a NASA Earthdata Login account and `EARTHDATA_TOKEN` in the local environment. The global Fire Atlas requires a locally registered authorized original. Historical EFFIS perimeters require a provider delivery matching the request in the manifest. FIRMS archives and US Forest Service extracts need no account.
+
+Replace `VERSION_FROM_EXPORT` with the directory name printed by `export`, then replay one real candidate and inspect the prototype result.
+
+```sh
+docker compose run --rm --no-deps api python -m app.ml.live.demo --root /data/reports/historical/pilot-v1 --dataset /data/reports/historical/pilot-v1/exports/VERSION_FROM_EXPORT --state /data/reports/live/state.sqlite
+```
+
+The sample command prints the candidate stage, reference status, score components and uncertainty, and writes its alert to the shared live state. The REST feed for a running API is `GET /api/v1/live/alerts`. Benchmark the live path against the mentor detections with the repository's replay tool.
+
+```sh
+docker compose run --rm --no-deps api python -m app.ml.live.benchmark --history-root /data/reports/historical/pilot-v1
+```
+
+The benchmark reports feature extraction per candidate, optional model inference per candidate and end-to-end latency per 64-row input batch. Without a locally supplied model, model inference counts are zero. The live endpoint and prototype are documented in the generated FastAPI OpenAPI page.
 
 ## Checks and migrations
 

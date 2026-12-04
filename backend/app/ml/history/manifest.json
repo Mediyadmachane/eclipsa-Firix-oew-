@@ -1,0 +1,252 @@
+{
+  "version": "fire-history-pilot-v1",
+  "periods": [
+    [
+      "2015-08-01",
+      "2015-08-31"
+    ],
+    [
+      "2016-08-01",
+      "2016-08-31"
+    ]
+  ],
+  "holdout_from": "2016-01-01T00:00:00Z",
+  "regions": {
+    "DZ": [
+      4,
+      36,
+      5,
+      36.8
+    ],
+    "US": [
+      -122,
+      35.9,
+      -121,
+      36.7
+    ]
+  },
+  "sources": {
+    "firms": {
+      "name": "NASA FIRMS MODIS standard-processing country archive",
+      "url": "https://firms.modaps.eosdis.nasa.gov/country/",
+      "version": "Country-year MODIS CSV; retain the delivered version column",
+      "coverage": "Country-year originals, cropped locally to the August pilot windows and boxes",
+      "authentication": "Public",
+      "format": "UTF-8 CSV",
+      "attribution": "NASA FIRMS, NASA EOSDIS, MODIS Terra/Aqua active fire science team",
+      "license": "https://science.nasa.gov/earth-science/earth-science-data/data-information-policy"
+    },
+    "fpa": {
+      "name": "US Forest Service FPA-FOD",
+      "url": "https://doi.org/10.2737/RDS-2013-0009.7",
+      "version": "7th edition, FPA_FOD_20260615",
+      "coverage": "United States, 1992–2024; query California pilot box plus 0.04° margin",
+      "authentication": "Public ArcGIS REST query",
+      "format": "Layer metadata JSON and EPSG:4326 GeoJSON FeatureCollection",
+      "attribution": "Karen C. Short, USDA Forest Service Research Data Archive, seventh edition",
+      "license": "Preserve USDA FS archive use constraints and acknowledge creator and edition. https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_FireOccurrenceCurrentEdition_01/MapServer/0/metadata?format=fgdc"
+    },
+    "atlas": {
+      "name": "NASA Global Fire Atlas",
+      "url": "https://doi.org/10.3334/ORNLDAAC/1642",
+      "version": "V1, ORNL DAAC 1642",
+      "coverage": "Global 2003–2016 fire-season years; select dated polygons intersecting pilot regions. Check adjacent fire seasons if expanding the windows.",
+      "authentication": "Earthdata Login for original granules; register an authorized local original or regional delivery",
+      "format": "Annual zipped ESRI polygon Shapefile (.shp/.shx/.dbf/.prj); regional GeoJSON conversion in WGS84",
+      "attribution": "Andela, Morton, Giglio and Randerson (2019), ORNL DAAC, DOI 10.3334/ORNLDAAC/1642",
+      "license": "https://science.nasa.gov/earth-science/earth-science-data/data-information-policy"
+    },
+    "mcd64": {
+      "name": "NASA MODIS MCD64A1.061",
+      "url": "https://doi.org/10.5067/MODIS/MCD64A1.061",
+      "version": "Collection 6.1, C2565786756-LPCLOUD",
+      "coverage": "Monthly, 500 m MODIS sinusoidal tiles; four selected tile-months only",
+      "authentication": "Earthdata Login; optional EARTHDATA_TOKEN from local environment",
+      "format": "HDF-EOS2/HDF4 Burn Date, Burn Date Uncertainty and QA science datasets",
+      "attribution": "Giglio et al., MODIS Terra+Aqua MCD64A1 V061, NASA LP DAAC",
+      "license": "https://science.nasa.gov/earth-science/earth-science-data/data-information-policy"
+    },
+    "effis": {
+      "name": "Copernicus EFFIS historical burnt-area perimeters",
+      "url": "https://forest-fire.emergency.copernicus.eu/applications/data-and-services",
+      "version": "Historical delivery; retain release/date and terms provided by JRC",
+      "coverage": "Northern Algeria pilot box plus 0.04° buffer. Historical availability requires confirmation from EFFIS.",
+      "authentication": "Historic raw perimeter extract by provider request; no automatic request",
+      "format": "Request WGS84 polygon GeoJSON or Shapefile with stable EFFIS fire ID, start/last mapped dates, country and data dictionary",
+      "attribution": "European Commission, Joint Research Centre, EFFIS / Copernicus Emergency Management Service. Indicate transformations.",
+      "license": "https://forest-fire.emergency.copernicus.eu/about-effis/data-license (CC BY 4.0 for EU-owned content unless otherwise indicated; delivery-specific terms take precedence)"
+    }
+  },
+  "assets": [
+    {
+      "id": "firms-DZ-2015",
+      "source": "firms",
+      "country": "DZ",
+      "year": 2015,
+      "file": "modis_2015_Algeria.csv",
+      "url": "https://firms.modaps.eosdis.nasa.gov/data/country/modis/2015/modis_2015_Algeria.csv",
+      "bytes": 702688,
+      "mode": "public"
+    },
+    {
+      "id": "firms-US-2015",
+      "source": "firms",
+      "country": "US",
+      "year": 2015,
+      "file": "modis_2015_United_States.csv",
+      "url": "https://firms.modaps.eosdis.nasa.gov/data/country/modis/2015/modis_2015_United_States.csv",
+      "bytes": 11628581,
+      "mode": "public"
+    },
+    {
+      "id": "fpa-US-2015",
+      "source": "fpa",
+      "country": "US",
+      "year": 2015,
+      "file": "fpa7_monterey_201508.geojson",
+      "url": "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_FireOccurrenceCurrentEdition_01/MapServer/0/query",
+      "metadata_url": "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_FireOccurrenceCurrentEdition_01/MapServer/0?f=json",
+      "expected_layer": "Fire_FPA_FOD_7th_Fires",
+      "params": {
+        "f": "geojson",
+        "where": "discovery_date < DATE '2015-09-02' AND (cont_date >= DATE '2015-07-31' OR (cont_date IS NULL AND discovery_date >= DATE '2015-07-31'))",
+        "geometry": "-122.04,35.86,-120.96,36.74",
+        "geometryType": "esriGeometryEnvelope",
+        "inSR": "4326",
+        "outSR": "4326",
+        "spatialRel": "esriSpatialRelIntersects",
+        "outFields": "fod_id,fpa_id,fire_name,fire_year,discovery_date,cont_date,mtbs_id,ics_209_plus_incident_join_id",
+        "returnGeometry": "true",
+        "orderByFields": "fod_id"
+      },
+      "bytes": null,
+      "mode": "public"
+    },
+    {
+      "id": "mcd64-DZ-2015",
+      "source": "mcd64",
+      "country": "DZ",
+      "year": 2015,
+      "file": "MCD64A1.A2015213.h18v05.061.2021333062222.hdf",
+      "url": "https://data.lpdaac.earthdatacloud.nasa.gov/lp-prod-protected/MCD64A1.061/MCD64A1.A2015213.h18v05.061.2021333062222/MCD64A1.A2015213.h18v05.061.2021333062222.hdf",
+      "cmr_size_mb": 1.06737,
+      "mode": "earthdata"
+    },
+    {
+      "id": "mcd64-US-2015",
+      "source": "mcd64",
+      "country": "US",
+      "year": 2015,
+      "file": "MCD64A1.A2015213.h08v05.061.2021333043903.hdf",
+      "url": "https://data.lpdaac.earthdatacloud.nasa.gov/lp-prod-protected/MCD64A1.061/MCD64A1.A2015213.h08v05.061.2021333043903/MCD64A1.A2015213.h08v05.061.2021333043903.hdf",
+      "cmr_size_mb": 2.4776,
+      "mode": "earthdata"
+    },
+    {
+      "id": "atlas-2015",
+      "source": "atlas",
+      "country": "both",
+      "year": 2015,
+      "file": "Global_fire_atlas_V1_perimeter_2015.zip",
+      "url": "https://data.ornldaac.earthdata.nasa.gov/protected/cms/CMS_Global_Fire_Atlas/data/Global_fire_atlas_V1_perimeter_2015.zip",
+      "cmr_size_mb": 133.499036,
+      "mode": "local_only"
+    },
+    {
+      "id": "effis-DZ-2015",
+      "source": "effis",
+      "country": "DZ",
+      "year": 2015,
+      "file": "effis_DZ_201508.geojson",
+      "url": "https://forest-fire.emergency.copernicus.eu/apps/data.request.form/",
+      "request": "Historical burnt polygons intersecting bbox 3.96,35.96,5.04,36.84 and date interval 2015-07-31 through 2015-09-01. Request incident identifiers, date semantics, original CRS, dictionary, release and reuse terms.",
+      "bytes": null,
+      "mode": "provider_delivery"
+    },
+    {
+      "id": "firms-DZ-2016",
+      "source": "firms",
+      "country": "DZ",
+      "year": 2016,
+      "file": "modis_2016_Algeria.csv",
+      "url": "https://firms.modaps.eosdis.nasa.gov/data/country/modis/2016/modis_2016_Algeria.csv",
+      "bytes": 773383,
+      "mode": "public"
+    },
+    {
+      "id": "firms-US-2016",
+      "source": "firms",
+      "country": "US",
+      "year": 2016,
+      "file": "modis_2016_United_States.csv",
+      "url": "https://firms.modaps.eosdis.nasa.gov/data/country/modis/2016/modis_2016_United_States.csv",
+      "bytes": 8879583,
+      "mode": "public"
+    },
+    {
+      "id": "fpa-US-2016",
+      "source": "fpa",
+      "country": "US",
+      "year": 2016,
+      "file": "fpa7_monterey_201608.geojson",
+      "url": "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_FireOccurrenceCurrentEdition_01/MapServer/0/query",
+      "metadata_url": "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_FireOccurrenceCurrentEdition_01/MapServer/0?f=json",
+      "expected_layer": "Fire_FPA_FOD_7th_Fires",
+      "params": {
+        "f": "geojson",
+        "where": "discovery_date < DATE '2016-09-02' AND (cont_date >= DATE '2016-07-31' OR (cont_date IS NULL AND discovery_date >= DATE '2016-07-31'))",
+        "geometry": "-122.04,35.86,-120.96,36.74",
+        "geometryType": "esriGeometryEnvelope",
+        "inSR": "4326",
+        "outSR": "4326",
+        "spatialRel": "esriSpatialRelIntersects",
+        "outFields": "fod_id,fpa_id,fire_name,fire_year,discovery_date,cont_date,mtbs_id,ics_209_plus_incident_join_id",
+        "returnGeometry": "true",
+        "orderByFields": "fod_id"
+      },
+      "bytes": null,
+      "mode": "public"
+    },
+    {
+      "id": "mcd64-DZ-2016",
+      "source": "mcd64",
+      "country": "DZ",
+      "year": 2016,
+      "file": "MCD64A1.A2016214.h18v05.061.2021358043704.hdf",
+      "url": "https://data.lpdaac.earthdatacloud.nasa.gov/lp-prod-protected/MCD64A1.061/MCD64A1.A2016214.h18v05.061.2021358043704/MCD64A1.A2016214.h18v05.061.2021358043704.hdf",
+      "cmr_size_mb": 1.24716,
+      "mode": "earthdata"
+    },
+    {
+      "id": "mcd64-US-2016",
+      "source": "mcd64",
+      "country": "US",
+      "year": 2016,
+      "file": "MCD64A1.A2016214.h08v05.061.2021358054031.hdf",
+      "url": "https://data.lpdaac.earthdatacloud.nasa.gov/lp-prod-protected/MCD64A1.061/MCD64A1.A2016214.h08v05.061.2021358054031/MCD64A1.A2016214.h08v05.061.2021358054031.hdf",
+      "cmr_size_mb": 2.04385,
+      "mode": "earthdata"
+    },
+    {
+      "id": "atlas-2016",
+      "source": "atlas",
+      "country": "both",
+      "year": 2016,
+      "file": "Global_fire_atlas_V1_perimeter_2016.zip",
+      "url": "https://data.ornldaac.earthdata.nasa.gov/protected/cms/CMS_Global_Fire_Atlas/data/Global_fire_atlas_V1_perimeter_2016.zip",
+      "cmr_size_mb": 123.696783,
+      "mode": "local_only"
+    },
+    {
+      "id": "effis-DZ-2016",
+      "source": "effis",
+      "country": "DZ",
+      "year": 2016,
+      "file": "effis_DZ_201608.geojson",
+      "url": "https://forest-fire.emergency.copernicus.eu/apps/data.request.form/",
+      "request": "Historical burnt polygons intersecting bbox 3.96,35.96,5.04,36.84 and date interval 2016-07-31 through 2016-09-01. Request incident identifiers, date semantics, original CRS, dictionary, release and reuse terms.",
+      "bytes": null,
+      "mode": "provider_delivery"
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+# Optional CPU inference. Core acquisition and unscored live alerts use requirements.txt.
+onnxruntime==1.32.0
