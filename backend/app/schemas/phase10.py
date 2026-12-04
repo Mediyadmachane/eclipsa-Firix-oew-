@@ -318,3 +318,44 @@ class AuditLogOut(BaseModel):
     result: str
     details: dict[str, Any]
     created_at: datetime
+
+
+class DeviceLocationCookie(BaseModel):
+    lat: float
+    lon: float
+    radius_km: float = 50.0
+    source: str = "GPS"
+    updated_at: str | None = None
+
+
+class SearchAreaCookie(BaseModel):
+    label: str = ""
+    lat: float | None = None
+    lon: float | None = None
+    radius_km: float = 50.0
+    updated_at: str | None = None
+
+
+class AlertCookiesRequest(BaseModel):
+    device_lat: float | None = Field(default=None, ge=-90.0, le=90.0)
+    device_lon: float | None = Field(default=None, ge=-180.0, le=180.0)
+    device_radius_km: float = Field(default=50.0, ge=5.0, le=500.0)
+    device_source: Literal["GPS", "MANUAL"] = "GPS"
+    search_label: str | None = Field(default=None, max_length=120)
+    search_lat: float | None = Field(default=None, ge=-90.0, le=90.0)
+    search_lon: float | None = Field(default=None, ge=-180.0, le=180.0)
+    search_radius_km: float = Field(default=50.0, ge=5.0, le=500.0)
+
+
+class MatchedPublicWarningOut(BaseModel):
+    warning: PublicWarningOut
+    match_reason: Literal["DEVICE_LOCATION", "SEARCH_AREA"]
+    distance_km: float | None = None
+
+
+class PublicMatchedAlertsOut(BaseModel):
+    device_cookie: DeviceLocationCookie | None = None
+    search_area_cookie: SearchAreaCookie | None = None
+    total_published_warnings: int
+    device_alerts: list[MatchedPublicWarningOut]
+    search_area_alerts: list[MatchedPublicWarningOut]

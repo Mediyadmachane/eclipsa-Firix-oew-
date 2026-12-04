@@ -428,6 +428,36 @@ export interface PublicDangerZone {
   geometry: GeoJsonGeometry;
 }
 
+export interface DeviceLocationCookie {
+  lat: number;
+  lon: number;
+  radius_km: number;
+  source: string;
+  updated_at?: string | null;
+}
+
+export interface SearchAreaCookie {
+  label: string;
+  lat?: number | null;
+  lon?: number | null;
+  radius_km: number;
+  updated_at?: string | null;
+}
+
+export interface MatchedPublicWarning {
+  warning: PublicWarningItem;
+  match_reason: "DEVICE_LOCATION" | "SEARCH_AREA" | string;
+  distance_km: number | null;
+}
+
+export interface PublicMatchedAlertsResponse {
+  device_cookie: DeviceLocationCookie | null;
+  search_area_cookie: SearchAreaCookie | null;
+  total_published_warnings: number;
+  device_alerts: MatchedPublicWarning[];
+  search_area_alerts: MatchedPublicWarning[];
+}
+
 export interface PublicCitizenReportItem {
   id: number;
   category: string;

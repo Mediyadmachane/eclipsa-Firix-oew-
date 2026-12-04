@@ -20,6 +20,7 @@ import type {
   NotificationItem,
   PublicCitizenReportItem,
   PublicDangerZone,
+  PublicMatchedAlertsResponse,
   PublicWarningItem,
   SpreadResponse,
   TeamDroneAlertItem,
@@ -65,6 +66,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,
     headers,
+    credentials: "include",
     cache: "no-store",
   });
   if (!res.ok) {
@@ -321,6 +323,52 @@ export const oewApi = {
   // Citizen Safe Public API
   publicWarnings: () => request<PublicWarningItem[]>("/public/warnings"),
   publicDangerZones: () => request<PublicDangerZone[]>("/public/danger-zones"),
+  savePublicAlertCookies: (payload: {
+    device_lat?: number;
+    device_lon?: number;
+    device_radius_km?: number;
+    device_source?: "GPS" | "MANUAL";
+    search_label?: string;
+    search_lat?: number;
+    search_lon?: number;
+    search_radius_km?: number;
+  }) =>
+    request<{ device_cookie: unknown; search_area_cookie: unknown }>("/public/alert-cookies", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  clearPublicAlertCookies: (scope: "all" | "device" | "search" = "all") =>
+    request<{ cleared: string }>(`/public/alert-cookies?scope=${scope}`, {
+      method: "DELETE",
+    }),
+  publicMatchedAlerts: (params?: {
+    device_lat?: number;
+    device_lon?: number;
+    device_radius_km?: number;
+    search_label?: string;
+    search_lat?: number;
+    search_lon?: number;
+    search_radius_km?: number;
+  }) => {
+    const qs = new URLSearchParams();
+    if (params?.device_lat != null && params?.device_lon != null) {
+      qs.set("device_lat", String(params.device_lat));
+      qs.set("device_lon", String(params.device_lon));
+      if (params.device_radius_km != null) {
+        qs.set("device_radius_km", String(params.device_radius_km));
+      }
+    }
+    if (params?.search_label) qs.set("search_label", params.search_label);
+    if (params?.search_lat != null && params?.search_lon != null) {
+      qs.set("search_lat", String(params.search_lat));
+      qs.set("search_lon", String(params.search_lon));
+    }
+    if (params?.search_radius_km != null) {
+      qs.set("search_radius_km", String(params.search_radius_km));
+    }
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return request<PublicMatchedAlertsResponse>(`/public/matched-alerts${suffix}`);
+  },
   myPublicReports: () => request<PublicCitizenReportItem[]>("/public/reports/mine"),
   submitPublicReport: (payload: {
     category: string;

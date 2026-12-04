@@ -201,3 +201,73 @@ def test_interventions_requests_and_public_warnings_workflow(
     # Admin sees stats & audit logs
     assert client.get("/api/v1/admin/stats").json()["published_warnings"] == 1
     assert len(client.get("/api/v1/admin/audit-logs").json()) >= 5
+
+
+def test_public_cookie_location_and_search_area_alerts(
+    anon_client: TestClient, client: TestClient, db_session: Session
+) -> None:
+    inc = _seed_incident(db_session, code="INC-COOKIE-1")
+    reg = anon_client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "cookie_citizen@example.com",
+            "full_name": "Samir Cookie",
+            "password": "Password123!",
+        },
+    )
+    assert reg.status_code == 201
+    c_hdr = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+
+    # Draft warning near (36.66, 4.22) must NOT appear before publish
+    w = client.post(
+        "/api/v1/admin/public-warnings",
+        json={
+            "incident_id": inc.id,
+            "title": "High Wildfire Risk — Tizi Ouzou Uplands",
+            "area_summary": "Tizi Ouzou Sector",
+            "severity": "CRITICAL",
+            "public_message": "Stay clear of forested ridges near Kabylie.",
+            "safety_instructions": "Avoid trails and monitor civil protection.",
+        },
+    ).json()
+
+    # Save device location cookie near Kabylie + search area cookie for "Tizi Ouzou"
+    save_res = anon_client.post(
+        "/api/v1/public/alert-cookies",
+        json={
+            "device_lat": 36.71,
+            "device_lon": 4.05,
+            "device_radius_km": 40.0,
+            "device_source": "GPS",
+            "search_label": "Tizi Ouzou",
+            "search_radius_km": 50.0,
+        },
+        headers=c_hdr,
+    )
+    assert save_res.status_code == 200
+    assert "oew_device_location" in save_res.cookies
+    assert "oew_search_area" in save_res.cookies
+
+    # Draft warning stays filtered out
+    before = anon_client.get(
+        "/api/v1/public/matched-alerts", headers=c_hdr, cookies=save_res.cookies
+    )
+    assert before.status_code == 200
+    assert before.json()["total_published_warnings"] == 0
+    assert before.json()["device_alerts"] == []
+    assert before.json()["search_area_alerts"] == []
+
+    # Publish warning -> matches BOTH device location cookie (~16 km) and search area cookie
+    client.post(f"/api/v1/admin/public-warnings/{w['id']}/publish")
+    matched = anon_client.get(
+        "/api/v1/public/matched-alerts", headers=c_hdr, cookies=save_res.cookies
+    ).json()
+    assert matched["total_published_warnings"] == 1
+    assert len(matched["device_alerts"]) == 1
+    assert matched["device_alerts"][0]["distance_km"] < 25.0
+    assert len(matched["search_area_alerts"]) == 1
+    assert matched["search_area_alerts"][0]["warning"]["id"] == w["id"]
+
+    # Clearing cookies stops cookie-based matches
+    clr = anon_client.delete("/api/v1/public/alert-cookies?scope=all", headers=c_hdr)
+    assert clr.status_code == 200

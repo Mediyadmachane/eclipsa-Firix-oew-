@@ -1,10 +1,13 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import {
   AlertTriangle,
+  BellRing,
   Compass,
+  Cookie,
   FileCheck2,
   MapPin,
   RefreshCw,
@@ -13,9 +16,15 @@ import {
 import AppShell from "@/components/shared/AppShell";
 import { useRequireRole } from "@/lib/auth";
 import { oewApi } from "@/lib/api";
+import {
+  getDeviceLocationCookie,
+  getSearchAreaCookie,
+  setDeviceLocationCookie,
+} from "@/lib/cookies";
 import type {
   PublicCitizenReportItem,
   PublicDangerZone,
+  PublicMatchedAlertsResponse,
   PublicWarningItem,
 } from "@/types/oew";
 
@@ -36,6 +45,9 @@ export default function CitizenPublicMapPage() {
   ]);
   const [warnings, setWarnings] = useState<PublicWarningItem[]>([]);
   const [zones, setZones] = useState<PublicDangerZone[]>([]);
+  const [matchedAlerts, setMatchedAlerts] = useState<PublicMatchedAlertsResponse | null>(
+    null
+  );
   const [myReports, setMyReports] = useState<PublicCitizenReportItem[]>([]);
   const [basemap, setBasemap] = useState<"dark" | "satellite">("dark");
 
@@ -49,15 +61,27 @@ export default function CitizenPublicMapPage() {
 
   const loadAll = async () => {
     setError(null);
+    const devCookie = getDeviceLocationCookie();
+    const seaCookie = getSearchAreaCookie();
     try {
-      const [ws, zs, reps] = await Promise.all([
+      const [ws, zs, reps, matched] = await Promise.all([
         oewApi.publicWarnings(),
         oewApi.publicDangerZones(),
         oewApi.myPublicReports(),
+        oewApi.publicMatchedAlerts({
+          device_lat: devCookie?.lat,
+          device_lon: devCookie?.lon,
+          device_radius_km: devCookie?.radius_km,
+          search_label: seaCookie?.label || undefined,
+          search_lat: seaCookie?.lat ?? undefined,
+          search_lon: seaCookie?.lon ?? undefined,
+          search_radius_km: seaCookie?.radius_km,
+        }),
       ]);
       setWarnings(ws);
       setZones(zs);
       setMyReports(reps);
+      setMatchedAlerts(matched);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load public safety feed.");
     }
@@ -76,8 +100,25 @@ export default function CitizenPublicMapPage() {
     }
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setLat(pos.coords.latitude.toFixed(5));
-        setLon(pos.coords.longitude.toFixed(5));
+        const nextLat = Number(pos.coords.latitude.toFixed(5));
+        const nextLon = Number(pos.coords.longitude.toFixed(5));
+        setLat(String(nextLat));
+        setLon(String(nextLon));
+        setDeviceLocationCookie({
+          lat: nextLat,
+          lon: nextLon,
+          radius_km: 50,
+          source: "GPS",
+          updated_at: new Date().toISOString(),
+        });
+        void oewApi
+          .savePublicAlertCookies({
+            device_lat: nextLat,
+            device_lon: nextLon,
+            device_radius_km: 50,
+            device_source: "GPS",
+          })
+          .then(() => loadAll());
       },
       () => {
         setError("Could not access browser location permission.");
@@ -149,6 +190,35 @@ export default function CitizenPublicMapPage() {
               Refresh
             </button>
           </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-4 py-3 text-xs">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="flex items-center gap-1.5 font-semibold text-amber-300">
+              <Cookie className="h-4 w-4" />
+              Cookie Alerts
+            </span>
+            <span className="text-slate-300">
+              Device GPS:{" "}
+              {matchedAlerts?.device_cookie
+                ? `${matchedAlerts.device_alerts.length} nearby (${matchedAlerts.device_cookie.radius_km} km)`
+                : "Not set"}
+            </span>
+            <span className="text-slate-600">•</span>
+            <span className="text-slate-300">
+              Search Area:{" "}
+              {matchedAlerts?.search_area_cookie
+                ? `"${matchedAlerts.search_area_cookie.label || "Custom"}" (${matchedAlerts.search_area_alerts.length} matched)`
+                : "Not set"}
+            </span>
+          </div>
+          <Link
+            href="/user/alerts"
+            className="flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-500"
+          >
+            <BellRing className="h-3.5 w-3.5" />
+            Manage Location &amp; Area Alerts
+          </Link>
         </div>
 
         {warnings.length === 0 && (
@@ -248,7 +318,36 @@ export default function CitizenPublicMapPage() {
                   </p>
                 </div>
               ))}
-              {warnings.length === 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-4 py-3 text-xs">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="flex items-center gap-1.5 font-semibold text-amber-300">
+              <Cookie className="h-4 w-4" />
+              Cookie Alerts
+            </span>
+            <span className="text-slate-300">
+              Device GPS:{" "}
+              {matchedAlerts?.device_cookie
+                ? `${matchedAlerts.device_alerts.length} nearby (${matchedAlerts.device_cookie.radius_km} km)`
+                : "Not set"}
+            </span>
+            <span className="text-slate-600">•</span>
+            <span className="text-slate-300">
+              Search Area:{" "}
+              {matchedAlerts?.search_area_cookie
+                ? `"${matchedAlerts.search_area_cookie.label || "Custom"}" (${matchedAlerts.search_area_alerts.length} matched)`
+                : "Not set"}
+            </span>
+          </div>
+          <Link
+            href="/user/alerts"
+            className="flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-500"
+          >
+            <BellRing className="h-3.5 w-3.5" />
+            Manage Location &amp; Area Alerts
+          </Link>
+        </div>
+
+        {warnings.length === 0 && (
                 <p className="py-8 text-center text-xs text-slate-500">
                   No active public advisories published right now.
                 </p>

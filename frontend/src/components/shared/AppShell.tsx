@@ -7,6 +7,7 @@ import {
   Activity,
   AlertTriangle,
   Bell,
+  BellRing,
   ClipboardCheck,
   FileText,
   Flame,
@@ -43,12 +44,11 @@ const ADMIN_NAV: NavItem[] = [
 
 const TEAM_NAV: NavItem[] = [
   { href: "/team/dashboard", label: "Operations Dashboard", icon: Radio },
-  { href: "/profile", label: "Profile & Security", icon: UserCircle },
 ];
 
 const CITIZEN_NAV: NavItem[] = [
   { href: "/user/map", label: "Public Safety Portal", icon: ShieldCheck },
-  { href: "/profile", label: "My Profile", icon: UserCircle },
+  { href: "/user/alerts", label: "Location & Area Alerts", icon: BellRing },
 ];
 
 function navForRole(role: UserRole | string | undefined): NavItem[] {
