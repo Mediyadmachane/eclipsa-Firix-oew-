@@ -34,7 +34,7 @@ const RadarMap = dynamic(() => import("@/components/RadarMap"), {
   ssr: false,
   loading: () => (
     <div className="w-full h-full flex items-center justify-center oew-canvas-bg text-slate-500 dark:text-slate-400 text-sm">
-      Initializing Orbital Earth-Watch Tactical Map...
+      Initializing FIRIX Tactical Map...
     </div>
   ),
 });

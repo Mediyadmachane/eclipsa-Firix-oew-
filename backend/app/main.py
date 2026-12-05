@@ -87,7 +87,7 @@ def create_app() -> FastAPI:
         title=settings.PROJECT_NAME,
         version="0.1.0",
         description=(
-            "Orbital Earth-Watch (OEW): Space-to-ground wildfire hazard radar + "
+            "FIRIX: Space-to-ground wildfire hazard radar + "
             "SIMULATED UAV reconnaissance command platform. Operational spread projections "
             "and footprints are estimates unless explicitly marked boundary_status='verified'."
         ),

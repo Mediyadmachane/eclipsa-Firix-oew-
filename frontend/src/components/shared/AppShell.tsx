@@ -342,9 +342,9 @@ export default function AppShell({
           <Link href="/" className="flex items-center gap-2.5">
             <BrandCrest className="w-8 h-8 text-slate-900 dark:text-white" />
             <div>
-              <div className="text-sm font-bold tracking-wider">ECLIPSA &bull; OEW</div>
+              <div className="text-sm font-bold tracking-wider">FIRIX</div>
               <div className="text-[10px] text-slate-500 dark:text-slate-400 hidden sm:block">
-                Orbital Earth-Watch Wildfire Command
+                Space-to-Ground Wildfire Command
               </div>
             </div>
           </Link>

@@ -1,6 +1,6 @@
 {
-  "name": "Orbital Earth-Watch (OEW)",
-  "short_name": "OEW Wildfire",
+  "name": "FIRIX — Wildfire Radar & Command",
+  "short_name": "FIRIX",
   "description": "Wildfire hazard command radar, field emergency operations, and citizen safety advisories.",
   "start_url": "/",
   "display": "standalone",

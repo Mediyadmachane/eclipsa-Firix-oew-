@@ -53,7 +53,7 @@ export default function CitizenRegisterPage() {
       >
         <BrandCrest className="w-8 h-8" />
         <span className="h-5 w-px bg-slate-400/50 dark:bg-white/25" />
-        <span className="text-sm font-bold tracking-tight">ECLIPSA &bull; OEW</span>
+        <span className="text-sm font-bold tracking-tight">FIRIX</span>
       </Link>
       <button
         type="button"

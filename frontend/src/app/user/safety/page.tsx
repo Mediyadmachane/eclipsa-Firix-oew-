@@ -53,7 +53,7 @@ const FAQS = [
   },
   {
     q: "How do browser notification permissions work?",
-    a: "You can enable browser alerts on Location & Area Alerts. Notifications appear in real time while the ECLIPSA OEW portal is open in your browser; background alerts when the browser is closed are not enabled.",
+    a: "You can enable browser alerts on Location & Area Alerts. Notifications appear in real time while the FIRIX portal is open in your browser; background alerts when the browser is closed are not enabled.",
   },
 ];
 

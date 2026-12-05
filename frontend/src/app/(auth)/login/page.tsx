@@ -54,7 +54,7 @@ export default function LoginPage() {
       >
         <BrandCrest className="w-8 h-8" />
         <span className="h-5 w-px bg-slate-400/50 dark:bg-white/25" />
-        <span className="text-sm font-bold tracking-tight">ECLIPSA &bull; OEW</span>
+        <span className="text-sm font-bold tracking-tight">FIRIX</span>
       </Link>
 
       {/* Top-Right Landing Link & Theme Toggle */}
@@ -86,7 +86,7 @@ export default function LoginPage() {
         <div className="flex flex-col items-center text-center space-y-2">
           <BrandCrest className="w-14 h-14 text-slate-900 dark:text-white" />
           <h1 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
-            ECLIPSA &bull; OEW
+            FIRIX
           </h1>
           <div className="flex items-center w-full gap-2 text-[11px] text-slate-500 dark:text-slate-400">
             <span className="flex-1 h-px bg-slate-400/35 dark:bg-white/15" />

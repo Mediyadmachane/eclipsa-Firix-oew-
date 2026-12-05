@@ -13,7 +13,7 @@ export default function ForgotPasswordPage() {
       <div className="fixed top-5 left-6 z-20 flex items-center gap-2.5 text-slate-900 dark:text-white">
         <BrandCrest className="w-8 h-8" />
         <span className="h-5 w-px bg-slate-400/50 dark:bg-white/25" />
-        <span className="text-sm font-bold tracking-tight">ECLIPSA &bull; OEW</span>
+        <span className="text-sm font-bold tracking-tight">FIRIX</span>
       </div>
 
       <div className="relative z-10 w-full max-w-md rounded-[28px] border border-white/70 dark:border-white/15 bg-white/65 dark:bg-[#0b0d14]/75 backdrop-blur-2xl shadow-2xl p-8 space-y-4">

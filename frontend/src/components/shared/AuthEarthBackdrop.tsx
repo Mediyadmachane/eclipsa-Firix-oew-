@@ -4,13 +4,13 @@ export function BrandCrest({ className = "w-11 h-11" }: { className?: string }) 
   return (
     <>
       <img
-        src="/logo-light.png?v=3"
-        alt="ECLIPSA OEW Logo"
+        src="/logo-light.png?v=4"
+        alt="FIRIX Logo"
         className={`block dark:hidden object-contain select-none bg-transparent ${className}`}
       />
       <img
-        src="/logo-dark.png?v=3"
-        alt="ECLIPSA OEW Logo"
+        src="/logo-dark.png?v=4"
+        alt="FIRIX Logo"
         className={`hidden dark:block object-contain select-none bg-transparent ${className}`}
       />
     </>

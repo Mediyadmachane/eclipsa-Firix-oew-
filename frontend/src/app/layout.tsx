@@ -5,16 +5,16 @@ import { AuthProvider } from "@/lib/auth";
 import { ThemeProvider } from "@/lib/theme";
 
 export const metadata: Metadata = {
-  title: "Orbital Earth-Watch (OEW) — Wildfire Radar & Simulated UAV Command",
+  title: "FIRIX — Space-to-Ground Wildfire Radar & Simulated UAV Command",
   description:
-    "Space-to-ground wildfire hazard radar and simulated UAV reconnaissance platform for Algeria & Mediterranean.",
+    "FIRIX: Space-to-ground wildfire hazard radar and simulated UAV reconnaissance platform for Algeria & Mediterranean.",
   manifest: "/manifest.json",
   icons: {
     icon: [
-      { url: "/logo-light.png?v=3", media: "(prefers-color-scheme: light)" },
-      { url: "/logo-dark.png?v=3", media: "(prefers-color-scheme: dark)" },
+      { url: "/logo-light.png?v=4", media: "(prefers-color-scheme: light)" },
+      { url: "/logo-dark.png?v=4", media: "(prefers-color-scheme: dark)" },
     ],
-    apple: "/logo-light.png?v=3",
+    apple: "/logo-light.png?v=4",
   },
 };
 

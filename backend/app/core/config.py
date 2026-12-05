@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     )
 
     # Application & API
-    PROJECT_NAME: str = "Orbital Earth-Watch (OEW)"
+    PROJECT_NAME: str = "FIRIX"
     API_V1_PREFIX: str = "/api/v1"
     LOG_LEVEL: str = "INFO"
     CORS_ORIGINS: list[str] = Field(
