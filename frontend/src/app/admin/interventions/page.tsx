@@ -14,6 +14,7 @@ import AppShell from "@/components/shared/AppShell";
 import GlassSelect from "@/components/shared/GlassSelect";
 import { useRequireRole } from "@/lib/auth";
 import { oewApi } from "@/lib/api";
+import { pickNearestAvailableTeam, sortTeamsByIncidentDistance } from "@/lib/geo";
 import type {
   AdminCitizenReportItem,
   EmergencyTeam,
@@ -57,7 +58,13 @@ export default function AdminInterventionsPage() {
       setIncidents(incs);
       setTeams(tms);
       if (!incidentId && incs.length > 0) setIncidentId(String(incs[0].id));
-      if (!teamId && tms.length > 0) setTeamId(String(tms[0].id));
+      const targetInc = incs.find((i) => String(i.id) === incidentId) ?? incs[0] ?? null;
+      if (!teamId && tms.length > 0) {
+        const nearestAvail = pickNearestAvailableTeam(tms, targetInc);
+        const sorted = sortTeamsByIncidentDistance(tms, targetInc);
+        const preferred = nearestAvail?.team ?? sorted[0]?.team ?? tms[0];
+        if (preferred) setTeamId(String(preferred.id));
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load interventions data.");
     }
@@ -208,7 +215,14 @@ export default function AdminInterventionsPage() {
               <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Incident</label>
               <GlassSelect
                 value={incidentId}
-                onChange={setIncidentId}
+                onChange={(nextIncId) => {
+                  setIncidentId(nextIncId);
+                  const nextInc = incidents.find((i) => String(i.id) === nextIncId) ?? null;
+                  const nearest =
+                    pickNearestAvailableTeam(teams, nextInc)?.team ??
+                    sortTeamsByIncidentDistance(teams, nextInc)[0]?.team;
+                  if (nearest) setTeamId(String(nearest.id));
+                }}
                 aria-label="Incident"
                 className="w-full"
                 options={incidents.map((inc) => ({
@@ -218,15 +232,22 @@ export default function AdminInterventionsPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Emergency Team</label>
+              <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">
+                Emergency Team (Sorted Nearest First)
+              </label>
               <GlassSelect
                 value={teamId}
                 onChange={setTeamId}
                 aria-label="Emergency Team"
                 className="w-full"
-                options={teams.map((t) => ({
+                options={sortTeamsByIncidentDistance(
+                  teams,
+                  incidents.find((i) => String(i.id) === incidentId) ?? null
+                ).map(({ team: t, distanceKm }) => ({
                   value: String(t.id),
-                  label: `${t.team_code} — ${t.name} (${t.status})`,
+                  label: `${t.team_code} — ${t.name} (${t.status}${
+                    distanceKm !== null ? ` • ~${distanceKm.toFixed(1)} km` : ""
+                  })`,
                 }))}
               />
             </div>

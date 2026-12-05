@@ -82,6 +82,8 @@ def compute_road_route(
                     "overview": "full",
                     "geometries": "geojson",
                     "steps": "true",
+                    "alternatives": "true",
+                    "continue_straight": "false",
                 },
                 timeout=4.5,
             )
@@ -89,14 +91,21 @@ def compute_road_route(
                 payload = resp.json()
                 routes = payload.get("routes") or []
                 if payload.get("code") == "Ok" and routes:
-                    route = routes[0]
-                    raw_coords = (route.get("geometry") or {}).get("coordinates") or []
-                    lat_lon_coords = [
-                        [round(float(pt[1]), 6), round(float(pt[0]), 6)]
-                        for pt in raw_coords
-                        if isinstance(pt, (list, tuple)) and len(pt) >= 2
-                    ]
-                    if len(lat_lon_coords) >= 2:
+                    parsed_candidates: list[tuple[float, dict, list[list[float]]]] = []
+                    for candidate in routes:
+                        raw_coords = (candidate.get("geometry") or {}).get("coordinates") or []
+                        lat_lon_coords = [
+                            [round(float(pt[1]), 6), round(float(pt[0]), 6)]
+                            for pt in raw_coords
+                            if isinstance(pt, (list, tuple)) and len(pt) >= 2
+                        ]
+                        if len(lat_lon_coords) >= 2:
+                            parsed_candidates.append(
+                                (float(candidate.get("distance", float("inf"))), candidate, lat_lon_coords)
+                            )
+                    if parsed_candidates:
+                        # Prefer the shortest passable road path rather than long highway detours.
+                        _, route, lat_lon_coords = min(parsed_candidates, key=lambda item: item[0])
                         dist_km = round(max(0.1, float(route.get("distance", 0.0)) / 1000.0), 2)
                         dur_min = round(max(3.0, float(route.get("duration", 0.0)) / 60.0), 1)
                         steps_out: list[dict] = []

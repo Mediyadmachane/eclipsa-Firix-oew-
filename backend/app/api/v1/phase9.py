@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.v1.phase2 import _incident_to_out
+from app.core.geo import haversine_km
 from app.core.routing import apply_road_route_to_team, clear_team_route, compute_road_route
 from app.core.security import get_current_user, require_roles
 from app.db.session import get_db
@@ -183,22 +184,10 @@ def list_teams(db: Session = Depends(get_db)) -> list[EmergencyTeamOut]:
     return [_team_to_out(db, row) for row in rows]
 
 
-@router.post(
-    "/teams/{team_id}/dispatch",
-    response_model=EmergencyTeamOut,
-    dependencies=[Depends(_require_admin)],
-)
-def dispatch_team(
-    team_id: int, req: TeamDispatchRequest, db: Session = Depends(get_db)
+def _execute_team_dispatch(
+    db: Session, team: EmergencyTeam, inc: Incident
 ) -> EmergencyTeamOut:
-    _ensure_default_teams(db)
-    team = db.get(EmergencyTeam, team_id)
-    if team is None:
-        raise HTTPException(status_code=404, detail="Emergency team not found")
-    inc = db.get(Incident, req.incident_id)
-    if inc is None:
-        raise HTTPException(status_code=404, detail="Incident not found")
-
+    """Assign a ground unit to an incident with shortest OSRM road route and dispatch alert."""
     route = apply_road_route_to_team(team, inc)
     dist_km = route.distance_km
     eta_min = route.duration_min
@@ -231,6 +220,64 @@ def dispatch_team(
     db.commit()
     db.refresh(team)
     return _team_to_out(db, team)
+
+
+@router.post(
+    "/teams/{team_id}/dispatch",
+    response_model=EmergencyTeamOut,
+    dependencies=[Depends(_require_admin)],
+)
+def dispatch_team(
+    team_id: int, req: TeamDispatchRequest, db: Session = Depends(get_db)
+) -> EmergencyTeamOut:
+    _ensure_default_teams(db)
+    team = db.get(EmergencyTeam, team_id)
+    if team is None:
+        raise HTTPException(status_code=404, detail="Emergency team not found")
+    inc = db.get(Incident, req.incident_id)
+    if inc is None:
+        raise HTTPException(status_code=404, detail="Incident not found")
+    return _execute_team_dispatch(db, team, inc)
+
+
+@router.post(
+    "/incidents/{incident_id}/dispatch-nearest",
+    response_model=EmergencyTeamOut,
+    dependencies=[Depends(_require_admin)],
+)
+def dispatch_nearest_team(
+    incident_id: int, db: Session = Depends(get_db)
+) -> EmergencyTeamOut:
+    """Select and dispatch the closest available ground unit by shortest road route."""
+    _ensure_default_teams(db)
+    inc = db.get(Incident, incident_id)
+    if inc is None:
+        raise HTTPException(status_code=404, detail="Incident not found")
+    available = (
+        db.execute(
+            select(EmergencyTeam)
+            .where(EmergencyTeam.status == "AVAILABLE")
+            .order_by(EmergencyTeam.id.asc())
+        )
+        .scalars()
+        .all()
+    )
+    if not available:
+        raise HTTPException(status_code=409, detail="No available emergency teams to dispatch")
+
+    ranked = sorted(
+        available,
+        key=lambda tm: haversine_km(tm.current_lat, tm.current_lon, inc.centroid_lat, inc.centroid_lon),
+    )
+    # Verify actual shortest road distance across top nearby candidates.
+    candidates = ranked[:3]
+    best_team = min(
+        candidates,
+        key=lambda tm: compute_road_route(
+            tm.current_lat, tm.current_lon, inc.centroid_lat, inc.centroid_lon
+        ).distance_km,
+    )
+    return _execute_team_dispatch(db, best_team, inc)
 
 
 @router.post(
@@ -354,7 +401,21 @@ def get_team_road_route(
             source=team.route_source,
         )
 
-    route = compute_road_route(team.current_lat, team.current_lon, inc.centroid_lat, inc.centroid_lon)
+    origin_lat = (
+        team.station_lat
+        if team.status == "ON_SCENE"
+        and abs(team.current_lat - inc.centroid_lat) < 1e-4
+        and abs(team.current_lon - inc.centroid_lon) < 1e-4
+        else team.current_lat
+    )
+    origin_lon = (
+        team.station_lon
+        if team.status == "ON_SCENE"
+        and abs(team.current_lat - inc.centroid_lat) < 1e-4
+        and abs(team.current_lon - inc.centroid_lon) < 1e-4
+        else team.current_lon
+    )
+    route = compute_road_route(origin_lat, origin_lon, inc.centroid_lat, inc.centroid_lon)
     if incident_id is None and team.assigned_incident_id == inc.id:
         team.eta_min = route.duration_min
         team.route_coords = route.coordinates

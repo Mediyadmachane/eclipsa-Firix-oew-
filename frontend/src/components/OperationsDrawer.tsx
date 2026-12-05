@@ -22,6 +22,7 @@ import {
   Zap,
 } from "lucide-react";
 import GlassSelect from "@/components/shared/GlassSelect";
+import { pickNearestAvailableTeam, sortTeamsByIncidentDistance } from "@/lib/geo";
 import type {
   AlertLog,
   AlertStats,
@@ -588,7 +589,8 @@ export default function OperationsDrawer({
               <div className="text-slate-500 dark:text-slate-400">No alerts recorded.</div>
             ) : (
               visibleAlerts.map((a) => {
-                const availTeam = teams.find((t) => t.status === "AVAILABLE");
+                const alertIncident = incidents.find((i) => i.id === a.incident_id);
+                const nearestAvail = pickNearestAvailableTeam(teams, alertIncident);
                 return (
                   <div
                     key={a.id}
@@ -651,13 +653,16 @@ export default function OperationsDrawer({
                             Resolve
                           </button>
                         )}
-                        {availTeam && !a.resolved && (
+                        {nearestAvail && !a.resolved && (
                           <button
                             disabled={busy}
-                            onClick={() => void onDispatchTeam(availTeam.id, a.incident_id)}
+                            onClick={() => void onDispatchTeam(nearestAvail.team.id, a.incident_id)}
                             className="px-2 py-0.5 rounded-lg bg-orange-600 text-white text-[10px] font-semibold"
                           >
-                            Dispatch {availTeam.team_code}
+                            Dispatch {nearestAvail.team.team_code}
+                            {nearestAvail.distanceKm !== null
+                              ? ` (~${nearestAvail.distanceKm.toFixed(0)} km)`
+                              : ""}
                           </button>
                         )}
                       </div>
@@ -671,128 +676,159 @@ export default function OperationsDrawer({
       )}
 
       {/* Tab 3: Ground Emergency Teams */}
-      {tab === "teams" && (
-        <div className="p-4 space-y-3 text-xs">
-          <div className="bg-sky-500/10 border border-sky-500/30 rounded-xl px-3 py-2 text-[11px] text-sky-900 dark:text-sky-200">
-            Ground Emergency Teams follow OpenStreetMap driving streets &amp; turns (highlighted
-            in blue navigation routes on the map).
-          </div>
-
-          {teams.length === 0 ? (
-            <div className="text-slate-500 dark:text-slate-400">
-              No emergency teams registered.
-            </div>
-          ) : (
-            teams.map((tm) => {
-              const targetInc =
-                incidents.find((i) => i.id === tm.assigned_incident_id) ?? selectedIncident;
-              return (
-                <div
-                  key={tm.id}
-                  className={`p-3 rounded-xl border space-y-2 ${
-                    tm.needs_support
-                      ? "bg-red-500/10 border-red-500/40"
-                      : "oew-glass-sub"
-                  }`}
+      {tab === "teams" && (() => {
+        const rankedTeams = sortTeamsByIncidentDistance(teams, selectedIncident);
+        const nearestAvail = pickNearestAvailableTeam(teams, selectedIncident);
+        const nearestTeamId = rankedTeams[0]?.team.id ?? null;
+        return (
+          <div className="p-4 space-y-3 text-xs">
+            <div className="bg-sky-500/10 border border-sky-500/30 rounded-xl px-3 py-2 text-[11px] text-sky-900 dark:text-sky-200 space-y-1.5">
+              <div>
+                Ground Emergency Teams select the shortest OpenStreetMap driving road to each
+                incident&apos;s nearest road access point.
+              </div>
+              {selectedIncident && nearestAvail && (
+                <button
+                  disabled={busy}
+                  onClick={() => void onDispatchTeam(nearestAvail.team.id, selectedIncident.id)}
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-semibold transition"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <div className="font-bold">{tm.team_code}</div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                        {tm.name}
-                      </div>
-                    </div>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-950">
-                      {tm.status}
-                    </span>
-                  </div>
+                  Dispatch Nearest Unit: {nearestAvail.team.team_code}
+                  {nearestAvail.distanceKm !== null
+                    ? ` (~${nearestAvail.distanceKm.toFixed(1)} km)`
+                    : ""}{" "}
+                  → {selectedIncident.incident_code}
+                </button>
+              )}
+            </div>
 
-                  {tm.assigned_incident_code && (
-                    <div className="text-[11px] text-sky-700 dark:text-sky-300 space-y-0.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span>Assigned: {tm.assigned_incident_code}</span>
-                        <span>
-                          {tm.route_distance_km != null ? `${tm.route_distance_km.toFixed(1)} km` : ""}
-                          {tm.route_distance_km != null && tm.eta_min !== null ? " • " : ""}
-                          {tm.eta_min !== null ? `ETA ${tm.eta_min.toFixed(0)} min` : ""}
-                        </span>
-                      </div>
-                      {tm.route_steps && tm.route_steps.length > 0 && (
-                        <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
-                          Route: {tm.route_steps[0].instruction}
+            {rankedTeams.length === 0 ? (
+              <div className="text-slate-500 dark:text-slate-400">
+                No emergency teams registered.
+              </div>
+            ) : (
+              rankedTeams.map(({ team: tm, distanceKm }) => {
+                const targetInc =
+                  incidents.find((i) => i.id === tm.assigned_incident_id) ?? selectedIncident;
+                const isNearest = selectedIncident !== null && tm.id === nearestTeamId;
+                return (
+                  <div
+                    key={tm.id}
+                    className={`p-3 rounded-xl border space-y-2 ${
+                      tm.needs_support
+                        ? "bg-red-500/10 border-red-500/40"
+                        : "oew-glass-sub"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <div className="font-bold flex items-center gap-1.5">
+                          <span>{tm.team_code}</span>
+                          {isNearest && (
+                            <span className="px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                              Nearest
+                            </span>
+                          )}
                         </div>
-                      )}
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                          {tm.name}
+                          {selectedIncident && distanceKm !== null
+                            ? ` • ~${distanceKm.toFixed(1)} km to ${selectedIncident.incident_code}`
+                            : ""}
+                        </div>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-950">
+                        {tm.status}
+                      </span>
                     </div>
-                  )}
 
-                  {tm.needs_support && (
-                    <div className="text-[10px] font-semibold text-red-600 dark:text-red-300 flex items-center gap-1">
-                      <AlertTriangle className="w-3 h-3" /> REINFORCEMENT REQUESTED
-                    </div>
-                  )}
+                    {tm.assigned_incident_code && (
+                      <div className="text-[11px] text-sky-700 dark:text-sky-300 space-y-0.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span>Assigned: {tm.assigned_incident_code}</span>
+                          <span>
+                            {tm.route_distance_km != null ? `${tm.route_distance_km.toFixed(1)} km` : ""}
+                            {tm.route_distance_km != null && tm.eta_min !== null ? " • " : ""}
+                            {tm.eta_min !== null ? `ETA ${tm.eta_min.toFixed(0)} min` : ""}
+                          </span>
+                        </div>
+                        {tm.route_steps && tm.route_steps.length > 0 && (
+                          <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                            Route: {tm.route_steps[0].instruction}
+                          </div>
+                        )}
+                      </div>
+                    )}
 
-                  <div className="flex flex-wrap gap-1.5">
-                    {tm.status === "AVAILABLE" && selectedIncident && (
-                      <button
-                        disabled={busy}
-                        onClick={() => void onDispatchTeam(tm.id, selectedIncident.id)}
-                        className="px-2.5 py-1 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-950 text-[11px] font-semibold"
-                      >
-                        Dispatch to {selectedIncident.incident_code}
-                      </button>
+                    {tm.needs_support && (
+                      <div className="text-[10px] font-semibold text-red-600 dark:text-red-300 flex items-center gap-1">
+                        <AlertTriangle className="w-3 h-3" /> REINFORCEMENT REQUESTED
+                      </div>
                     )}
-                    {tm.status === "EN_ROUTE" && (
-                      <button
-                        disabled={busy}
-                        onClick={() => void onUpdateTeamStatus(tm.id, "ON_SCENE")}
-                        className="px-2.5 py-1 rounded-xl bg-amber-600 text-white text-[11px] font-semibold"
-                      >
-                        Mark On Scene
-                      </button>
-                    )}
-                    {(tm.status === "EN_ROUTE" || tm.status === "ON_SCENE") && (
-                      <>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {tm.status === "AVAILABLE" && selectedIncident && (
                         <button
                           disabled={busy}
-                          onClick={() => void onUpdateTeamStatus(tm.id, "CONTAINED")}
-                          className="px-2.5 py-1 rounded-xl bg-emerald-600 text-white text-[11px] font-semibold"
+                          onClick={() => void onDispatchTeam(tm.id, selectedIncident.id)}
+                          className="px-2.5 py-1 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-950 text-[11px] font-semibold"
                         >
-                          Contained
+                          Dispatch to {selectedIncident.incident_code}
                         </button>
+                      )}
+                      {tm.status === "EN_ROUTE" && (
                         <button
-                          disabled={busy || tm.needs_support}
-                          onClick={() => void onUpdateTeamStatus(tm.id, tm.status, true)}
-                          className="px-2.5 py-1 rounded-xl bg-red-600 disabled:opacity-40 text-white text-[11px] font-semibold"
+                          disabled={busy}
+                          onClick={() => void onUpdateTeamStatus(tm.id, "ON_SCENE")}
+                          className="px-2.5 py-1 rounded-xl bg-amber-600 text-white text-[11px] font-semibold"
                         >
-                          Needs Support
+                          Mark On Scene
                         </button>
-                      </>
-                    )}
-                    {tm.status !== "AVAILABLE" && (
-                      <button
-                        disabled={busy}
-                        onClick={() => void onUpdateTeamStatus(tm.id, "AVAILABLE", false)}
-                        className="px-2.5 py-1 rounded-xl bg-slate-200 text-slate-800 dark:bg-white/10 dark:text-white text-[11px]"
-                      >
-                        Stand Down
-                      </button>
-                    )}
-                    {targetInc && (
-                      <button
-                        disabled={busy}
-                        onClick={() => void onLocateIncident(targetInc.id)}
-                        className="px-2 py-1 rounded-xl border border-slate-300 dark:border-white/15 text-[11px]"
-                      >
-                        Locate
-                      </button>
-                    )}
+                      )}
+                      {(tm.status === "EN_ROUTE" || tm.status === "ON_SCENE") && (
+                        <>
+                          <button
+                            disabled={busy}
+                            onClick={() => void onUpdateTeamStatus(tm.id, "CONTAINED")}
+                            className="px-2.5 py-1 rounded-xl bg-emerald-600 text-white text-[11px] font-semibold"
+                          >
+                            Contained
+                          </button>
+                          <button
+                            disabled={busy || tm.needs_support}
+                            onClick={() => void onUpdateTeamStatus(tm.id, tm.status, true)}
+                            className="px-2.5 py-1 rounded-xl bg-red-600 disabled:opacity-40 text-white text-[11px] font-semibold"
+                          >
+                            Needs Support
+                          </button>
+                        </>
+                      )}
+                      {tm.status !== "AVAILABLE" && (
+                        <button
+                          disabled={busy}
+                          onClick={() => void onUpdateTeamStatus(tm.id, "AVAILABLE", false)}
+                          className="px-2.5 py-1 rounded-xl bg-slate-200 text-slate-800 dark:bg-white/10 dark:text-white text-[11px]"
+                        >
+                          Stand Down
+                        </button>
+                      )}
+                      {targetInc && (
+                        <button
+                          disabled={busy}
+                          onClick={() => void onLocateIncident(targetInc.id)}
+                          className="px-2 py-1 rounded-xl border border-slate-300 dark:border-white/15 text-[11px]"
+                        >
+                          Locate
+                        </button>
+                      )}
+                    </div>
                   </div>
-                </div>
-              );
-            })
-          )}
-        </div>
-      )}
+                );
+              })
+            )}
+          </div>
+        );
+      })()}
 
       {/* Tab 4: Scenario Injector */}
       {tab === "inject" && (

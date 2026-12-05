@@ -316,3 +316,67 @@ def test_team_road_route_parsing_and_reset(client: TestClient, db_session: Sessi
     assert reset.status_code == 200
     assert reset.json()["route_coords"] is None
     assert reset.json()["route_distance_km"] is None
+
+
+def test_shortest_alternative_route_and_nearest_dispatch(
+    client: TestClient, db_session: Session, monkeypatch
+) -> None:
+    inc = _seed_basic_incident(db_session, "INC-NEAREST-1")
+
+    class _AltResp:
+        status_code = 200
+
+        def __init__(self, start_lon: float, start_lat: float) -> None:
+            self.start_lon = start_lon
+            self.start_lat = start_lat
+
+        def json(self) -> dict:
+            # Near Tizi Ouzou station vs El Tarf / Bejaia
+            base_dist = abs(self.start_lon - inc.centroid_lon) * 90_000.0 + 12_000.0
+            return {
+                "code": "Ok",
+                "routes": [
+                    {
+                        "distance": base_dist + 45_000.0,
+                        "duration": 2400.0,
+                        "geometry": {
+                            "type": "LineString",
+                            "coordinates": [[self.start_lon, self.start_lat], [4.24, 36.66]],
+                        },
+                        "legs": [{"steps": []}],
+                    },
+                    {
+                        "distance": base_dist,
+                        "duration": 2500.0,
+                        "geometry": {
+                            "type": "LineString",
+                            "coordinates": [
+                                [self.start_lon, self.start_lat],
+                                [4.14, 36.69],
+                                [4.24, 36.66],
+                            ],
+                        },
+                        "legs": [{"steps": []}],
+                    },
+                ],
+            }
+
+    from app.core import routing as routing_mod
+
+    def _fake_get(url: str, **_kw):
+        seg = url.rsplit("/", 1)[-1].split(";")[0]
+        lon_s, lat_s = seg.split(",")
+        return _AltResp(float(lon_s), float(lat_s))
+
+    routing_mod._ROUTE_CACHE.clear()
+    monkeypatch.setenv("OEW_ENABLE_OSRM_IN_TESTS", "1")
+    monkeypatch.setattr(routing_mod.httpx, "get", _fake_get)
+
+    nearest = client.post(f"/api/v1/incidents/{inc.id}/dispatch-nearest")
+    assert nearest.status_code == 200
+    body = nearest.json()
+    assert body["team_code"] == "TEAM-TIZI-01"
+    assert body["route_source"] == "osrm"
+    # Selected the 3-point shorter alternative route (~30 km) rather than +45 km highway detour
+    assert len(body["route_coords"]) == 3
+    assert body["route_distance_km"] < 40.0

@@ -176,6 +176,10 @@ export const oewApi = {
       method: "POST",
       body: JSON.stringify({ incident_id }),
     }),
+  dispatchNearestTeam: (incidentId: number) =>
+    request<EmergencyTeam>(`/incidents/${incidentId}/dispatch-nearest`, {
+      method: "POST",
+    }),
   updateTeamStatus: (teamId: number, status: string, needs_support?: boolean) =>
     request<EmergencyTeam>(`/teams/${teamId}/status`, {
       method: "POST",
