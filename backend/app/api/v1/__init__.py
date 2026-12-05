@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from app.api.v1.admin import router as admin_router
 from app.api.v1.auth import router as auth_router
+from app.api.v1.ml import router as ml_router
 from app.api.v1.operations import router as operations_router
 from app.api.v1.phase1 import router as phase1_router
 from app.api.v1.phase2 import router as phase2_router
@@ -30,3 +31,4 @@ api_router.include_router(phase5_router)
 api_router.include_router(phase5_ws_router)
 api_router.include_router(phase6_router)
 api_router.include_router(phase9_router)
+api_router.include_router(ml_router)

@@ -9,6 +9,7 @@ from sqlalchemy import inspect, text
 from app.api.v1 import api_router
 from app.core.config import get_settings
 from app.db.session import SessionLocal
+from app.ml.lifecycle import ml_registry
 
 
 def _ensure_safe_startup_state() -> None:
@@ -68,7 +69,16 @@ async def _lifespan(_app: FastAPI):
         _ensure_safe_startup_state()
     except Exception:
         pass
-    yield
+    settings = get_settings()
+    if settings.ML_AUTO_LOAD_ON_STARTUP:
+        try:
+            ml_registry.initialize(settings)
+        except Exception:
+            pass
+    try:
+        yield
+    finally:
+        ml_registry.shutdown()
 
 
 def create_app() -> FastAPI:

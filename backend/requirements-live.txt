@@ -1,0 +1,2 @@
+# Optional CPU ONNX inference. Core feature extraction and rule-based support run with base dependencies.
+onnxruntime>=1.19.0

@@ -8,7 +8,11 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 *.db
+*.sqlite
 *.sqlite3
+
+# ML Runtime Artifacts
+data/ml_reports/
 
 # Node / Next.js
 frontend/node_modules/

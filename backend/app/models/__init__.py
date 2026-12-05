@@ -20,6 +20,7 @@ from app.models.ingestion import (
     UavDepot,
     WindTerrainGrid,
 )
+from app.models.ml import MLPrediction
 from app.models.spread import SpreadProjection, ThreatAssessment
 from app.models.teams import CitizenReport, EmergencyTeam
 from app.models.uav import DecisionLog, UavMission
@@ -52,4 +53,5 @@ __all__ = [
     "PublicWarning",
     "Notification",
     "AuditLog",
+    "MLPrediction",
 ]

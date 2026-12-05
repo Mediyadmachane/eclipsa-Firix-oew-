@@ -104,6 +104,13 @@ class Settings(BaseSettings):
     JWT_SECRET_KEY: str = Field(default_factory=lambda: secrets.token_urlsafe(32))
     JWT_EXPIRE_MINUTES: int = 720
 
+    # ML Integration: Model Lifecycle, Live Store & Historical Pilot
+    ML_REPORT_DIR: str = "data/ml_reports"
+    ML_ONNX_MODEL_PATH: str = ""
+    ML_LIVE_STATE_PATH: str = ""
+    ML_HISTORY_ROOT: str = ""
+    ML_AUTO_LOAD_ON_STARTUP: bool = True
+
 
 @lru_cache
 def get_settings() -> Settings:
