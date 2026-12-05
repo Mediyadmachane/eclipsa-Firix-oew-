@@ -6,8 +6,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.geo import haversine_km
 from app.core.realtime import event_broker
+from app.core.routing import apply_road_route_to_team, clear_team_route
 from app.core.security import get_current_user, get_user_membership, record_audit_log, require_roles
 from app.db.session import get_db
 from app.engines.alerts import emit_operational_alert
@@ -91,13 +91,10 @@ def _create_intervention_internal(
     actor: User,
     notes: str | None,
 ) -> Intervention:
-    dist_km = haversine_km(
-        team.current_lat, team.current_lon, incident.centroid_lat, incident.centroid_lon
-    )
-    eta_min = round(max(4.0, (dist_km / 65.0) * 60.0), 1)
+    route = apply_road_route_to_team(team, incident)
+    eta_min = route.duration_min
     team.assigned_incident_id = incident.id
     team.status = "ASSIGNED"
-    team.eta_min = eta_min
     team.updated_at = datetime.now(UTC)
     if (incident.lifecycle_state or "DETECTED") in {"DETECTED", "UNDER_VERIFICATION", "CONFIRMED"}:
         incident.lifecycle_state = "TEAM_ASSIGNED"
@@ -303,6 +300,7 @@ def update_intervention_status(
             team.status = "AVAILABLE"
             team.assigned_incident_id = None
             team.eta_min = None
+            clear_team_route(team)
             team.current_lat = team.station_lat
             team.current_lon = team.station_lon
         elif req.status == "ACKNOWLEDGED":
@@ -318,6 +316,8 @@ def update_intervention_status(
             team.status = "EN_ROUTE"
             if inc is not None:
                 inc.lifecycle_state = "EN_ROUTE"
+                if not team.route_coords:
+                    apply_road_route_to_team(team, inc)
 
     if inc is not None and req.status == "COMPLETED":
         inc.lifecycle_state = "CONTAINED"

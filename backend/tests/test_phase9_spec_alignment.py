@@ -236,3 +236,83 @@ def test_independent_teams_uav_and_dashboard_summary(
     assert body["deployed_teams"] == 1
     assert body["active_drones"] == 1
     assert body["unacknowledged_critical_alerts"] >= 1
+
+
+def test_team_road_route_parsing_and_reset(client: TestClient, db_session: Session, monkeypatch) -> None:
+    inc = _seed_basic_incident(db_session, "INC-ROAD-1")
+
+    class _FakeResp:
+        status_code = 200
+
+        def json(self) -> dict:
+            return {
+                "code": "Ok",
+                "routes": [
+                    {
+                        "distance": 18450.0,
+                        "duration": 1320.0,
+                        "geometry": {
+                            "type": "LineString",
+                            "coordinates": [
+                                [4.0497, 36.7169],
+                                [4.1120, 36.7010],
+                                [4.1850, 36.6820],
+                                [4.2400, 36.6600],
+                            ],
+                        },
+                        "legs": [
+                            {
+                                "steps": [
+                                    {
+                                        "name": "RN12",
+                                        "distance": 9200.0,
+                                        "duration": 620.0,
+                                        "maneuver": {
+                                            "type": "depart",
+                                            "location": [4.0497, 36.7169],
+                                        },
+                                    },
+                                    {
+                                        "name": "CW147",
+                                        "distance": 9250.0,
+                                        "duration": 700.0,
+                                        "maneuver": {
+                                            "type": "turn",
+                                            "modifier": "right",
+                                            "location": [4.1850, 36.6820],
+                                        },
+                                    },
+                                ]
+                            }
+                        ],
+                    }
+                ],
+            }
+
+    from app.core import routing as routing_mod
+
+    routing_mod._ROUTE_CACHE.clear()
+    monkeypatch.setenv("OEW_ENABLE_OSRM_IN_TESTS", "1")
+    monkeypatch.setattr(routing_mod.httpx, "get", lambda *a, **kw: _FakeResp())
+
+    teams = client.get("/api/v1/teams").json()
+    team_id = teams[0]["id"]
+    disp = client.post(f"/api/v1/teams/{team_id}/dispatch", json={"incident_id": inc.id})
+    assert disp.status_code == 200
+    body = disp.json()
+    assert body["route_source"] == "osrm"
+    assert body["route_distance_km"] == 18.45
+    assert body["eta_min"] == 22.0
+    assert len(body["route_coords"]) == 4
+    assert body["route_coords"][0] == [36.7169, 4.0497]
+    assert "Turn right on CW147" in body["route_steps"][1]["instruction"]
+
+    route_res = client.get(f"/api/v1/teams/{team_id}/route")
+    assert route_res.status_code == 200
+    assert route_res.json()["source"] == "osrm"
+    assert len(route_res.json()["coordinates"]) == 4
+
+    reset = client.post(f"/api/v1/teams/{team_id}/status", json={"status": "AVAILABLE"})
+    assert reset.status_code == 200
+    assert reset.json()["route_coords"] is None
+    assert reset.json()["route_distance_km"] is None

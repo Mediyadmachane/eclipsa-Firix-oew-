@@ -28,6 +28,10 @@ class EmergencyTeam(Base):
         ForeignKey("incidents.id", ondelete="SET NULL"), nullable=True, index=True
     )
     eta_min: Mapped[float | None] = mapped_column(Float, nullable=True)
+    route_coords: Mapped[list | None] = mapped_column(PortableJSONB, nullable=True)
+    route_distance_km: Mapped[float | None] = mapped_column(Float, nullable=True)
+    route_steps: Mapped[list | None] = mapped_column(PortableJSONB, nullable=True)
+    route_source: Mapped[str | None] = mapped_column(String(32), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False
     )

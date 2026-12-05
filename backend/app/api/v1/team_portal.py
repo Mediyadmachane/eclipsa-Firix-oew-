@@ -201,6 +201,10 @@ def get_team_overview(
         "assigned_incident_id": team.assigned_incident_id,
         "assigned_incident_code": assigned_inc.incident_code if assigned_inc else None,
         "eta_min": team.eta_min,
+        "route_distance_km": team.route_distance_km,
+        "route_coords": team.route_coords,
+        "route_steps": team.route_steps,
+        "route_source": team.route_source,
         "updated_at": team.updated_at.isoformat() if team.updated_at else None,
     }
 

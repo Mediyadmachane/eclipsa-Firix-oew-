@@ -52,7 +52,23 @@ class EmergencyTeamOut(BaseModel):
     assigned_incident_id: int | None = None
     assigned_incident_code: str | None = None
     eta_min: float | None = None
+    route_coords: list[list[float]] | None = None
+    route_distance_km: float | None = None
+    route_steps: list[dict] | None = None
+    route_source: str | None = None
     updated_at: datetime
+
+
+class TeamRouteOut(BaseModel):
+    team_id: int
+    team_code: str
+    incident_id: int
+    incident_code: str
+    coordinates: list[list[float]]
+    distance_km: float
+    duration_min: float
+    steps: list[dict]
+    source: str
 
 
 class TeamDispatchRequest(BaseModel):

@@ -270,6 +270,15 @@ export interface DecisionLog {
   created_at: string;
 }
 
+export interface RoadStep {
+  instruction: string;
+  road: string;
+  distance_m: number;
+  duration_s: number;
+  lat: number | null;
+  lon: number | null;
+}
+
 export interface EmergencyTeam {
   id: number;
   team_code: string;
@@ -283,6 +292,10 @@ export interface EmergencyTeam {
   assigned_incident_id: number | null;
   assigned_incident_code: string | null;
   eta_min: number | null;
+  route_coords?: number[][] | null;
+  route_distance_km?: number | null;
+  route_steps?: RoadStep[] | null;
+  route_source?: string | null;
   updated_at: string;
 }
 

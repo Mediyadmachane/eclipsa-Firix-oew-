@@ -673,9 +673,9 @@ export default function OperationsDrawer({
       {/* Tab 3: Ground Emergency Teams */}
       {tab === "teams" && (
         <div className="p-4 space-y-3 text-xs">
-          <div className="bg-orange-500/10 border border-orange-500/30 rounded-xl px-3 py-2 text-[11px] text-orange-800 dark:text-orange-200">
-            Ground Emergency Teams operate independently of UAV missions. Dispatch draws solid
-            amber route lines on the map.
+          <div className="bg-sky-500/10 border border-sky-500/30 rounded-xl px-3 py-2 text-[11px] text-sky-900 dark:text-sky-200">
+            Ground Emergency Teams follow OpenStreetMap driving streets &amp; turns (highlighted
+            in blue navigation routes on the map).
           </div>
 
           {teams.length === 0 ? (
@@ -708,9 +708,20 @@ export default function OperationsDrawer({
                   </div>
 
                   {tm.assigned_incident_code && (
-                    <div className="text-[11px] text-amber-700 dark:text-amber-300 flex items-center justify-between">
-                      <span>Assigned: {tm.assigned_incident_code}</span>
-                      {tm.eta_min !== null && <span>ETA {tm.eta_min.toFixed(0)} min</span>}
+                    <div className="text-[11px] text-sky-700 dark:text-sky-300 space-y-0.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span>Assigned: {tm.assigned_incident_code}</span>
+                        <span>
+                          {tm.route_distance_km != null ? `${tm.route_distance_km.toFixed(1)} km` : ""}
+                          {tm.route_distance_km != null && tm.eta_min !== null ? " • " : ""}
+                          {tm.eta_min !== null ? `ETA ${tm.eta_min.toFixed(0)} min` : ""}
+                        </span>
+                      </div>
+                      {tm.route_steps && tm.route_steps.length > 0 && (
+                        <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                          Route: {tm.route_steps[0].instruction}
+                        </div>
+                      )}
                     </div>
                   )}
 

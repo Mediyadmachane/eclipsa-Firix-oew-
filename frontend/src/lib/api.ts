@@ -181,6 +181,25 @@ export const oewApi = {
       method: "POST",
       body: JSON.stringify({ status, needs_support }),
     }),
+  teamRoute: (teamId: number, incidentId?: number) =>
+    request<{
+      team_id: number;
+      team_code: string;
+      incident_id: number;
+      incident_code: string;
+      coordinates: number[][];
+      distance_km: number;
+      duration_min: number;
+      steps: Array<{
+        instruction: string;
+        road: string;
+        distance_m: number;
+        duration_s: number;
+        lat: number | null;
+        lon: number | null;
+      }>;
+      source: string;
+    }>(`/teams/${teamId}/route${incidentId ? `?incident_id=${incidentId}` : ""}`),
   dashboardSummary: () => request<DashboardSummary>("/dashboard/summary"),
   runDetectPipeline: () => request<Record<string, number>>("/pipelines/detect", { method: "POST" }),
 

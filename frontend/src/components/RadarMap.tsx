@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import { Maximize2, Minimize2, Minus, Plus, RotateCcw } from "lucide-react";
+import { oewApi } from "@/lib/api";
 import { useTheme } from "@/lib/theme";
 import {
   Circle,
@@ -26,6 +27,7 @@ import type {
   IncidentSnapshot,
   PublicDangerZone,
   PublicIncidentItem,
+  RoadStep,
   SpreadHorizon,
   ThermalDetection,
   Threat,
@@ -258,6 +260,52 @@ export default function RadarMap({
   const [resetTick, setResetTick] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [legendOpen, setLegendOpen] = useState(true);
+  const [resolvedRoutes, setResolvedRoutes] = useState<
+    Record<
+      string,
+      {
+        coordinates: [number, number][];
+        distanceKm: number;
+        durationMin: number;
+        steps: RoadStep[];
+        source: string;
+      }
+    >
+  >({});
+  const pendingRouteKeysRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    if (publicMode) return;
+    for (const tm of teams) {
+      if (!tm.assigned_incident_id || tm.status === "AVAILABLE") continue;
+      if (tm.route_coords && tm.route_coords.length >= 2 && tm.route_source === "osrm") {
+        continue;
+      }
+      const cacheKey = `${tm.id}:${tm.assigned_incident_id}:${tm.status}`;
+      if (resolvedRoutes[cacheKey] || pendingRouteKeysRef.current.has(cacheKey)) {
+        continue;
+      }
+      pendingRouteKeysRef.current.add(cacheKey);
+      void oewApi
+        .teamRoute(tm.id)
+        .then((res) => {
+          setResolvedRoutes((prev) => ({
+            ...prev,
+            [cacheKey]: {
+              coordinates: res.coordinates.map((pt) => [pt[0], pt[1]] as [number, number]),
+              distanceKm: res.distance_km,
+              durationMin: res.duration_min,
+              steps: res.steps,
+              source: res.source,
+            },
+          }));
+        })
+        .catch(() => {})
+        .finally(() => {
+          pendingRouteKeysRef.current.delete(cacheKey);
+        });
+    }
+  }, [publicMode, teams, resolvedRoutes]);
 
   const toggleFullscreen = () => {
     if (!wrapperRef.current) return;
@@ -787,30 +835,165 @@ export default function RadarMap({
           </Marker>
         ))}
 
-      {/* Ground Emergency Teams + Solid Dispatched Route Lines */}
+      {/* Ground Emergency Teams + Google Maps-Style Road Routes */}
       {!publicMode &&
         teams.map((tm) => {
         const assignedInc = incidents.find((i) => i.id === tm.assigned_incident_id);
+        const cacheKey = tm.assigned_incident_id
+          ? `${tm.id}:${tm.assigned_incident_id}:${tm.status}`
+          : "";
+        const fetched = cacheKey ? resolvedRoutes[cacheKey] : undefined;
+        const roadPositions: [number, number][] | null =
+          tm.route_coords && tm.route_coords.length >= 2 && (tm.route_source === "osrm" || !fetched)
+            ? tm.route_coords.map((pt) => [pt[0], pt[1]] as [number, number])
+            : fetched?.coordinates ??
+              (assignedInc
+                ? [
+                    [tm.current_lat, tm.current_lon],
+                    [assignedInc.centroid_lat, assignedInc.centroid_lon],
+                  ]
+                : null);
+        const routeDistKm = tm.route_distance_km ?? fetched?.distanceKm ?? null;
+        const routeEtaMin = tm.eta_min ?? fetched?.durationMin ?? null;
+        const routeSteps = (tm.route_steps?.length ? tm.route_steps : fetched?.steps) ?? [];
+        const routeSource =
+          tm.route_source === "osrm" || fetched?.source === "osrm"
+            ? "OSM Road Network"
+            : "Direct Fallback";
+        const routeColor = tm.needs_support ? "#ef4444" : "#2563eb";
+        const routeHighlight = tm.needs_support ? "#fecaca" : "#dbeafe";
+        const roadEnd =
+          roadPositions && roadPositions.length >= 2
+            ? roadPositions[roadPositions.length - 1]
+            : null;
+        const hasOffRoadTail = Boolean(
+          assignedInc &&
+            roadEnd &&
+            (Math.abs(roadEnd[0] - assignedInc.centroid_lat) > 0.0012 ||
+              Math.abs(roadEnd[1] - assignedInc.centroid_lon) > 0.0012)
+        );
         return (
           <span key={`tm-${tm.id}`}>
-            {assignedInc && tm.status !== "AVAILABLE" && (
-              <Polyline
-                positions={[
-                  [tm.station_lat, tm.station_lon],
-                  [assignedInc.centroid_lat, assignedInc.centroid_lon],
-                ]}
-                pathOptions={{ color: "#f59e0b", weight: 3, opacity: 0.9 }}
-              />
+            {assignedInc && tm.status !== "AVAILABLE" && roadPositions && roadPositions.length >= 2 && (
+              <>
+                {/* Outer road casing for contrast over dark/satellite maps */}
+                <Polyline
+                  positions={roadPositions}
+                  pathOptions={{
+                    color: "#0f172a",
+                    weight: 9,
+                    opacity: 0.78,
+                    lineCap: "round",
+                    lineJoin: "round",
+                  }}
+                />
+                {/* Primary navigation route stroke */}
+                <Polyline
+                  positions={roadPositions}
+                  pathOptions={{
+                    color: routeColor,
+                    weight: 5,
+                    opacity: 0.96,
+                    lineCap: "round",
+                    lineJoin: "round",
+                  }}
+                >
+                  <Tooltip sticky>
+                    <div className="text-[11px] font-semibold">
+                      {tm.team_code} → {assignedInc.incident_code}
+                      {routeDistKm !== null ? ` • ${routeDistKm.toFixed(1)} km` : ""}
+                      {routeEtaMin !== null ? ` • ETA ${routeEtaMin.toFixed(0)} min` : ""}
+                    </div>
+                  </Tooltip>
+                  <Popup>
+                    <div className="text-xs text-slate-900 dark:text-slate-100 space-y-1 max-w-[240px]">
+                      <div className="font-bold text-blue-700 dark:text-sky-300">
+                        {tm.team_code} Road Route → {assignedInc.incident_code}
+                      </div>
+                      <div className="text-[11px]">
+                        {routeDistKm !== null ? `${routeDistKm.toFixed(1)} km` : "Distance n/a"}
+                        {routeEtaMin !== null ? ` • ETA ${routeEtaMin.toFixed(0)} min` : ""} (
+                        {routeSource})
+                      </div>
+                      {routeSteps.length > 0 && (
+                        <div className="pt-1 border-t border-slate-200 dark:border-white/15 space-y-0.5 text-[10px]">
+                          <div className="font-semibold text-slate-500 dark:text-slate-400">
+                            Next Road Turns:
+                          </div>
+                          {routeSteps.slice(0, 5).map((st, idx) => (
+                            <div key={idx} className="truncate">
+                              {idx + 1}. {st.instruction}
+                              {st.distance_m >= 100
+                                ? ` (${
+                                    st.distance_m >= 1000
+                                      ? `${(st.distance_m / 1000).toFixed(1)} km`
+                                      : `${Math.round(st.distance_m)} m`
+                                  })`
+                                : ""}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </Popup>
+                </Polyline>
+                {/* Inner directional chevron dashes */}
+                <Polyline
+                  positions={roadPositions}
+                  pathOptions={{
+                    color: routeHighlight,
+                    weight: 1.8,
+                    dashArray: "4 10",
+                    opacity: 0.9,
+                    lineCap: "round",
+                  }}
+                />
+                {/* Road-head arrival pin + dotted off-road connector to fire zone */}
+                {roadEnd && (
+                  <CircleMarker
+                    center={roadEnd}
+                    radius={5.5}
+                    pathOptions={{
+                      color: "#ffffff",
+                      fillColor: routeColor,
+                      fillOpacity: 1,
+                      weight: 2.5,
+                    }}
+                  >
+                    <Tooltip>Road access point for {tm.team_code}</Tooltip>
+                  </CircleMarker>
+                )}
+                {hasOffRoadTail && roadEnd && (
+                  <Polyline
+                    positions={[
+                      roadEnd,
+                      [assignedInc.centroid_lat, assignedInc.centroid_lon],
+                    ]}
+                    pathOptions={{
+                      color: routeHighlight,
+                      weight: 2.5,
+                      dashArray: "3 6",
+                      opacity: 0.85,
+                    }}
+                  />
+                )}
+              </>
             )}
             <Marker position={[tm.current_lat, tm.current_lon]} icon={teamIcon}>
               <Popup>
-                <div className="text-xs text-slate-900 dark:text-slate-100 space-y-0.5">
+                <div className="text-xs text-slate-900 dark:text-slate-100 space-y-0.5 max-w-[230px]">
                   <div className="font-bold text-orange-700 dark:text-orange-300">
                     {tm.team_code} — {tm.status}
                   </div>
                   <div>{tm.name}</div>
                   {tm.assigned_incident_code && <div>Incident: {tm.assigned_incident_code}</div>}
-                  {tm.eta_min !== null && <div>ETA: {tm.eta_min.toFixed(0)} min</div>}
+                  {routeDistKm !== null && <div>Road Distance: {routeDistKm.toFixed(1)} km</div>}
+                  {routeEtaMin !== null && <div>ETA: {routeEtaMin.toFixed(0)} min</div>}
+                  {routeSteps.length > 0 && (
+                    <div className="pt-1 border-t border-slate-200 dark:border-white/15 text-[10px] text-slate-600 dark:text-slate-300">
+                      Next: {routeSteps[0].instruction}
+                    </div>
+                  )}
                 </div>
               </Popup>
             </Marker>
@@ -940,6 +1123,10 @@ export default function RadarMap({
               <div className="flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-orange-600 shrink-0" />
                 <span>Rescue Unit Position</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="h-1 w-3.5 rounded-full bg-blue-600 border border-slate-900 shrink-0" />
+                <span>Emergency Road Route</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="h-0.5 w-3 border-b-2 border-dashed border-cyan-400 shrink-0" />

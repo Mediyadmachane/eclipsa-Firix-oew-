@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.v1.phase2 import _incident_to_out
-from app.core.geo import haversine_km
+from app.core.routing import apply_road_route_to_team, clear_team_route, compute_road_route
 from app.core.security import get_current_user, require_roles
 from app.db.session import get_db
 from app.engines.alerts import emit_operational_alert
@@ -28,6 +28,7 @@ from app.schemas.phase9 import (
     EmergencyTeamOut,
     LifecycleUpdateRequest,
     TeamDispatchRequest,
+    TeamRouteOut,
     TeamStatusRequest,
 )
 
@@ -70,10 +71,16 @@ def _sanitize_team_availability(team: EmergencyTeam) -> str:
 
 def _team_to_out(db: Session, team: EmergencyTeam) -> EmergencyTeamOut:
     inc_code = None
+    sanitized_status = _sanitize_team_availability(team)
     if team.assigned_incident_id is not None:
         inc = db.get(Incident, team.assigned_incident_id)
         if inc is not None:
             inc_code = inc.incident_code
+            if sanitized_status != "AVAILABLE" and not team.route_coords:
+                apply_road_route_to_team(
+                    team, inc, start_lat=team.station_lat, start_lon=team.station_lon
+                )
+                db.commit()
     return EmergencyTeamOut(
         id=team.id,
         team_code=team.team_code,
@@ -82,11 +89,15 @@ def _team_to_out(db: Session, team: EmergencyTeam) -> EmergencyTeamOut:
         station_lon=team.station_lon,
         current_lat=team.current_lat,
         current_lon=team.current_lon,
-        status=_sanitize_team_availability(team),
+        status=sanitized_status,
         needs_support=bool(team.needs_support),
         assigned_incident_id=team.assigned_incident_id,
         assigned_incident_code=inc_code,
         eta_min=team.eta_min,
+        route_coords=team.route_coords,
+        route_distance_km=team.route_distance_km,
+        route_steps=team.route_steps,
+        route_source=team.route_source,
         updated_at=team.updated_at,
     )
 
@@ -188,12 +199,12 @@ def dispatch_team(
     if inc is None:
         raise HTTPException(status_code=404, detail="Incident not found")
 
-    dist_km = haversine_km(team.current_lat, team.current_lon, inc.centroid_lat, inc.centroid_lon)
-    eta_min = round(max(4.0, (dist_km / 65.0) * 60.0), 1)
+    route = apply_road_route_to_team(team, inc)
+    dist_km = route.distance_km
+    eta_min = route.duration_min
     team.assigned_incident_id = inc.id
     team.status = "EN_ROUTE"
     team.needs_support = False
-    team.eta_min = eta_min
     team.updated_at = datetime.now(UTC)
 
     if (inc.lifecycle_state or "DETECTED") in {"DETECTED", "UNDER_VERIFICATION", "CONFIRMED"}:
@@ -207,10 +218,15 @@ def dispatch_team(
         zone_key=team.team_code,
         severity=inc.severity,
         message=(
-            f"Ground team {team.team_code} ({team.name}) dispatched to {inc.incident_code} "
+            f"Ground team {team.team_code} ({team.name}) dispatched via road to {inc.incident_code} "
             f"(ETA {eta_min:.0f} min, {dist_km:.1f} km)."
         ),
-        details={"team_code": team.team_code, "eta_min": eta_min, "distance_km": round(dist_km, 2)},
+        details={
+            "team_code": team.team_code,
+            "eta_min": eta_min,
+            "distance_km": round(dist_km, 2),
+            "route_source": route.source,
+        },
     )
     db.commit()
     db.refresh(team)
@@ -246,6 +262,7 @@ def update_team_status(
         team.status = "AVAILABLE"
         team.assigned_incident_id = None
         team.eta_min = None
+        clear_team_route(team)
         team.needs_support = False
         team.current_lat = team.station_lat
         team.current_lon = team.station_lon
@@ -253,6 +270,7 @@ def update_team_status(
         team.status = "AVAILABLE"
         team.assigned_incident_id = None
         team.eta_min = None
+        clear_team_route(team)
         team.needs_support = False
         team.current_lat = team.station_lat
         team.current_lon = team.station_lon
@@ -266,6 +284,17 @@ def update_team_status(
                 inc.lifecycle_state = "ON_SCENE"
             elif req.status == "EN_ROUTE":
                 inc.lifecycle_state = "EN_ROUTE"
+                if req.current_lat is not None or req.current_lon is not None or not team.route_coords:
+                    apply_road_route_to_team(team, inc)
+            elif req.status == "RETURNING":
+                ret = compute_road_route(
+                    team.current_lat, team.current_lon, team.station_lat, team.station_lon
+                )
+                team.eta_min = ret.duration_min
+                team.route_coords = ret.coordinates
+                team.route_distance_km = ret.distance_km
+                team.route_steps = ret.steps
+                team.route_source = ret.source
 
     if req.needs_support and inc is not None:
         emit_operational_alert(
@@ -284,6 +313,67 @@ def update_team_status(
     db.commit()
     db.refresh(team)
     return _team_to_out(db, team)
+
+
+@router.get(
+    "/teams/{team_id}/route",
+    response_model=TeamRouteOut,
+    dependencies=[Depends(_require_ops)],
+)
+def get_team_road_route(
+    team_id: int,
+    incident_id: int | None = None,
+    db: Session = Depends(get_db),
+) -> TeamRouteOut:
+    """Compute or return the OSM road-network route between an emergency team and an incident."""
+    team = db.get(EmergencyTeam, team_id)
+    if team is None:
+        raise HTTPException(status_code=404, detail="Emergency team not found")
+    target_inc_id = incident_id if incident_id is not None else team.assigned_incident_id
+    if target_inc_id is None:
+        raise HTTPException(status_code=400, detail="No incident specified or assigned to team")
+    inc = db.get(Incident, target_inc_id)
+    if inc is None:
+        raise HTTPException(status_code=404, detail="Incident not found")
+
+    if (
+        incident_id is None
+        and team.route_coords
+        and len(team.route_coords) >= 2
+        and team.route_source == "osrm"
+    ):
+        return TeamRouteOut(
+            team_id=team.id,
+            team_code=team.team_code,
+            incident_id=inc.id,
+            incident_code=inc.incident_code,
+            coordinates=team.route_coords,
+            distance_km=float(team.route_distance_km or 0.0),
+            duration_min=float(team.eta_min or 0.0),
+            steps=list(team.route_steps or []),
+            source=team.route_source,
+        )
+
+    route = compute_road_route(team.current_lat, team.current_lon, inc.centroid_lat, inc.centroid_lon)
+    if incident_id is None and team.assigned_incident_id == inc.id:
+        team.eta_min = route.duration_min
+        team.route_coords = route.coordinates
+        team.route_distance_km = route.distance_km
+        team.route_steps = route.steps
+        team.route_source = route.source
+        db.commit()
+
+    return TeamRouteOut(
+        team_id=team.id,
+        team_code=team.team_code,
+        incident_id=inc.id,
+        incident_code=inc.incident_code,
+        coordinates=route.coordinates,
+        distance_km=route.distance_km,
+        duration_min=route.duration_min,
+        steps=route.steps,
+        source=route.source,
+    )
 
 
 @router.get(

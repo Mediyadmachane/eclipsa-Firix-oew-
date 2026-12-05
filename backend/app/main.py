@@ -41,6 +41,16 @@ def _ensure_safe_startup_state() -> None:
                 if col_name not in cr_cols:
                     db.execute(text(f"ALTER TABLE citizen_reports ADD COLUMN {col_name} {col_type}"))
         if insp.has_table("emergency_teams"):
+            et_cols = {c["name"] for c in insp.get_columns("emergency_teams")}
+            add_et = {
+                "route_coords": "JSON",
+                "route_distance_km": "FLOAT",
+                "route_steps": "JSON",
+                "route_source": "VARCHAR(32)",
+            }
+            for col_name, col_type in add_et.items():
+                if col_name not in et_cols:
+                    db.execute(text(f"ALTER TABLE emergency_teams ADD COLUMN {col_name} {col_type}"))
             db.execute(
                 text(
                     "UPDATE emergency_teams SET status = CASE "
