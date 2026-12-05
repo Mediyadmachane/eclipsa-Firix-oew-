@@ -121,12 +121,16 @@ export default function AdminInterventionsPage() {
     }
   };
 
-  const handleReviewField = async (id: number, status: "ACCEPTED" | "REJECTED") => {
+  const handleReviewField = async (
+    id: number,
+    status: "REVIEWED" | "REVISION_REQUESTED"
+  ) => {
     setBusy(true);
     try {
       await oewApi.adminReviewFieldReport(id, {
         review_status: status,
-        admin_feedback: status === "ACCEPTED" ? "Verified by Admin command" : "Declined",
+        admin_feedback:
+          status === "REVIEWED" ? "Verified by Admin command" : "Needs field revision",
       });
       setMessage(`Field report marked ${status}.`);
       await loadAll();
@@ -139,7 +143,7 @@ export default function AdminInterventionsPage() {
 
   const handleReviewCitizen = async (
     id: number,
-    status: "VERIFIED" | "DISMISSED",
+    status: "REVIEWED" | "CLOSED",
     linkedIncidentId?: number | null
   ) => {
     setBusy(true);
@@ -147,7 +151,7 @@ export default function AdminInterventionsPage() {
       await oewApi.adminReviewCitizenReport(id, {
         review_status: status,
         admin_feedback:
-          status === "VERIFIED"
+          status === "REVIEWED"
             ? "Verified against thermal incident monitoring"
             : "No corroborated fire threat found",
         incident_id: linkedIncidentId ?? undefined,
@@ -391,23 +395,25 @@ export default function AdminInterventionsPage() {
                   </div>
                   <p className="text-slate-700 dark:text-slate-200">{rep.description}</p>
                   {rep.notes && <p className="text-slate-500 dark:text-slate-400">Notes: {rep.notes}</p>}
-                  {rep.review_status === "PENDING_REVIEW" && (
+                  {(rep.review_status === "PENDING" ||
+                    rep.review_status === "PENDING_REVIEW" ||
+                    rep.review_status === "UNDER_REVIEW") && (
                     <div className="flex gap-2">
                       <button
                         type="button"
                         disabled={busy}
-                        onClick={() => void handleReviewField(rep.id, "ACCEPTED")}
+                        onClick={() => void handleReviewField(rep.id, "REVIEWED")}
                         className="rounded bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-500"
                       >
-                        Accept
+                        Mark Reviewed
                       </button>
                       <button
                         type="button"
                         disabled={busy}
-                        onClick={() => void handleReviewField(rep.id, "REJECTED")}
+                        onClick={() => void handleReviewField(rep.id, "REVISION_REQUESTED")}
                         className="rounded border border-red-500/40 px-2.5 py-1 text-[11px] font-semibold text-red-700 dark:text-red-300 hover:bg-red-500/20"
                       >
-                        Reject
+                        Request Revision
                       </button>
                     </div>
                   )}
@@ -444,7 +450,9 @@ export default function AdminInterventionsPage() {
                       Location: {rep.reporter_lat.toFixed(4)}, {rep.reporter_lon.toFixed(4)}
                     </p>
                   )}
-                  {rep.review_status === "PENDING_REVIEW" && (
+                  {(rep.review_status === "PENDING" ||
+                    rep.review_status === "PENDING_REVIEW" ||
+                    rep.review_status === "UNDER_REVIEW") && (
                     <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
@@ -452,8 +460,9 @@ export default function AdminInterventionsPage() {
                         onClick={() =>
                           void handleReviewCitizen(
                             rep.id,
-                            "VERIFIED",
-                            incidents[0]?.id ?? null
+                            "REVIEWED",
+                            rep.incident_id ??
+                              (incidentId ? Number(incidentId) : incidents[0]?.id ?? null)
                           )
                         }
                         className="rounded bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-500"
@@ -463,7 +472,7 @@ export default function AdminInterventionsPage() {
                       <button
                         type="button"
                         disabled={busy}
-                        onClick={() => void handleReviewCitizen(rep.id, "DISMISSED")}
+                        onClick={() => void handleReviewCitizen(rep.id, "CLOSED")}
                         className="rounded border border-slate-200 dark:border-white/15 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-white/15"
                       >
                         Dismiss

@@ -18,6 +18,9 @@ import type {
   InterventionItem,
   InterventionRequestItem,
   LiveWeatherObservation,
+  MLIncidentFeaturesOut,
+  MLPredictResponse,
+  MLStatusOut,
   MissionPlanPreview,
   NotificationItem,
   PublicCitizenReportItem,
@@ -537,5 +540,17 @@ export const oewApi = {
   withdrawPublicReport: (id: number) =>
     request<PublicCitizenReportItem>(`/public/reports/${id}/withdraw`, {
       method: "POST",
+    }),
+  mlStatus: () => request<MLStatusOut>("/ml/status"),
+  mlIncidentFeatures: (incidentId: number) =>
+    request<MLIncidentFeaturesOut>(`/ml/incidents/${incidentId}/features`),
+  mlPredict: (payload: {
+    incident_id: number;
+    stage?: "provisional" | "closed";
+    persist?: boolean;
+  }) =>
+    request<MLPredictResponse>("/ml/predict", {
+      method: "POST",
+      body: JSON.stringify(payload),
     }),
 };

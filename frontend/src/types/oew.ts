@@ -886,3 +886,84 @@ export interface HealthResponse {
   dataset_zip_present: boolean;
   counts: Record<string, number>;
 }
+
+export interface MLStatusOut {
+  initialized: boolean;
+  model_loaded: boolean;
+  model_path: string | null;
+  model_version: string | null;
+  model_classes: string[];
+  model_stages: string[];
+  model_error: string | null;
+  reference_count: number;
+  reference_version: string | null;
+  live_state_path: string;
+  live_alerts_count: number;
+  schema_version: string;
+}
+
+export interface MLClassificationOut {
+  status: "not_trained" | "model_output";
+  label: string | null;
+  probabilities: Record<string, number> | null;
+  model_version: string | null;
+}
+
+export interface MLPrototypeReport {
+  mode: string;
+  reference_status: string;
+  reference_confidence: string;
+  score: number;
+  score_kind: string;
+  score_version: string;
+  score_components: Record<string, number>;
+  explanation: string;
+  uncertainty: string[];
+}
+
+export interface MLIncidentFeaturesOut {
+  incident_id: number;
+  incident_code: string;
+  schema_version: string;
+  thermal: {
+    detection_count: number;
+    unique_observation_times: number;
+    duration_hours: number;
+    mean_frp_mw: number | null;
+    max_frp_mw: number | null;
+    confidence_high_fraction: number | null;
+    day_fraction: number | null;
+    night_fraction: number | null;
+    extent_diagonal_km: number;
+    median_gap_minutes: number | null;
+    change_in_count: number | null;
+  };
+  environment: {
+    wind_speed_kmh: number | null;
+    wind_bearing_deg: number | null;
+    terrain_slope_deg: number | null;
+    fuel_dryness_index: number | null;
+  };
+  geography: {
+    intersects_protected_zone: boolean | null;
+    intersected_zone_count: number | null;
+    nearest_zone_km: number | null;
+    nearest_industrial_site_km: number | null;
+  };
+  missing_fields: string[];
+  classification: MLClassificationOut;
+  prototype: MLPrototypeReport;
+  eonet_matches: Array<Record<string, unknown>>;
+}
+
+export interface MLPredictResponse {
+  prediction_id: number | null;
+  incident_id: number | null;
+  cluster_key: string;
+  schema_version: string;
+  stage: string;
+  classification: MLClassificationOut;
+  prototype: MLPrototypeReport;
+  missing_fields: string[];
+  latency_ms: number;
+}

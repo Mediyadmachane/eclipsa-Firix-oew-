@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AlertTriangle,
   Battery,
@@ -8,6 +8,7 @@ import {
   Check,
   CheckCircle2,
   Compass,
+  Cpu,
   FastForward,
   LocateFixed,
   Navigation,
@@ -22,6 +23,7 @@ import {
   Zap,
 } from "lucide-react";
 import GlassSelect from "@/components/shared/GlassSelect";
+import { oewApi } from "@/lib/api";
 import { pickNearestAvailableTeam, sortTeamsByIncidentDistance } from "@/lib/geo";
 import type {
   AlertLog,
@@ -29,6 +31,9 @@ import type {
   DecisionLog,
   EmergencyTeam,
   Incident,
+  MLIncidentFeaturesOut,
+  MLPredictResponse,
+  MLStatusOut,
   MissionPlanPreview,
   UavDepot,
   UavMission,
@@ -59,6 +64,7 @@ interface OperationsDrawerProps {
   onResolveAlert: (alertId: number) => Promise<void>;
   onLocateIncident: (incidentId: number) => Promise<void>;
   onDispatchTeam: (teamId: number, incidentId: number) => Promise<void>;
+  onDispatchNearest?: (incidentId: number) => Promise<void>;
   onUpdateTeamStatus: (teamId: number, status: string, needsSupport?: boolean) => Promise<void>;
   onCollapse?: () => void;
 }
@@ -98,11 +104,60 @@ export default function OperationsDrawer({
   onResolveAlert,
   onLocateIncident,
   onDispatchTeam,
+  onDispatchNearest,
   onUpdateTeamStatus,
   onCollapse,
 }: OperationsDrawerProps) {
-  const [tab, setTab] = useState<"uav" | "alerts" | "teams" | "inject">("uav");
+  const [tab, setTab] = useState<"uav" | "alerts" | "teams" | "ml" | "inject">("uav");
   const [showSuppressed, setShowSuppressed] = useState(false);
+
+  const [mlStatus, setMlStatus] = useState<MLStatusOut | null>(null);
+  const [mlFeatures, setMlFeatures] = useState<MLIncidentFeaturesOut | null>(null);
+  const [mlLastPredict, setMlLastPredict] = useState<MLPredictResponse | null>(null);
+  const [mlLoading, setMlLoading] = useState(false);
+  const [mlError, setMlError] = useState<string | null>(null);
+
+  const loadMlAudit = async (incId: number) => {
+    setMlLoading(true);
+    setMlError(null);
+    try {
+      const [st, feat] = await Promise.all([
+        oewApi.mlStatus(),
+        oewApi.mlIncidentFeatures(incId),
+      ]);
+      setMlStatus(st);
+      setMlFeatures(feat);
+    } catch (err) {
+      setMlError(err instanceof Error ? err.message : "Failed to load ML diagnostics");
+    } finally {
+      setMlLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    setMlLastPredict(null);
+    if (tab === "ml" && selectedIncident) {
+      void loadMlAudit(selectedIncident.id);
+    }
+  }, [tab, selectedIncident]);
+
+  const handleRunMlPredict = async () => {
+    if (!selectedIncident) return;
+    setMlLoading(true);
+    setMlError(null);
+    try {
+      const res = await oewApi.mlPredict({
+        incident_id: selectedIncident.id,
+        stage: selectedIncident.status === "ACTIVE" ? "provisional" : "closed",
+        persist: true,
+      });
+      setMlLastPredict(res);
+    } catch (err) {
+      setMlError(err instanceof Error ? err.message : "Failed running ML prediction");
+    } finally {
+      setMlLoading(false);
+    }
+  };
 
   const activeDepot = depots.find((d) => d.depot_id === selectedDepotId);
 
@@ -171,7 +226,7 @@ export default function OperationsDrawer({
             Hide
           </button>
         )}
-        <div className="flex-1 grid grid-cols-4 gap-1 rounded-xl bg-slate-100/80 dark:bg-white/5 p-1 text-[11px] font-semibold">
+        <div className="flex-1 grid grid-cols-5 gap-1 rounded-xl bg-slate-100/80 dark:bg-white/5 p-1 text-[10px] font-semibold">
           <button
             onClick={() => setTab("uav")}
             className={`py-1.5 rounded-lg flex items-center justify-center gap-1 transition ${
@@ -180,7 +235,7 @@ export default function OperationsDrawer({
                 : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
             }`}
           >
-            <Plane className="w-3.5 h-3.5" /> UAV
+            <Plane className="w-3 h-3" /> UAV
           </button>
           <button
             onClick={() => setTab("alerts")}
@@ -190,7 +245,7 @@ export default function OperationsDrawer({
                 : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
             }`}
           >
-            <Bell className="w-3.5 h-3.5" /> Alerts ({alertStats?.sent ?? 0})
+            <Bell className="w-3 h-3" /> {alertStats?.sent ?? 0}
           </button>
           <button
             onClick={() => setTab("teams")}
@@ -200,7 +255,17 @@ export default function OperationsDrawer({
                 : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
             }`}
           >
-            <Users className="w-3.5 h-3.5" /> Teams ({teams.length})
+            <Users className="w-3 h-3" /> {teams.length}
+          </button>
+          <button
+            onClick={() => setTab("ml")}
+            className={`py-1.5 rounded-lg flex items-center justify-center gap-1 transition ${
+              tab === "ml"
+                ? "bg-slate-900 text-white dark:bg-white dark:text-slate-950 shadow-sm"
+                : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+            }`}
+          >
+            <Cpu className="w-3 h-3" /> ML
           </button>
           <button
             onClick={() => setTab("inject")}
@@ -210,7 +275,7 @@ export default function OperationsDrawer({
                 : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
             }`}
           >
-            <Zap className="w-3.5 h-3.5" /> Inject
+            <Zap className="w-3 h-3" /> Sim
           </button>
         </div>
       </div>
@@ -690,7 +755,11 @@ export default function OperationsDrawer({
               {selectedIncident && nearestAvail && (
                 <button
                   disabled={busy}
-                  onClick={() => void onDispatchTeam(nearestAvail.team.id, selectedIncident.id)}
+                  onClick={() =>
+                    void (onDispatchNearest
+                      ? onDispatchNearest(selectedIncident.id)
+                      : onDispatchTeam(nearestAvail.team.id, selectedIncident.id))
+                  }
                   className="w-full px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-semibold transition"
                 >
                   Dispatch Nearest Unit: {nearestAvail.team.team_code}
@@ -830,7 +899,148 @@ export default function OperationsDrawer({
         );
       })()}
 
-      {/* Tab 4: Scenario Injector */}
+      {/* Tab 4: ML Feature Extraction & Inference Audit */}
+      {tab === "ml" && (
+        <div className="p-4 space-y-3 text-xs">
+          <div className="oew-glass-sub rounded-xl px-3 py-2 text-[11px] text-slate-600 dark:text-slate-300 flex items-center justify-between gap-2">
+            <span>
+              ML Engine (<code>{mlStatus?.schema_version ?? "cluster-close-v1"}</code>)
+            </span>
+            <span
+              className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${
+                mlStatus?.model_loaded
+                  ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300"
+                  : "bg-amber-500/20 text-amber-700 dark:text-amber-300"
+              }`}
+            >
+              {mlStatus?.model_loaded ? "ONNX ACTIVE" : "NOT TRAINED"}
+            </span>
+          </div>
+
+          {!selectedIncident ? (
+            <div className="text-slate-500 dark:text-slate-400">
+              Select an incident on the map to inspect ML features and observation-support scoring.
+            </div>
+          ) : (
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <div className="font-bold text-slate-900 dark:text-white">
+                  {selectedIncident.incident_code} Audit
+                </div>
+                <div className="flex gap-1.5">
+                  <button
+                    type="button"
+                    disabled={mlLoading}
+                    onClick={() => void loadMlAudit(selectedIncident.id)}
+                    className="px-2.5 py-1 rounded-xl oew-glass-sub hover:opacity-90 text-[11px] font-semibold"
+                  >
+                    {mlLoading ? "Loading..." : "Refresh"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={mlLoading}
+                    onClick={() => void handleRunMlPredict()}
+                    className="px-2.5 py-1 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-950 text-[11px] font-semibold"
+                  >
+                    Run &amp; Save Score
+                  </button>
+                </div>
+              </div>
+
+              {mlError && (
+                <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-[11px] text-red-700 dark:text-red-200">
+                  {mlError}
+                </div>
+              )}
+
+              {mlFeatures && (
+                <>
+                  <div className="oew-glass-sub rounded-xl p-3 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold">Observation Support Score</span>
+                      <span className="text-sm font-bold text-sky-700 dark:text-sky-300">
+                        {mlFeatures.prototype.score}/100
+                      </span>
+                    </div>
+                    <div className="h-2 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
+                      <div
+                        className="h-full bg-sky-500 rounded-full"
+                        style={{
+                          width: `${Math.min(100, Math.max(0, mlFeatures.prototype.score))}%`,
+                        }}
+                      />
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5 text-[10px] text-slate-600 dark:text-slate-300">
+                      <div>Det: {mlFeatures.prototype.score_components.detections ?? 0}/40</div>
+                      <div>Passes: {mlFeatures.prototype.score_components.observation_times ?? 0}/30</div>
+                      <div>Span: {mlFeatures.prototype.score_components.observed_duration ?? 0}/30</div>
+                    </div>
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                      {mlFeatures.prototype.explanation}
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 text-[11px]">
+                    <div className="oew-glass-sub rounded-xl px-2.5 py-2">
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                        Detections / Extent
+                      </div>
+                      <div className="font-bold">
+                        {mlFeatures.thermal.detection_count} pts •{" "}
+                        {mlFeatures.thermal.extent_diagonal_km.toFixed(1)} km
+                      </div>
+                    </div>
+                    <div className="oew-glass-sub rounded-xl px-2.5 py-2">
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                        Mean / Max FRP
+                      </div>
+                      <div className="font-bold">
+                        {mlFeatures.thermal.mean_frp_mw?.toFixed(1) ?? "—"} /{" "}
+                        {mlFeatures.thermal.max_frp_mw?.toFixed(1) ?? "—"} MW
+                      </div>
+                    </div>
+                    <div className="oew-glass-sub rounded-xl px-2.5 py-2">
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                        Wind &amp; Dryness
+                      </div>
+                      <div className="font-bold">
+                        {mlFeatures.environment.wind_speed_kmh?.toFixed(1) ?? "—"} km/h •{" "}
+                        {mlFeatures.environment.fuel_dryness_index?.toFixed(2) ?? "—"}
+                      </div>
+                    </div>
+                    <div className="oew-glass-sub rounded-xl px-2.5 py-2">
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                        Protected / Industrial
+                      </div>
+                      <div className="font-bold">
+                        {mlFeatures.geography.intersected_zone_count ?? 0} zones •{" "}
+                        {mlFeatures.geography.nearest_industrial_site_km != null
+                          ? `${mlFeatures.geography.nearest_industrial_site_km.toFixed(1)} km ind`
+                          : "no near flare"}
+                      </div>
+                    </div>
+                  </div>
+
+                  {mlLastPredict && (
+                    <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-[11px] space-y-0.5 text-sky-900 dark:text-sky-100">
+                      <div className="font-semibold">
+                        Logged Prediction #{mlLastPredict.prediction_id ?? "—"} (
+                        {mlLastPredict.latency_ms.toFixed(2)} ms)
+                      </div>
+                      <div className="text-[10px]">
+                        ONNX Status: <strong>{mlLastPredict.classification.status}</strong> •{" "}
+                        Support: <strong>{mlLastPredict.prototype.score}/100</strong>
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Tab 5: Scenario Injector */}
       {tab === "inject" && (
         <div className="p-4 space-y-4 text-xs">
           <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-2.5 text-[11px] text-emerald-800 dark:text-emerald-200">

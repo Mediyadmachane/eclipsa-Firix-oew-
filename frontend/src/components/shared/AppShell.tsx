@@ -15,7 +15,6 @@ import {
   FileText,
   Flame,
   LayoutDashboard,
-  LogIn,
   LogOut,
   Map,
   Menu,
@@ -131,7 +130,7 @@ export default function AppShell({
     if (evt.type === "PUBLIC_WARNING_PUBLISHED") {
       const title = String(evt.payload.title || "Wildfire Public Warning");
       const area = String(evt.payload.area_summary || "Active Warning Area");
-      triggerBrowserNotification(`OEW Alert: ${title}`, area);
+      triggerBrowserNotification(`FIRIX Alert: ${title}`, area);
     } else if (evt.type === "CITIZEN_REPORT_REVIEWED") {
       const st = String(evt.payload.review_status || "Updated");
       triggerBrowserNotification("Report Status Updated", `Your report status is now ${st}`);
@@ -210,7 +209,7 @@ export default function AppShell({
                     : "text-slate-600 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-white/10"
                 }`}
               >
-                <Activity className="w-4 h-4" />
+                <UserCircle className="w-4 h-4" />
               </Link>
             </nav>
 
@@ -307,11 +306,11 @@ export default function AppShell({
               <button
                 type="button"
                 onClick={() => void logout()}
-                title="Log In / Switch Account"
+                title="Log Out / Switch Account"
                 className="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-white hover:bg-slate-200/70 dark:hover:bg-white/10 flex items-center gap-1 transition shrink-0"
               >
-                <LogIn className="w-3.5 h-3.5" />
-                <span className="hidden xl:inline">Log In</span>
+                <LogOut className="w-3.5 h-3.5" />
+                <span className="hidden xl:inline">Log Out</span>
               </button>
 
               {actionsSlot}

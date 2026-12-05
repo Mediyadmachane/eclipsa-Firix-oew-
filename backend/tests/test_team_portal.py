@@ -3,10 +3,19 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 from fastapi.testclient import TestClient
-from shapely.geometry import Polygon
+from shapely.geometry import Point, Polygon
 from sqlalchemy.orm import Session
 
-from app.models import AlertLog, CitizenReport, EmergencyTeam, Incident, Notification, ThermalDetection
+from app.models import (
+    AlertLog,
+    CitizenReport,
+    EmergencyTeam,
+    Incident,
+    Notification,
+    ThermalDetection,
+    UavDepot,
+    UavMission,
+)
 
 
 def _seed_team_incident(db: Session) -> Incident:
@@ -270,3 +279,50 @@ def test_rescue_team_scoping_leader_rbac_and_data_isolation(
     assert mk.json()["marked_read"] >= 1
     alerts_after = anon_client.get("/api/v1/alerts", headers=h_member1).json()
     assert alerts_after[0]["acknowledged"] is False
+
+    # 9. Team incident detail works safely when UavMission rows exist (sanitized disclaimer)
+    depot = UavDepot(
+        depot_id="DEPOT-TEST-TEAM",
+        name="Test Depot",
+        latitude=36.70,
+        longitude=4.05,
+        geom=Point(4.05, 36.70),
+        uav_model="Atlas-Recon-X1",
+        max_battery_min=55.0,
+        cruise_airspeed_kmh=65.0,
+        sensor_swath_m=450.0,
+        max_safe_wind_kmh=42.0,
+        mandatory_rtb_reserve_pct=20.0,
+        raw_payload={},
+    )
+    db_session.add(depot)
+    db_session.flush()
+    db_session.add(
+        UavMission(
+            mission_code="MSN-TEAM-SANITIZED",
+            incident_id=inc.id,
+            depot_id=depot.id,
+            depot_code=depot.depot_id,
+            status="COMPLETED",
+            feasibility_status="GO",
+            coverage_type="FULL",
+            reasons=[],
+            waypoints=[[36.70, 4.05], [36.66, 4.22]],
+            planned_distance_km=12.0,
+            planned_duration_min=15.0,
+            estimated_battery_used_pct=25.0,
+            planned_coverage_pct=100.0,
+            current_lat=36.70,
+            current_lon=4.05,
+            achieved_coverage_pct=100.0,
+        )
+    )
+    db_session.commit()
+
+    detail = anon_client.get(f"/api/v1/team/incidents/{inc.id}/detail", headers=h_member1)
+    assert detail.status_code == 200
+    sims = detail.json()["sanitized_uav_recon"]["simulations"]
+    assert len(sims) == 1
+    assert "SIMULATED" in sims[0]["simulation_disclaimer"]
+    assert "waypoints" not in sims[0]
+    assert "depot_code" not in sims[0]

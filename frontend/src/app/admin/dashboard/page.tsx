@@ -110,7 +110,7 @@ export default function AdminDashboardPage() {
               Admin Command Overview
             </p>
             <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-              OEW Operational Dashboard
+              FIRIX Operational Dashboard
             </h1>
             <p className="text-xs text-slate-600 dark:text-slate-400">
               Latest ingestion timestamp:{" "}

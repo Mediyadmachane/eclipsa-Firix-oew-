@@ -126,8 +126,10 @@ def _infer_region_label(inc: Incident) -> str:
 def _infer_classification_label(inc: Incident) -> str:
     ev = inc.evidence_breakdown if isinstance(inc.evidence_breakdown, dict) else {}
     ctx = str(ev.get("industrial_context") or "").upper()
-    if ctx == "NEAR_KNOWN_STATIONARY_HEAT_SOURCE":
+    if ctx in {"NEAR_KNOWN_STATIONARY_HEAT_SOURCE", "POSSIBLE_NORMAL_INDUSTRIAL_HEAT"}:
         return "NEAR_STATIONARY_HEAT"
+    if ctx == "UNUSUAL_HEAT_NEAR_INDUSTRIAL_SITE":
+        return "WILDFIRE_NEAR_INDUSTRIAL_SITE"
     if inc.status == "FALSE_ALARM" or inc.lifecycle_state == "FALSE_ALARM":
         return "FALSE_ALARM"
     if inc.eonet_event_id:
@@ -746,7 +748,9 @@ def get_team_incident_detail(
                 f"Simulated reconnaissance {m.status.lower()}; perimeter assessment {m.feasibility_status}."
             ),
             "review_timestamp": m.updated_at.isoformat() if m.updated_at else m.created_at.isoformat(),
-            "simulation_disclaimer": m.simulation_disclaimer,
+            "simulation_disclaimer": (
+                "SIMULATED UAV reconnaissance advisory (aerial flight telemetry simulated)."
+            ),
         }
         for m in missions
     ]

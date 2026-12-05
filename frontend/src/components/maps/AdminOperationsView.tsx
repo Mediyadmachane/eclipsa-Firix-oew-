@@ -211,7 +211,7 @@ export default function AdminOperationsView() {
         await loadIncidentDetails(nextInc);
       }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to load OEW radar data");
+      setErrorMsg(err instanceof Error ? err.message : "Failed to load FIRIX radar data");
     } finally {
       setLoading(false);
     }
@@ -559,6 +559,18 @@ export default function AdminOperationsView() {
     }
   };
 
+  const handleDispatchNearest = async (incidentId: number) => {
+    setBusy(true);
+    try {
+      await oewApi.dispatchNearestTeam(incidentId);
+      await refreshAll();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed dispatching nearest team");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleUpdateTeamStatus = async (
     teamId: number,
     status: string,
@@ -793,6 +805,7 @@ export default function AdminOperationsView() {
             onResolveAlert={handleResolveAlert}
             onLocateIncident={handleLocateIncident}
             onDispatchTeam={handleDispatchTeam}
+            onDispatchNearest={handleDispatchNearest}
             onUpdateTeamStatus={handleUpdateTeamStatus}
             onCollapse={() => setRightOpen(false)}
           />
