@@ -3,13 +3,18 @@
 import { useState } from "react";
 import {
   AlertTriangle,
+  Battery,
   Bell,
   Check,
   CheckCircle2,
+  Compass,
+  FastForward,
   LocateFixed,
   Navigation,
   PanelRightClose,
   Plane,
+  Play,
+  RotateCcw,
   Sliders,
   Users,
   Wind,
@@ -20,10 +25,12 @@ import GlassSelect from "@/components/shared/GlassSelect";
 import type {
   AlertLog,
   AlertStats,
+  DecisionLog,
   EmergencyTeam,
   Incident,
   MissionPlanPreview,
   UavDepot,
+  UavMission,
 } from "@/types/oew";
 
 interface OperationsDrawerProps {
@@ -33,11 +40,19 @@ interface OperationsDrawerProps {
   selectedDepotId: string;
   onSelectDepotId: (id: string) => void;
   planPreview: MissionPlanPreview | null;
+  activeMission: UavMission | null;
+  missionsForIncident: UavMission[];
+  decisions: DecisionLog[];
   alerts: AlertLog[];
   alertStats: AlertStats | null;
   teams: EmergencyTeam[];
   busy: boolean;
   onPreviewPlan: () => void;
+  onLaunchSimulation: () => Promise<void>;
+  onStartMission: (missionId: number) => Promise<void>;
+  onTickMission: (missionId: number, simSeconds?: number) => Promise<void>;
+  onAbortMission: (missionId: number) => Promise<void>;
+  onSelectMission: (missionId: number) => void;
   onInjectEvent: (payload: Record<string, unknown>) => Promise<void>;
   onAcknowledgeAlert: (alertId: number) => Promise<void>;
   onResolveAlert: (alertId: number) => Promise<void>;
@@ -64,11 +79,19 @@ export default function OperationsDrawer({
   selectedDepotId,
   onSelectDepotId,
   planPreview,
+  activeMission,
+  missionsForIncident,
+  decisions,
   alerts,
   alertStats,
   teams,
   busy,
   onPreviewPlan,
+  onLaunchSimulation,
+  onStartMission,
+  onTickMission,
+  onAbortMission,
+  onSelectMission,
   onInjectEvent,
   onAcknowledgeAlert,
   onResolveAlert,
@@ -192,11 +215,11 @@ export default function OperationsDrawer({
       </div>
 
       <div className="flex-1 overflow-y-auto oew-no-scrollbar">
-        {/* Tab 1: UAV Flight Possibility Only */}
+        {/* Tab 1: UAV Flight Planning & Live Simulation */}
         {tab === "uav" && (
           <div className="p-4 space-y-3 text-xs">
-          <div className="oew-glass-sub rounded-xl px-3 py-2 text-[11px] text-slate-600 dark:text-slate-300">
-            UAV FLIGHT FEASIBILITY — Checks wind limits, flight range, and mandatory RTB reserve.
+          <div className="oew-glass-sub rounded-xl px-3 py-2 text-[11px] text-slate-600 dark:text-slate-300 flex items-center justify-between gap-2">
+            <span>UAV RECON (SIMULATED) — Wind triangle, RTB reserve &amp; live telemetry.</span>
           </div>
 
           <div className="space-y-1.5">
@@ -243,16 +266,26 @@ export default function OperationsDrawer({
             </div>
           )}
 
-          <button
-            type="button"
-            disabled={!selectedIncident || !selectedDepotId || busy}
-            onClick={onPreviewPlan}
-            className="w-full px-3 py-2 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-950 hover:opacity-90 disabled:opacity-40 font-semibold flex items-center justify-center gap-1.5"
-          >
-            <Navigation className="w-3.5 h-3.5" /> Check Flight Possibility
-          </button>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={!selectedIncident || !selectedDepotId || busy}
+              onClick={onPreviewPlan}
+              className="px-2.5 py-2 rounded-xl oew-glass-sub hover:bg-white/80 dark:hover:bg-white/15 disabled:opacity-40 font-semibold flex items-center justify-center gap-1.5"
+            >
+              <Navigation className="w-3.5 h-3.5" /> Check Plan
+            </button>
+            <button
+              type="button"
+              disabled={!selectedIncident || !selectedDepotId || busy}
+              onClick={() => void onLaunchSimulation()}
+              className="px-2.5 py-2 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-950 hover:opacity-90 disabled:opacity-40 font-semibold flex items-center justify-center gap-1.5"
+            >
+              <Play className="w-3.5 h-3.5" /> Launch Flight
+            </button>
+          </div>
 
-          {planPreview ? (
+          {planPreview && (
             <div
               className={`p-3 rounded-xl border space-y-2 ${
                 planPreview.feasible
@@ -285,37 +318,234 @@ export default function OperationsDrawer({
               </div>
 
               {planPreview.feasible && (
-                <div className="grid grid-cols-2 gap-2 pt-1 border-t border-emerald-500/20 text-[11px]">
-                  <div>
-                    <div className="text-[10px] text-slate-500 dark:text-slate-400">
-                      Est. Flight Distance
+                <>
+                  <div className="grid grid-cols-3 gap-2 pt-1 border-t border-emerald-500/20 text-[11px]">
+                    <div>
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                        Distance
+                      </div>
+                      <div className="font-semibold text-slate-900 dark:text-white">
+                        {planPreview.planned_distance_km.toFixed(1)} km
+                      </div>
                     </div>
-                    <div className="font-semibold text-slate-900 dark:text-white">
-                      {planPreview.planned_distance_km.toFixed(1)} km
+                    <div>
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                        Duration
+                      </div>
+                      <div className="font-semibold text-slate-900 dark:text-white">
+                        {planPreview.planned_duration_min.toFixed(1)} min
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                        Coverage
+                      </div>
+                      <div className="font-semibold text-slate-900 dark:text-white">
+                        {planPreview.planned_coverage_pct.toFixed(0)}%
+                      </div>
                     </div>
                   </div>
-                  <div>
-                    <div className="text-[10px] text-slate-500 dark:text-slate-400">
-                      Est. Flight Duration
-                    </div>
-                    <div className="font-semibold text-slate-900 dark:text-white">
-                      {planPreview.planned_duration_min.toFixed(1)} min
-                    </div>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void onLaunchSimulation()}
+                    className="w-full py-1.5 rounded-xl bg-emerald-600 text-white hover:bg-emerald-500 disabled:opacity-40 font-semibold flex items-center justify-center gap-1.5"
+                  >
+                    <Play className="w-3.5 h-3.5" /> Start Simulated Mission
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+
+          {missionsForIncident.length > 1 && (
+            <div className="space-y-1">
+              <label className="block text-[10px] text-slate-500 dark:text-slate-400">
+                Mission History ({missionsForIncident.length})
+              </label>
+              <GlassSelect
+                value={activeMission ? String(activeMission.id) : ""}
+                onChange={(val) => onSelectMission(Number(val))}
+                aria-label="Select UAV Mission"
+                className="w-full rounded-xl"
+                options={missionsForIncident.map((m) => ({
+                  value: String(m.id),
+                  label: `${m.mission_code} — ${m.status} (${m.current_battery_pct.toFixed(0)}%)`,
+                }))}
+              />
+            </div>
+          )}
+
+          {activeMission ? (
+            <div className="oew-glass-sub rounded-xl p-3 space-y-2.5 border border-sky-500/30">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <div className="font-bold text-slate-900 dark:text-white">
+                    {activeMission.mission_code}
                   </div>
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                    {activeMission.depot_code} &bull; {activeMission.coverage_type} ({activeMission.waypoints.length} wps)
+                  </div>
+                </div>
+                <div className="flex items-center gap-1">
+                  <span className="px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-sky-500/15 text-sky-700 dark:text-sky-300">
+                    SIMULATED
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      activeMission.status === "ACTIVE"
+                        ? "bg-emerald-600 text-white"
+                        : activeMission.status === "RETURNING"
+                          ? "bg-amber-600 text-white"
+                          : activeMission.status === "NO_GO" || activeMission.status === "GROUNDED"
+                            ? "bg-red-600 text-white"
+                            : "bg-slate-900 text-white dark:bg-white dark:text-slate-950"
+                    }`}
+                  >
+                    {activeMission.status}
+                  </span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+                <div className="rounded-lg bg-white/50 dark:bg-black/25 px-2 py-1.5">
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400">Phase</div>
+                  <div className="font-semibold">{activeMission.current_phase}</div>
+                </div>
+                <div className="rounded-lg bg-white/50 dark:bg-black/25 px-2 py-1.5">
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                    <Battery className="w-3 h-3" /> Battery
+                  </div>
+                  <div
+                    className={`font-semibold ${
+                      activeMission.current_battery_pct <= 28
+                        ? "text-amber-600 dark:text-amber-300"
+                        : "text-emerald-700 dark:text-emerald-300"
+                    }`}
+                  >
+                    {activeMission.current_battery_pct.toFixed(1)}%
+                  </div>
+                </div>
+                <div className="rounded-lg bg-white/50 dark:bg-black/25 px-2 py-1.5">
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                    <Compass className="w-3 h-3" /> Speed / Hdg
+                  </div>
+                  <div className="font-semibold">
+                    {activeMission.current_ground_speed_kmh.toFixed(1)} km/h &bull;{" "}
+                    {activeMission.current_heading_deg.toFixed(0)}°
+                  </div>
+                </div>
+                <div className="rounded-lg bg-white/50 dark:bg-black/25 px-2 py-1.5">
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                    Scan Coverage
+                  </div>
+                  <div className="font-semibold">
+                    {activeMission.achieved_coverage_pct.toFixed(0)}% /{" "}
+                    {activeMission.planned_coverage_pct.toFixed(0)}%
+                  </div>
+                </div>
+              </div>
+
+              <div className="text-[10px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
+                <span>
+                  Wind: {activeMission.wind_speed_kmh.toFixed(1)} km/h (Head{" "}
+                  {activeMission.headwind_kmh.toFixed(1)} / Cross{" "}
+                  {activeMission.crosswind_kmh.toFixed(1)})
+                </span>
+                <span>
+                  WP {Math.min(activeMission.current_waypoint_idx, activeMission.waypoints.length)}/
+                  {activeMission.waypoints.length}
+                </span>
+              </div>
+
+              {activeMission.status === "PLANNED" && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void onStartMission(activeMission.id)}
+                  className="w-full py-1.5 rounded-xl bg-emerald-600 text-white hover:bg-emerald-500 disabled:opacity-40 font-semibold flex items-center justify-center gap-1.5"
+                >
+                  <Play className="w-3.5 h-3.5" /> Start Simulation
+                </button>
+              )}
+
+              {(activeMission.status === "ACTIVE" || activeMission.status === "RETURNING") && (
+                <div className="space-y-1.5">
+                  <div className="text-[10px] text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5 font-medium">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                    Live telemetry advancing every 2s (60x sim speed)
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void onTickMission(activeMission.id, 120)}
+                      className="py-1.5 px-2 rounded-xl bg-sky-600 text-white hover:bg-sky-500 disabled:opacity-40 font-semibold flex items-center justify-center gap-1"
+                    >
+                      <FastForward className="w-3.5 h-3.5" /> Step +2m
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void onAbortMission(activeMission.id)}
+                      className="py-1.5 px-2 rounded-xl bg-red-600 text-white hover:bg-red-500 disabled:opacity-40 font-semibold flex items-center justify-center gap-1"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" /> Abort / RTB
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {activeMission.reasons.length > 0 && (
+                <div className="text-[10px] text-slate-600 dark:text-slate-300 border-t border-slate-200/70 dark:border-white/10 pt-1.5">
+                  {activeMission.reasons.join(" ")}
                 </div>
               )}
             </div>
           ) : (
             <div className="oew-glass-sub rounded-xl p-3 text-[11px] text-slate-500 dark:text-slate-400">
               Select a launch depot and click{" "}
-              <strong className="text-slate-700 dark:text-slate-200">
-                Check Flight Possibility
-              </strong>{" "}
-              to verify whether a UAV flight can exist under current conditions.
+              <strong className="text-slate-700 dark:text-slate-200">Check Plan</strong> or{" "}
+              <strong className="text-slate-700 dark:text-slate-200">Launch Flight</strong> to
+              simulate wind-corrected UAV reconnaissance.
+            </div>
+          )}
+
+          {decisions.length > 0 && (
+            <div className="space-y-1.5 pt-1">
+              <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                UAV Decision Log
+              </div>
+              <div className="space-y-1.5 max-h-40 overflow-y-auto oew-no-scrollbar">
+                {decisions.slice(0, 6).map((d) => (
+                  <div
+                    key={d.id}
+                    className="oew-glass-sub rounded-lg px-2.5 py-1.5 text-[10px] space-y-0.5"
+                  >
+                    <div className="flex items-center justify-between font-bold">
+                      <span
+                        className={
+                          d.decision === "ABORT_AND_RETURN" ||
+                          d.decision === "GROUND" ||
+                          d.decision === "NO_GO"
+                            ? "text-red-600 dark:text-red-300"
+                            : d.decision === "REROUTE"
+                              ? "text-amber-600 dark:text-amber-300"
+                              : "text-emerald-700 dark:text-emerald-300"
+                        }
+                      >
+                        {d.decision}
+                      </span>
+                      <span className="text-slate-400 font-normal">#{d.id}</span>
+                    </div>
+                    <div className="text-slate-600 dark:text-slate-300">{d.reason}</div>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
         </div>
-      )}
+        )}
 
       {/* Tab 2: Smart Alerts */}
       {tab === "alerts" && (

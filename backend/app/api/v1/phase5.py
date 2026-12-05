@@ -8,11 +8,11 @@ from collections.abc import AsyncGenerator
 from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import StreamingResponse
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import get_settings
 from app.core.security import authenticate_ws_token, require_roles
-from app.db.session import SessionLocal, get_db
+from app.db.session import get_db
 from app.engines.alerts import emit_operational_alert
 from app.engines.uav import (
     abort_mission,
@@ -235,10 +235,11 @@ async def stream_uav_telemetry_sse(
     if authenticate_ws_token(request, db, ("ADMIN",)) is None:  # type: ignore[arg-type]
         raise HTTPException(status_code=401, detail="Admin token required")
     cfg = get_settings()
+    sse_session_factory = sessionmaker(autocommit=False, autoflush=False, bind=db.get_bind())
 
     async def _gen() -> AsyncGenerator[str, None]:
         for _ in range(120):
-            with SessionLocal() as sdb:
+            with sse_session_factory() as sdb:
                 m = sdb.get(UavMission, mission_id)
                 if m is None:
                     yield 'event: error\ndata: {"detail": "Mission not found"}\n\n'
@@ -259,25 +260,27 @@ async def stream_uav_telemetry_sse(
 
 
 @ws_router.websocket("/uav/missions/{mission_id}/ws")
-async def uav_telemetry_ws(websocket: WebSocket, mission_id: int) -> None:
-    with SessionLocal() as db:
-        auth_user = authenticate_ws_token(websocket, db, ("ADMIN",))
+async def uav_telemetry_ws(
+    websocket: WebSocket, mission_id: int, db: Session = Depends(get_db)
+) -> None:
+    auth_user = authenticate_ws_token(websocket, db, ("ADMIN",))
     if auth_user is None:
         await websocket.close(code=1008)
         return
+    loop_session_factory = sessionmaker(autocommit=False, autoflush=False, bind=db.get_bind())
     await websocket.accept()
     cfg = get_settings()
     try:
         while True:
-            with SessionLocal() as db:
-                m = db.get(UavMission, mission_id)
+            with loop_session_factory() as loop_db:
+                m = loop_db.get(UavMission, mission_id)
                 if m is None:
                     await websocket.send_json({"error": "Mission not found"})
                     await websocket.close()
                     return
                 if m.status in ("ACTIVE", "RETURNING"):
                     m = step_mission(
-                        db,
+                        loop_db,
                         m,
                         sim_seconds=cfg.UAV_SIM_TICK_SECONDS * cfg.UAV_SIM_TIME_MULTIPLIER,
                     )
