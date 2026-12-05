@@ -57,8 +57,8 @@ body {
 .oew-glass-card {
   background: var(--oew-glass);
   border: 1px solid var(--oew-border);
-  backdrop-filter: blur(24px) saturate(145%);
   -webkit-backdrop-filter: blur(24px) saturate(145%);
+  backdrop-filter: blur(24px) saturate(145%);
   box-shadow: 0 20px 52px rgba(15, 23, 42, 0.12);
 }
 
@@ -69,15 +69,15 @@ body {
 .oew-glass-sub {
   background: var(--oew-glass-subtle);
   border: 1px solid var(--oew-border);
-  backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
 }
 
 .oew-glass-pill {
   background: rgba(255, 255, 255, 0.65);
   border: 1px solid var(--oew-border);
-  backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
   box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
   transition: background-color 150ms ease, transform 150ms ease;
 }
@@ -99,8 +99,8 @@ body {
   background: var(--oew-popover);
   border: 1px solid var(--oew-popover-border);
   color: var(--oew-ink);
-  backdrop-filter: blur(26px) saturate(160%);
   -webkit-backdrop-filter: blur(26px) saturate(160%);
+  backdrop-filter: blur(26px) saturate(160%);
   box-shadow: 0 20px 50px rgba(15, 23, 42, 0.18);
 }
 
@@ -111,8 +111,8 @@ body {
 .oew-glass-input {
   background: rgba(255, 255, 255, 0.74);
   border: 1px solid rgba(148, 163, 184, 0.35);
-  backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
 }
 
 .dark .oew-glass-input {
@@ -151,8 +151,8 @@ select optgroup {
   background: var(--oew-popover) !important;
   color: var(--oew-ink) !important;
   border: 1px solid var(--oew-popover-border);
-  backdrop-filter: blur(20px) saturate(150%);
   -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
   box-shadow: 0 18px 42px rgba(15, 23, 42, 0.24) !important;
 }
 
@@ -174,8 +174,8 @@ select optgroup {
   color: var(--oew-ink) !important;
   border: 1px solid var(--oew-popover-border) !important;
   border-radius: 10px !important;
-  backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25) !important;
 }
 
@@ -199,7 +199,12 @@ select optgroup {
 
 .oew-no-scrollbar {
   -ms-overflow-style: none;
-  scrollbar-width: none;
+}
+
+@supports (scrollbar-width: none) {
+  .oew-no-scrollbar {
+    scrollbar-width: none;
+  }
 }
 
 .oew-no-scrollbar::-webkit-scrollbar {
