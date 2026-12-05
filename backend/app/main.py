@@ -20,6 +20,26 @@ def _ensure_safe_startup_state() -> None:
             cols = {c["name"] for c in insp.get_columns("field_reports")}
             if "title" not in cols:
                 db.execute(text("ALTER TABLE field_reports ADD COLUMN title VARCHAR(255)"))
+        if insp.has_table("users"):
+            user_cols = {c["name"] for c in insp.get_columns("users")}
+            if "preferred_language" not in user_cols:
+                db.execute(text("ALTER TABLE users ADD COLUMN preferred_language VARCHAR(16)"))
+        if insp.has_table("citizen_reports"):
+            cr_cols = {c["name"] for c in insp.get_columns("citizen_reports")}
+            add_cr = {
+                "region": "VARCHAR(128)",
+                "location_label": "VARCHAR(255)",
+                "observed_at": "DATETIME",
+                "contact_info": "VARCHAR(128)",
+                "attachment_name": "VARCHAR(255)",
+                "attachment_data": "TEXT",
+                "reviewed_at": "DATETIME",
+                "updated_at": "DATETIME",
+                "review_history": "JSON",
+            }
+            for col_name, col_type in add_cr.items():
+                if col_name not in cr_cols:
+                    db.execute(text(f"ALTER TABLE citizen_reports ADD COLUMN {col_name} {col_type}"))
         if insp.has_table("emergency_teams"):
             db.execute(
                 text(

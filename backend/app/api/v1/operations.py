@@ -710,7 +710,10 @@ def list_notifications(
     rows = (
         db.execute(
             select(Notification)
-            .where((Notification.user_id == user.id) | (Notification.target_role == user.role))
+            .where(
+                (Notification.user_id == user.id)
+                | (Notification.user_id.is_(None) & (Notification.target_role == user.role))
+            )
             .order_by(Notification.id.desc())
             .limit(100)
         )
@@ -742,7 +745,10 @@ def mark_notification_read(
     n = db.get(Notification, notification_id)
     if n is None:
         raise HTTPException(status_code=404, detail="Notification not found")
-    if n.user_id is not None and n.user_id != user.id and n.target_role != user.role:
+    if n.user_id is not None:
+        if n.user_id != user.id:
+            raise HTTPException(status_code=403, detail="Unauthorized for notification")
+    elif n.target_role != user.role:
         raise HTTPException(status_code=403, detail="Unauthorized for notification")
     n.is_read = True
     db.commit()
@@ -768,7 +774,10 @@ def mark_all_notifications_read(
     rows = (
         db.execute(
             select(Notification).where(
-                ((Notification.user_id == user.id) | (Notification.target_role == user.role)),
+                (
+                    (Notification.user_id == user.id)
+                    | (Notification.user_id.is_(None) & (Notification.target_role == user.role))
+                ),
                 Notification.is_read.is_(False),
             )
         )

@@ -40,6 +40,7 @@ def user_to_out(db: Session, user: User) -> UserOut:
         is_active=bool(user.is_active),
         assigned_region=user.assigned_region,
         preferred_region=user.preferred_region,
+        preferred_language=user.preferred_language or "en",
         phone=user.phone,
         team_id=team.id if team else None,
         team_code=team.team_code if team else None,
@@ -155,6 +156,8 @@ def update_me(
         user.full_name = req.full_name.strip()
     if req.preferred_region is not None:
         user.preferred_region = req.preferred_region
+    if req.preferred_language is not None:
+        user.preferred_language = req.preferred_language
     if req.phone is not None:
         user.phone = req.phone
     record_audit_log(

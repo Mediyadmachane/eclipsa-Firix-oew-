@@ -25,6 +25,7 @@ import type {
   Incident,
   IncidentSnapshot,
   PublicDangerZone,
+  PublicIncidentItem,
   SpreadHorizon,
   ThermalDetection,
   Threat,
@@ -65,6 +66,10 @@ interface RadarMapProps {
   hideUav?: boolean;
   publicMode?: boolean;
   publicZones?: PublicDangerZone[];
+  publicIncidents?: PublicIncidentItem[];
+  selectedPublicIncident?: PublicIncidentItem | null;
+  onSelectPublicIncident?: (inc: PublicIncidentItem) => void;
+  publicFocusTarget?: [number, number] | null;
   deviceCircle?: { lat: number; lon: number; radius_km: number } | null;
   searchCircle?: { label: string; lat: number; lon: number; radius_km: number } | null;
   liveWind?: {
@@ -233,6 +238,10 @@ export default function RadarMap({
   hideUav = false,
   publicMode = false,
   publicZones = [],
+  publicIncidents = [],
+  selectedPublicIncident = null,
+  onSelectPublicIncident,
+  publicFocusTarget = null,
   deviceCircle = null,
   searchCircle = null,
   liveWind = null,
@@ -261,9 +270,16 @@ export default function RadarMap({
     }
   };
   const flyTarget: [number, number] | null = useMemo(() => {
+    if (publicMode) {
+      if (publicFocusTarget) return publicFocusTarget;
+      if (selectedPublicIncident) {
+        return [selectedPublicIncident.centroid_lat, selectedPublicIncident.centroid_lon];
+      }
+      return null;
+    }
     if (!selectedIncident) return null;
     return [selectedIncident.centroid_lat, selectedIncident.centroid_lon];
-  }, [selectedIncident]);
+  }, [publicMode, publicFocusTarget, selectedPublicIncident, selectedIncident]);
 
   const visibleDetections = useMemo(() => {
     if (!playbackCutoffMs) return detections;
@@ -396,41 +412,117 @@ export default function RadarMap({
         />
       )}
 
-      {/* Public Device & Search Area Cookie Radius Circles */}
+      {/* Public Saved Location & Monitored Region Radius Circles */}
       {publicMode && deviceCircle && (
-        <Circle
-          center={[deviceCircle.lat, deviceCircle.lon]}
-          radius={deviceCircle.radius_km * 1000}
-          pathOptions={{
-            color: "#38bdf8",
-            weight: 2,
-            dashArray: "6 4",
-            fillColor: "#38bdf8",
-            fillOpacity: 0.1,
-          }}
-        >
-          <Tooltip sticky>
-            Device Alert Zone ({deviceCircle.radius_km} km radius)
-          </Tooltip>
-        </Circle>
+        <>
+          <Circle
+            center={[deviceCircle.lat, deviceCircle.lon]}
+            radius={deviceCircle.radius_km * 1000}
+            pathOptions={{
+              color: "#38bdf8",
+              weight: 2,
+              dashArray: "6 4",
+              fillColor: "#38bdf8",
+              fillOpacity: 0.08,
+            }}
+          >
+            <Tooltip sticky>
+              My Saved Location Monitoring Zone ({deviceCircle.radius_km} km — Not a wildfire boundary)
+            </Tooltip>
+          </Circle>
+          <CircleMarker
+            center={[deviceCircle.lat, deviceCircle.lon]}
+            radius={5}
+            pathOptions={{
+              color: "#0284c7",
+              fillColor: "#38bdf8",
+              fillOpacity: 0.95,
+              weight: 2,
+            }}
+          >
+            <Tooltip>My Saved Location</Tooltip>
+          </CircleMarker>
+        </>
       )}
       {publicMode && searchCircle && (
         <Circle
           center={[searchCircle.lat, searchCircle.lon]}
           radius={searchCircle.radius_km * 1000}
           pathOptions={{
-            color: "#f59e0b",
+            color: "#a855f7",
             weight: 2,
-            dashArray: "4 4",
-            fillColor: "#f59e0b",
-            fillOpacity: 0.1,
+            dashArray: "8 6",
+            fillColor: "#a855f7",
+            fillOpacity: 0.06,
           }}
         >
           <Tooltip sticky>
-            Watched Search Area: {searchCircle.label || "Custom"} ({searchCircle.radius_km} km)
+            Monitored Region: {searchCircle.label || "Selected Region"} ({searchCircle.radius_km} km — Monitoring radius, not a fire zone)
           </Tooltip>
         </Circle>
       )}
+
+      {/* Publicly Approved Wildfire Incidents (Safe Generalized View) */}
+      {publicMode &&
+        publicIncidents.map((pInc) => {
+          const isSel = selectedPublicIncident?.id === pInc.id;
+          return (
+            <span key={`pub-inc-${pInc.id}`}>
+              {pInc.geometry && (
+                <GeoJSON
+                  key={`pub-inc-poly-${pInc.id}-${isSel ? "sel" : "idle"}`}
+                  data={pInc.geometry as unknown as GeoJSON.GeoJsonObject}
+                  style={{
+                    color: isSel ? "#fb7185" : "#ea580c",
+                    weight: isSel ? 3 : 2,
+                    dashArray: pInc.boundary_status === "verified" ? undefined : "4 4",
+                    fillColor: "#f97316",
+                    fillOpacity: isSel ? 0.34 : 0.2,
+                  }}
+                  eventHandlers={{
+                    click: () => onSelectPublicIncident?.(pInc),
+                  }}
+                >
+                  <Tooltip sticky>
+                    <div className="text-xs">
+                      <div className="font-bold">
+                        {pInc.reference} — {pInc.name}
+                      </div>
+                      <div>
+                        Region: {pInc.region} • {pInc.classification}
+                      </div>
+                      <div>
+                        Severity: {pInc.severity} • Status: {pInc.status}
+                      </div>
+                      <div className="text-[10px] opacity-80">
+                        {pInc.boundary_status === "verified"
+                          ? "Verified perimeter"
+                          : "Estimated footprint (not confirmed burned area)"}
+                      </div>
+                    </div>
+                  </Tooltip>
+                </GeoJSON>
+              )}
+              <CircleMarker
+                center={[pInc.centroid_lat, pInc.centroid_lon]}
+                radius={isSel ? 8 : 6}
+                pathOptions={{
+                  color: "#ffffff",
+                  fillColor: pInc.severity === "CRITICAL" ? "#dc2626" : "#ea580c",
+                  fillOpacity: 0.95,
+                  weight: isSel ? 2.5 : 1.5,
+                }}
+                eventHandlers={{
+                  click: () => onSelectPublicIncident?.(pInc),
+                }}
+              >
+                <Tooltip>
+                  {pInc.reference} ({pInc.region}) — Click for incident summary
+                </Tooltip>
+              </CircleMarker>
+            </span>
+          );
+        })}
 
       {/* Live Wind Flow Vector (Admin & Team Hazard Context) */}
       {!publicMode && liveWind && windVectorLatLngs.length === 2 && (
@@ -803,7 +895,27 @@ export default function RadarMap({
               {legendOpen ? "Hide" : "Show"}
             </button>
           </div>
-          {legendOpen && (
+          {legendOpen && publicMode && (
+            <div className="mt-1.5 space-y-1 text-[10px]">
+              <div className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-orange-600 border border-white shrink-0" />
+                <span>Published Wildfire Incident</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-sm border border-red-500 bg-red-500/30 shrink-0" />
+                <span>Published Danger Zone</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full border border-dashed border-purple-500 bg-purple-500/15 shrink-0" />
+                <span>Monitored Region (not fire zone)</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full border border-dashed border-sky-400 bg-sky-400/20 shrink-0" />
+                <span>Optional Saved Location</span>
+              </div>
+            </div>
+          )}
+          {legendOpen && !publicMode && (
             <div className="mt-1.5 space-y-1 text-[10px]">
               <div className="flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-sm border border-dashed border-orange-500 bg-orange-500/25 shrink-0" />

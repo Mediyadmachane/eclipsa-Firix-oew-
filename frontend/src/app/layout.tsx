@@ -9,6 +9,13 @@ export const metadata: Metadata = {
   description:
     "Space-to-ground wildfire hazard radar and simulated UAV reconnaissance platform for Algeria & Mediterranean.",
   manifest: "/manifest.json",
+  icons: {
+    icon: [
+      { url: "/logo-light.png", media: "(prefers-color-scheme: light)" },
+      { url: "/logo-dark.png", media: "(prefers-color-scheme: dark)" },
+    ],
+    apple: "/logo-light.png",
+  },
 };
 
 export default function RootLayout({

@@ -309,6 +309,7 @@ export interface UserProfile {
   is_active: boolean;
   assigned_region: string | null;
   preferred_region: string | null;
+  preferred_language?: string | null;
   phone: string | null;
   team_id: number | null;
   team_code: string | null;
@@ -421,6 +422,8 @@ export interface PublicWarningItem {
   safety_instructions: string;
   danger_geometry: GeoJsonGeometry | null;
   status: string;
+  effective_status?: string;
+  publishing_authority?: string;
   published_at: string | null;
   expires_at: string | null;
   updated_at: string;
@@ -464,15 +467,76 @@ export interface PublicMatchedAlertsResponse {
   search_area_alerts: MatchedPublicWarning[];
 }
 
+export interface CitizenReportHistoryEntry {
+  status: string;
+  timestamp: string;
+  note?: string | null;
+}
+
 export interface PublicCitizenReportItem {
   id: number;
+  reference?: string;
   category: string;
   note: string | null;
+  region?: string | null;
+  location_label?: string | null;
+  observed_at?: string | null;
+  contact_info?: string | null;
+  attachment_name?: string | null;
+  attachment_data?: string | null;
   reporter_lat: number | null;
   reporter_lon: number | null;
   review_status: string;
   admin_feedback: string | null;
+  reviewed_at?: string | null;
+  updated_at?: string | null;
+  related_incident_ref?: string | null;
+  review_history?: CitizenReportHistoryEntry[];
   created_at: string;
+}
+
+export interface PublicAssociatedWarning {
+  id: number;
+  title: string;
+  severity: string;
+  safety_instructions: string;
+  published_at: string | null;
+}
+
+export interface PublicIncidentItem {
+  id: number;
+  reference: string;
+  name: string;
+  region: string;
+  classification: string;
+  severity: string;
+  status: string;
+  estimated_area_km2: number | null;
+  boundary_status: "estimated" | "verified" | string;
+  geometry: GeoJsonGeometry | null;
+  centroid_lat: number;
+  centroid_lon: number;
+  first_published_at: string;
+  latest_updated_at: string;
+  public_response_summary: string | null;
+  associated_warnings: PublicAssociatedWarning[];
+  safety_instructions: string[];
+}
+
+export interface RegionalActivityPoint {
+  date: string;
+  confirmed_incidents: number;
+}
+
+export interface PublicDashboardSummary {
+  selected_region: string | null;
+  published_incidents_count: number;
+  active_warnings_count: number;
+  my_reports_total: number;
+  my_reports_pending: number;
+  latest_updated_at: string | null;
+  available_regions: string[];
+  regional_activity: RegionalActivityPoint[];
 }
 
 export interface NotificationItem {

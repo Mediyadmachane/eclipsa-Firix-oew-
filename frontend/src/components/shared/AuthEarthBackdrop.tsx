@@ -2,44 +2,18 @@
 
 export function BrandCrest({ className = "w-11 h-11" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
-      {/* Tilted orbital ellipse */}
-      <ellipse
-        cx="32"
-        cy="34"
-        rx="24"
-        ry="9"
-        transform="rotate(-18 32 34)"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeOpacity="0.85"
+    <>
+      <img
+        src="/logo-light.png"
+        alt="ECLIPSA OEW Logo"
+        className={`block dark:hidden object-contain select-none ${className}`}
       />
-      {/* Orbiting satellite icons */}
-      <g transform="translate(49 20) rotate(25)" stroke="currentColor" strokeWidth="1.5">
-        <rect x="-2.5" y="-2.5" width="5" height="5" rx="1" fill="currentColor" />
-        <line x1="-8" y1="0" x2="-3" y2="0" />
-        <line x1="3" y1="0" x2="8" y2="0" />
-      </g>
-      <g transform="translate(13 43) rotate(25)" stroke="currentColor" strokeWidth="1.5">
-        <rect x="-2" y="-2" width="4" height="4" rx="0.8" fill="currentColor" />
-        <line x1="-6" y1="0" x2="-2.5" y2="0" />
-        <line x1="2.5" y1="0" x2="6" y2="0" />
-      </g>
-      {/* Globe silhouette + Flame core */}
-      <circle
-        cx="32"
-        cy="34"
-        r="15"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        fill="currentColor"
-        fillOpacity="0.08"
+      <img
+        src="/logo-dark.png"
+        alt="ECLIPSA OEW Logo"
+        className={`hidden dark:block object-contain select-none ${className}`}
       />
-      <path
-        d="M32.8 21.5c.8 4.4-2.1 6.7-3.4 8.7-1.1 1.7-.7 3.7.7 4.7-.9-2.2.8-3.9 2.3-5.2 2.4 2.1 4.1 5 3.6 8.3-.5 3.2-3.2 5.5-6.4 5.5-3.9 0-6.8-3-6.6-7.1.2-3.5 2.5-6.3 5-8.9 1.9-1.9 3.6-3.7 4.8-6z"
-        fill="currentColor"
-      />
-    </svg>
+    </>
   );
 }
 

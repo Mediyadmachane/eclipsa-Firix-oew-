@@ -1,14 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import {
   Activity,
   AlertTriangle,
   Bell,
   BellRing,
+  BookOpen,
+  CheckCheck,
   ClipboardCheck,
+  FileCheck2,
   FileText,
   Flame,
   LayoutDashboard,
@@ -59,6 +62,8 @@ const TEAM_NAV: NavItem[] = [
 const CITIZEN_NAV: NavItem[] = [
   { href: "/user/map", label: "Public Safety Portal", icon: ShieldCheck },
   { href: "/user/alerts", label: "Location & Area Alerts", icon: BellRing },
+  { href: "/user/reports", label: "My Reports", icon: FileCheck2 },
+  { href: "/user/safety", label: "Safety & Prevention", icon: BookOpen },
 ];
 
 function navForRole(role: UserRole | string | undefined): NavItem[] {
@@ -97,6 +102,7 @@ export default function AppShell({
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const pathname = usePathname();
+  const router = useRouter();
   const [navOpen, setNavOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -126,6 +132,9 @@ export default function AppShell({
       const title = String(evt.payload.title || "Wildfire Public Warning");
       const area = String(evt.payload.area_summary || "Active Warning Area");
       triggerBrowserNotification(`OEW Alert: ${title}`, area);
+    } else if (evt.type === "CITIZEN_REPORT_REVIEWED") {
+      const st = String(evt.payload.review_status || "Updated");
+      triggerBrowserNotification("Report Status Updated", `Your report status is now ${st}`);
     } else if (evt.type === "INTERVENTION_ASSIGNED") {
       const code = String(evt.payload.incident_code || "");
       triggerBrowserNotification("New Emergency Dispatch", `Assigned to ${code}`);
@@ -135,10 +144,29 @@ export default function AppShell({
   const unreadCount = notifications.filter((n) => !n.is_read).length;
   const items = navForRole(user?.role);
 
-  const handleMarkRead = async (id: number) => {
+  const handleMarkRead = async (n: NotificationItem) => {
+    if (!n.is_read) {
+      try {
+        const updated = await oewApi.markNotificationRead(n.id);
+        setNotifications((prev) => prev.map((x) => (x.id === n.id ? updated : x)));
+      } catch {
+        // ignore
+      }
+    }
+    if (user?.role === "CITIZEN") {
+      setNotifOpen(false);
+      if (n.category === "REPORT_REVIEW") {
+        router.push("/user/reports");
+      } else if (n.category.startsWith("PUBLIC_WARNING")) {
+        router.push("/user/alerts");
+      }
+    }
+  };
+
+  const handleMarkAllRead = async () => {
     try {
-      const updated = await oewApi.markNotificationRead(id);
-      setNotifications((prev) => prev.map((x) => (x.id === id ? updated : x)));
+      await oewApi.markAllNotificationsRead();
+      setNotifications((prev) => prev.map((x) => ({ ...x, is_read: true })));
     } catch {
       // ignore
     }
@@ -226,12 +254,23 @@ export default function AppShell({
                   <div className="absolute right-0 top-12 w-80 oew-glass-popover rounded-2xl p-3 space-y-2 z-50 max-h-96 overflow-y-auto oew-no-scrollbar">
                     <div className="flex items-center justify-between text-xs font-bold text-slate-900 dark:text-white border-b border-slate-200 dark:border-white/10 pb-2">
                       <span>Notifications ({unreadCount} unread)</span>
-                      <button
-                        onClick={() => setNotifOpen(false)}
-                        className="text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                      >
-                        ✕
-                      </button>
+                      <div className="flex items-center gap-2">
+                        {unreadCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => void handleMarkAllRead()}
+                            className="inline-flex items-center gap-1 text-[10px] font-medium text-sky-600 dark:text-sky-400 hover:underline"
+                          >
+                            <CheckCheck className="h-3 w-3" /> Mark all
+                          </button>
+                        )}
+                        <button
+                          onClick={() => setNotifOpen(false)}
+                          className="text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                        >
+                          ✕
+                        </button>
+                      </div>
                     </div>
                     {notifications.length === 0 ? (
                       <div className="text-xs text-slate-500 dark:text-slate-400 py-3">
@@ -241,7 +280,7 @@ export default function AppShell({
                       notifications.map((n) => (
                         <div
                           key={n.id}
-                          onClick={() => !n.is_read && void handleMarkRead(n.id)}
+                          onClick={() => void handleMarkRead(n)}
                           className={`p-2 rounded-xl border text-[11px] cursor-pointer ${
                             n.is_read
                               ? "bg-slate-50/70 border-slate-200 text-slate-500 dark:bg-white/5 dark:border-white/10 dark:text-slate-400"
@@ -366,12 +405,23 @@ export default function AppShell({
               <div className="absolute right-0 mt-2 w-80 oew-glass-popover rounded-2xl p-3 space-y-2 z-50 max-h-96 overflow-y-auto oew-no-scrollbar">
                 <div className="flex items-center justify-between text-xs font-bold text-slate-900 dark:text-white border-b border-slate-200 dark:border-white/10 pb-2">
                   <span>Notifications ({unreadCount} unread)</span>
-                  <button
-                    onClick={() => setNotifOpen(false)}
-                    className="text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                  >
-                    ✕
-                  </button>
+                  <div className="flex items-center gap-2">
+                    {unreadCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => void handleMarkAllRead()}
+                        className="inline-flex items-center gap-1 text-[10px] font-medium text-sky-600 dark:text-sky-400 hover:underline"
+                      >
+                        <CheckCheck className="h-3 w-3" /> Mark all
+                      </button>
+                    )}
+                    <button
+                      onClick={() => setNotifOpen(false)}
+                      className="text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                    >
+                      ✕
+                    </button>
+                  </div>
                 </div>
                 {notifications.length === 0 ? (
                   <div className="text-xs text-slate-500 dark:text-slate-400 py-3">
@@ -381,7 +431,7 @@ export default function AppShell({
                   notifications.map((n) => (
                     <div
                       key={n.id}
-                      onClick={() => !n.is_read && void handleMarkRead(n.id)}
+                      onClick={() => void handleMarkRead(n)}
                       className={`p-2 rounded-xl border text-[11px] cursor-pointer ${
                         n.is_read
                           ? "oew-glass-sub text-slate-500 dark:text-slate-400"

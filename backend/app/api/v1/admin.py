@@ -460,6 +460,18 @@ def update_public_warning(
     if req.expires_at is not None:
         w.expires_at = req.expires_at
     w.updated_at = datetime.now(UTC)
+    if w.status == "PUBLISHED":
+        db.add(
+            Notification(
+                user_id=None,
+                target_role="CITIZEN",
+                incident_id=w.incident_id,
+                category="PUBLIC_WARNING",
+                title=f"Updated Warning: {w.title}",
+                message=f"{w.area_summary}: {w.public_message}",
+                severity=w.severity,
+            )
+        )
     record_audit_log(
         db,
         user=admin,
@@ -469,6 +481,18 @@ def update_public_warning(
     )
     db.commit()
     db.refresh(w)
+    if w.status == "PUBLISHED":
+        event_broker.publish(
+            "PUBLIC_WARNING_PUBLISHED",
+            {
+                "warning_id": w.id,
+                "title": w.title,
+                "area_summary": w.area_summary,
+                "severity": w.severity,
+                "danger_geometry": w.danger_geometry,
+            },
+            target_roles={"ADMIN", "EMERGENCY_TEAM", "CITIZEN"},
+        )
     return _warning_to_out(w)
 
 
@@ -596,6 +620,32 @@ def review_citizen_report(
         r.incident_id = req.incident_id
     r.review_status = req.review_status
     r.admin_feedback = req.admin_feedback
+    now_ts = datetime.now(UTC)
+    r.reviewed_at = now_ts
+    r.updated_at = now_ts
+    hist = list(r.review_history) if isinstance(r.review_history, list) else []
+    hist.append(
+        {
+            "status": r.review_status,
+            "timestamp": now_ts.isoformat(),
+            "note": req.admin_feedback,
+        }
+    )
+    r.review_history = hist
+
+    if r.user_id is not None:
+        db.add(
+            Notification(
+                user_id=r.user_id,
+                target_role="CITIZEN",
+                incident_id=r.incident_id,
+                category="REPORT_REVIEW",
+                title=f"Report REP-{r.id} updated: {r.review_status.replace('_', ' ').title()}",
+                message=req.admin_feedback or f"Your report status is now {r.review_status}.",
+                severity="MEDIUM",
+            )
+        )
+
     record_audit_log(
         db,
         user=admin,
@@ -606,6 +656,12 @@ def review_citizen_report(
     )
     db.commit()
     db.refresh(r)
+    if r.user_id is not None:
+        event_broker.publish(
+            "CITIZEN_REPORT_REVIEWED",
+            {"report_id": r.id, "review_status": r.review_status},
+            target_user_id=r.user_id,
+        )
     inc = db.get(Incident, r.incident_id) if r.incident_id else None
     usr = db.get(User, r.user_id) if r.user_id else None
     return AdminCitizenReportOut(

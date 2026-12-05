@@ -25,6 +25,7 @@ class UserOut(BaseModel):
     is_active: bool
     assigned_region: str | None = None
     preferred_region: str | None = None
+    preferred_language: str | None = "en"
     phone: str | None = None
     team_id: int | None = None
     team_code: str | None = None
@@ -56,6 +57,7 @@ class TokenResponse(BaseModel):
 class UpdateProfileRequest(BaseModel):
     full_name: str | None = Field(default=None, min_length=2, max_length=255)
     preferred_region: str | None = None
+    preferred_language: Literal["en", "fr", "ar"] | None = None
     phone: str | None = None
 
 
@@ -71,6 +73,7 @@ class AdminCreateUserRequest(BaseModel):
     role: RoleLiteral
     assigned_region: str | None = None
     preferred_region: str | None = None
+    preferred_language: str | None = "en"
     phone: str | None = None
     team_id: int | None = None
     is_leader: bool = False
@@ -207,7 +210,7 @@ class CreateFieldReportRequest(BaseModel):
 
 
 class ReviewReportRequest(BaseModel):
-    review_status: Literal["PENDING", "UNDER_REVIEW", "REVIEWED", "REVISION_REQUESTED"]
+    review_status: Literal["PENDING", "UNDER_REVIEW", "REVIEWED", "REVISION_REQUESTED", "CLOSED"]
     admin_feedback: str | None = None
     incident_id: int | None = None
 
@@ -275,26 +278,62 @@ class PublicWarningOut(BaseModel):
     safety_instructions: str
     danger_geometry: dict[str, Any] | None = None
     status: str
+    effective_status: str = "ACTIVE"
+    publishing_authority: str = "Civil Protection Command"
     published_at: datetime | None = None
     expires_at: datetime | None = None
     updated_at: datetime
 
 
 class PublicCitizenReportRequest(BaseModel):
-    category: str = Field(default="FIRE_SIGHTING", max_length=64)
+    category: str = Field(default="SMOKE_PLUME", max_length=64)
     note: str = Field(min_length=4, max_length=1000)
+    region: str | None = Field(default=None, max_length=128)
+    location_label: str | None = Field(default=None, max_length=255)
+    observed_at: datetime | None = None
+    contact_info: str | None = Field(default=None, max_length=128)
+    attachment_name: str | None = Field(default=None, max_length=255)
+    attachment_data: str | None = None
     reporter_lat: float | None = Field(default=None, ge=-90.0, le=90.0)
     reporter_lon: float | None = Field(default=None, ge=-180.0, le=180.0)
 
 
+class PublicCitizenReportUpdateRequest(BaseModel):
+    category: str | None = Field(default=None, max_length=64)
+    note: str | None = Field(default=None, min_length=4, max_length=1000)
+    region: str | None = Field(default=None, max_length=128)
+    location_label: str | None = Field(default=None, max_length=255)
+    observed_at: datetime | None = None
+    contact_info: str | None = Field(default=None, max_length=128)
+    reporter_lat: float | None = Field(default=None, ge=-90.0, le=90.0)
+    reporter_lon: float | None = Field(default=None, ge=-180.0, le=180.0)
+
+
+class CitizenReportHistoryEntry(BaseModel):
+    status: str
+    timestamp: str
+    note: str | None = None
+
+
 class PublicCitizenReportOut(BaseModel):
     id: int
+    reference: str
     category: str
     note: str | None = None
+    region: str | None = None
+    location_label: str | None = None
+    observed_at: datetime | None = None
+    contact_info: str | None = None
+    attachment_name: str | None = None
+    attachment_data: str | None = None
     reporter_lat: float | None = None
     reporter_lon: float | None = None
     review_status: str
     admin_feedback: str | None = None
+    reviewed_at: datetime | None = None
+    updated_at: datetime | None = None
+    related_incident_ref: str | None = None
+    review_history: list[CitizenReportHistoryEntry] = Field(default_factory=list)
     created_at: datetime
 
 
@@ -377,3 +416,47 @@ class PublicMatchedAlertsOut(BaseModel):
     total_published_warnings: int
     device_alerts: list[MatchedPublicWarningOut]
     search_area_alerts: list[MatchedPublicWarningOut]
+
+
+class PublicAssociatedWarningOut(BaseModel):
+    id: int
+    title: str
+    severity: str
+    safety_instructions: str
+    published_at: datetime | None = None
+
+
+class PublicIncidentOut(BaseModel):
+    id: int
+    reference: str
+    name: str
+    region: str
+    classification: str
+    severity: str
+    status: str
+    estimated_area_km2: float | None = None
+    boundary_status: str
+    geometry: dict[str, Any] | None = None
+    centroid_lat: float
+    centroid_lon: float
+    first_published_at: datetime
+    latest_updated_at: datetime
+    public_response_summary: str | None = None
+    associated_warnings: list[PublicAssociatedWarningOut] = Field(default_factory=list)
+    safety_instructions: list[str] = Field(default_factory=list)
+
+
+class RegionalActivityPointOut(BaseModel):
+    date: str
+    confirmed_incidents: int
+
+
+class PublicDashboardSummaryOut(BaseModel):
+    selected_region: str | None = None
+    published_incidents_count: int
+    active_warnings_count: int
+    my_reports_total: int
+    my_reports_pending: int
+    latest_updated_at: datetime | None = None
+    available_regions: list[str] = Field(default_factory=list)
+    regional_activity: list[RegionalActivityPointOut] = Field(default_factory=list)

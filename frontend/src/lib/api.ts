@@ -114,7 +114,12 @@ export const oewApi = {
     }),
   logout: () => request<{ status: string }>("/auth/logout", { method: "POST" }),
   me: () => request<UserProfile>("/auth/me"),
-  updateMe: (payload: { full_name?: string; preferred_region?: string; phone?: string }) =>
+  updateMe: (payload: {
+    full_name?: string;
+    preferred_region?: string;
+    preferred_language?: string;
+    phone?: string;
+  }) =>
     request<UserProfile>("/auth/me", {
       method: "PATCH",
       body: JSON.stringify(payload),
@@ -412,7 +417,18 @@ export const oewApi = {
 
   // Citizen Safe Public API
   publicWarnings: () => request<PublicWarningItem[]>("/public/warnings"),
+  publicWarningHistory: () => request<PublicWarningItem[]>("/public/warnings/history"),
   publicDangerZones: () => request<PublicDangerZone[]>("/public/danger-zones"),
+  publicIncidents: (region?: string) =>
+    request<import("@/types/oew").PublicIncidentItem[]>(
+      `/public/incidents${region && region !== "ALL" ? `?region=${encodeURIComponent(region)}` : ""}`
+    ),
+  publicIncidentDetail: (id: number) =>
+    request<import("@/types/oew").PublicIncidentItem>(`/public/incidents/${id}`),
+  publicDashboardSummary: (region?: string) =>
+    request<import("@/types/oew").PublicDashboardSummary>(
+      `/public/dashboard-summary${region && region !== "ALL" ? `?region=${encodeURIComponent(region)}` : ""}`
+    ),
   savePublicAlertCookies: (payload: {
     device_lat?: number;
     device_lon?: number;
@@ -460,14 +476,43 @@ export const oewApi = {
     return request<PublicMatchedAlertsResponse>(`/public/matched-alerts${suffix}`);
   },
   myPublicReports: () => request<PublicCitizenReportItem[]>("/public/reports/mine"),
+  myPublicReportDetail: (id: number) =>
+    request<PublicCitizenReportItem>(`/public/reports/${id}`),
   submitPublicReport: (payload: {
     category: string;
     note: string;
+    region?: string;
+    location_label?: string;
+    observed_at?: string;
+    contact_info?: string;
+    attachment_name?: string;
+    attachment_data?: string;
     reporter_lat?: number;
     reporter_lon?: number;
   }) =>
     request<PublicCitizenReportItem>("/public/reports", {
       method: "POST",
       body: JSON.stringify(payload),
+    }),
+  updatePublicReport: (
+    id: number,
+    payload: {
+      category?: string;
+      note?: string;
+      region?: string;
+      location_label?: string;
+      observed_at?: string;
+      contact_info?: string;
+      reporter_lat?: number;
+      reporter_lon?: number;
+    }
+  ) =>
+    request<PublicCitizenReportItem>(`/public/reports/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  withdrawPublicReport: (id: number) =>
+    request<PublicCitizenReportItem>(`/public/reports/${id}/withdraw`, {
+      method: "POST",
     }),
 };

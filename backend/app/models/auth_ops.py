@@ -25,6 +25,7 @@ class User(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     assigned_region: Mapped[str | None] = mapped_column(String(128), nullable=True)
     preferred_region: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    preferred_language: Mapped[str | None] = mapped_column(String(16), nullable=True, default="en")
     phone: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False
