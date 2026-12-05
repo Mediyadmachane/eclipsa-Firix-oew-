@@ -9,7 +9,7 @@ from shapely.geometry import MultiPoint, Point
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.geo import to_local_km
+from app.core.geo import km_per_deg_lat, km_per_deg_lon, to_local_km
 from app.models import (
     EonetEvent,
     Geofence,
@@ -213,18 +213,43 @@ def event_matches_for_incident(db: Session, inc: Incident, members: list[Member]
         .scalars()
         .all()
     )
+    kx = km_per_deg_lon(inc.centroid_lat)
+    ky = km_per_deg_lat()
+    local_members: list[tuple[Member, float, float, Point]] = [
+        (
+            p,
+            (p.lon - inc.centroid_lon) * kx,
+            (p.lat - inc.centroid_lat) * ky,
+            Point((p.lon - inc.centroid_lon) * kx, (p.lat - inc.centroid_lat) * ky),
+        )
+        for p in members
+    ]
+    m_xs = [item[1] for item in local_members]
+    m_ys = [item[2] for item in local_members]
+    m_min_x, m_max_x = min(m_xs) - EVENT_KM, max(m_xs) + EVENT_KM
+    m_min_y, m_max_y = min(m_ys) - EVENT_KM, max(m_ys) + EVENT_KM
+    max_delta_s = EVENT_HOURS * 3600.0
+
     matches = []
     for ev in events:
         if ev.event_date is None:
             continue
         ev_time = ensure_utc(ev.event_date)
         local_ev = to_local_km(ev.geom, inc.centroid_lat, inc.centroid_lon)
+        ev_min_x, ev_min_y, ev_max_x, ev_max_y = local_ev.bounds
+        if ev_max_x < m_min_x or ev_min_x > m_max_x or ev_max_y < m_min_y or ev_min_y > m_max_y:
+            continue
+        pad_min_x = ev_min_x - EVENT_KM
+        pad_max_x = ev_max_x + EVENT_KM
+        pad_min_y = ev_min_y - EVENT_KM
+        pad_max_y = ev_max_y + EVENT_KM
         best: tuple[float, float, str, datetime] | None = None
-        for p in members:
-            delta_s = (ev_time - p.utc).total_seconds()
-            if abs(delta_s) > EVENT_HOURS * 3600.0:
+        for p, px, py, local_p in local_members:
+            if px < pad_min_x or px > pad_max_x or py < pad_min_y or py > pad_max_y:
                 continue
-            local_p = to_local_km(Point(p.lon, p.lat), inc.centroid_lat, inc.centroid_lon)
+            delta_s = (ev_time - p.utc).total_seconds()
+            if abs(delta_s) > max_delta_s:
+                continue
             km = float(local_p.distance(local_ev))
             if km <= EVENT_KM:
                 cand = (km, abs(delta_s), p.detection_id, p.utc)
