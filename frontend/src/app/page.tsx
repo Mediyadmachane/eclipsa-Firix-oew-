@@ -5,18 +5,26 @@ import { useRouter } from "next/navigation";
 import AuthEarthBackdrop, { BrandCrest } from "@/components/shared/AuthEarthBackdrop";
 import { roleHomePath, useAuth } from "@/lib/auth";
 
-export default function HomeRedirectPage() {
+export default function HomePage() {
   const { user, loading } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
-    if (loading) return;
-    if (!user) {
-      router.replace("/login");
-    } else {
+    if (!loading && user) {
       router.replace(roleHomePath(user.role));
     }
   }, [user, loading, router]);
+
+  if (!loading && !user) {
+    return (
+      <iframe
+        src="/landing.html"
+        title="ECLIPSA • Orbital Earth-Watch"
+        className="fixed inset-0 w-screen h-screen border-0 block bg-[#02050a]"
+        allow="fullscreen"
+      />
+    );
+  }
 
   return (
     <div className="relative min-h-screen flex items-center justify-center p-4 overflow-hidden text-slate-900 dark:text-white">

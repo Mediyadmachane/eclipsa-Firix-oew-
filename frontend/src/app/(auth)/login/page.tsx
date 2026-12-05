@@ -46,27 +46,39 @@ export default function LoginPage() {
     <div className="relative min-h-screen flex items-center justify-center p-4 overflow-hidden text-slate-900 dark:text-white">
       <AuthEarthBackdrop />
 
-      {/* Top-Left Brand Header (matches reference login page) */}
-      <div className="fixed top-5 left-6 z-20 flex items-center gap-2.5 text-slate-900 dark:text-white">
+      {/* Top-Left Brand Header (links back to Landing Page) */}
+      <Link
+        href="/"
+        title="Back to Landing Page"
+        className="fixed top-5 left-6 z-20 flex items-center gap-2.5 text-slate-900 dark:text-white hover:opacity-80 transition"
+      >
         <BrandCrest className="w-8 h-8" />
         <span className="h-5 w-px bg-slate-400/50 dark:bg-white/25" />
         <span className="text-sm font-bold tracking-tight">ECLIPSA &bull; OEW</span>
-      </div>
+      </Link>
 
-      {/* Top-Right Theme Toggle Pill */}
-      <button
-        type="button"
-        onClick={toggleTheme}
-        title={
-          theme === "light"
-            ? "Switch to Dark Galaxy Mode"
-            : "Switch to Light White-Gray Mode"
-        }
-        className="fixed top-5 right-6 z-20 flex items-center gap-1.5 rounded-full border border-white/60 dark:border-white/20 bg-white/55 dark:bg-black/45 backdrop-blur-md px-3.5 py-1.5 text-xs font-medium text-slate-800 dark:text-white shadow-sm hover:bg-white/75 dark:hover:bg-white/15 transition"
-      >
-        {theme === "light" ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
-        <span>{theme === "light" ? "Galaxy" : "Light"}</span>
-      </button>
+      {/* Top-Right Landing Link & Theme Toggle */}
+      <div className="fixed top-5 right-6 z-20 flex items-center gap-2">
+        <Link
+          href="/"
+          className="rounded-full border border-white/60 dark:border-white/20 bg-white/55 dark:bg-black/45 backdrop-blur-md px-3.5 py-1.5 text-xs font-medium text-slate-800 dark:text-white shadow-sm hover:bg-white/75 dark:hover:bg-white/15 transition"
+        >
+          Overview
+        </Link>
+        <button
+          type="button"
+          onClick={toggleTheme}
+          title={
+            theme === "light"
+              ? "Switch to Dark Galaxy Mode"
+              : "Switch to Light White-Gray Mode"
+          }
+          className="flex items-center gap-1.5 rounded-full border border-white/60 dark:border-white/20 bg-white/55 dark:bg-black/45 backdrop-blur-md px-3.5 py-1.5 text-xs font-medium text-slate-800 dark:text-white shadow-sm hover:bg-white/75 dark:hover:bg-white/15 transition"
+        >
+          {theme === "light" ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
+          <span>{theme === "light" ? "Galaxy" : "Light"}</span>
+        </button>
+      </div>
 
       {/* Centered Frosted Glass Login Card */}
       <div className="relative z-10 w-full max-w-[410px] rounded-[28px] border border-white/70 dark:border-white/15 bg-white/65 dark:bg-[#0b0d14]/75 backdrop-blur-2xl shadow-[0_24px_60px_rgba(15,23,42,0.16)] dark:shadow-[0_24px_60px_rgba(0,0,0,0.65)] px-8 py-9 space-y-5">

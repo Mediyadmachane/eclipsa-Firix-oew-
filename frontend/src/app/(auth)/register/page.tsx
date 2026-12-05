@@ -46,11 +46,15 @@ export default function CitizenRegisterPage() {
   return (
     <div className="relative min-h-screen flex items-center justify-center p-4 overflow-hidden text-slate-900 dark:text-white">
       <AuthEarthBackdrop />
-      <div className="fixed top-5 left-6 z-20 flex items-center gap-2.5 text-slate-900 dark:text-white">
+      <Link
+        href="/"
+        title="Back to Landing Page"
+        className="fixed top-5 left-6 z-20 flex items-center gap-2.5 text-slate-900 dark:text-white hover:opacity-80 transition"
+      >
         <BrandCrest className="w-8 h-8" />
         <span className="h-5 w-px bg-slate-400/50 dark:bg-white/25" />
         <span className="text-sm font-bold tracking-tight">ECLIPSA &bull; OEW</span>
-      </div>
+      </Link>
       <button
         type="button"
         onClick={toggleTheme}
