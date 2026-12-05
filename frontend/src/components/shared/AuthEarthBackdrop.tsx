@@ -4,14 +4,14 @@ export function BrandCrest({ className = "w-11 h-11" }: { className?: string }) 
   return (
     <>
       <img
-        src="/logo-light.png"
+        src="/logo-light.png?v=3"
         alt="ECLIPSA OEW Logo"
-        className={`block dark:hidden object-contain select-none ${className}`}
+        className={`block dark:hidden object-contain select-none bg-transparent ${className}`}
       />
       <img
-        src="/logo-dark.png"
+        src="/logo-dark.png?v=3"
         alt="ECLIPSA OEW Logo"
-        className={`hidden dark:block object-contain select-none ${className}`}
+        className={`hidden dark:block object-contain select-none bg-transparent ${className}`}
       />
     </>
   );
